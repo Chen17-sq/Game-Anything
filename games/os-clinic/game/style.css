@@ -1,0 +1,535 @@
+/* Clinic Scheduler — Layout & staging using Cozy-Pixel pack tokens and kit components */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  overflow: hidden;
+  image-rendering: pixelated;
+  user-select: none;
+}
+
+#world {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ga-sky);
+}
+
+#stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+#hotspots, #bubbles {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Hide empty full-viewport kernel overlay container while playing so hit-testing sees game text cleanly */
+[data-ga-state="playing"] [data-ga-flow-controls] {
+  display: none;
+}
+
+/* Compact top-left HUD & top-right tools — stays above #end (U8) and tight for A9 */
+.hud-left {
+  position: fixed;
+  top: var(--ga-space-xs);
+  left: var(--ga-space-xs);
+  z-index: 45;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--ga-space-xs);
+  width: fit-content;
+  max-width: calc(100vw - 260px);
+}
+
+.hud-right {
+  position: fixed;
+  top: var(--ga-space-xs);
+  right: var(--ga-space-xs);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: var(--ga-space-xs);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ga-space-xs);
+  padding: var(--ga-space-xs) var(--ga-space-sm);
+  background: var(--ga-night);
+  border: var(--ga-border) solid var(--ga-ground);
+  color: var(--ga-on-accent);
+  white-space: nowrap;
+  font-size: var(--ga-type-readable);
+  line-height: 1.15;
+}
+
+.chip.beat {
+  background: var(--ga-accent);
+  border-color: var(--ga-surface);
+}
+
+.chip.cpu.parallel {
+  background: var(--ga-success);
+  border-color: var(--ga-surface);
+}
+
+.chip.mem[data-ga-level="danger"] {
+  background: var(--ga-danger);
+  border-color: var(--ga-surface);
+}
+
+.chip.strikes[data-ga-level="caution"],
+.chip.strikes[data-ga-level="danger"] {
+  background: var(--ga-danger);
+  border-color: var(--ga-on-accent);
+  color: var(--ga-on-accent);
+}
+
+.warn-mark {
+  display: inline-block;
+  padding: 0 var(--ga-space-xs);
+  background: var(--ga-surface);
+  color: var(--ga-ink);
+}
+
+.pips {
+  display: inline-flex;
+  gap: var(--ga-space-xs);
+}
+
+.pip {
+  display: inline-block;
+  width: var(--ga-space-md);
+  height: var(--ga-space-md);
+  border: var(--ga-border) solid var(--ga-surface);
+  background: transparent;
+}
+
+.pip.hit {
+  background: var(--ga-on-accent);
+}
+
+.tool-btn[aria-pressed="false"] {
+  opacity: 0.65;
+}
+
+/* Visible high-contrast Opening Title, Subtitle & Goal pill (turn 0 only) */
+.titlebar {
+  position: fixed;
+  left: var(--ga-space-sm);
+  bottom: 58px;
+  z-index: 19;
+  width: fit-content;
+  max-width: calc(100vw - 16px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ga-space-xs) var(--ga-space-sm);
+  padding: var(--ga-space-xs) var(--ga-space-sm);
+  background: var(--ga-night);
+  color: var(--ga-on-accent);
+  border: var(--ga-border) solid var(--ga-surface);
+  pointer-events: none;
+}
+
+.titlebar h1 {
+  margin: 0;
+  font-size: var(--ga-type-label);
+  color: var(--ga-surface);
+}
+
+.titlebar .sub {
+  font-size: var(--ga-type-readable);
+  color: var(--ga-ground);
+}
+
+.titlebar p {
+  margin: 0;
+  font-size: var(--ga-type-readable);
+  color: var(--ga-on-accent);
+}
+
+/* Bottom bar */
+.band.bottom {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ga-space-sm);
+  padding: var(--ga-space-xs) var(--ga-space-sm);
+  pointer-events: none;
+}
+
+.feedback-bar {
+  pointer-events: none;
+  width: fit-content;
+  max-width: min(640px, 64vw);
+  padding: var(--ga-space-xs) var(--ga-space-sm);
+  background: var(--ga-night);
+  color: var(--ga-on-accent);
+  border: var(--ga-border) solid var(--ga-ground);
+  font-size: var(--ga-type-readable);
+  line-height: 1.2;
+}
+
+.feedback-bar:empty {
+  display: none;
+}
+
+.feedback-bar.good {
+  border-color: var(--ga-success);
+}
+
+.feedback-bar.warn {
+  border-color: var(--ga-surface);
+  background: var(--ga-danger);
+}
+
+.hud-actions {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--ga-space-sm);
+}
+
+/* World-space hotspot buttons (inherits kit .ga-button paint & padding; positioned by top-left so :active translateY never shifts hit-box!) */
+.hotspot-btn {
+  position: fixed;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ga-space-xs);
+  white-space: nowrap;
+  z-index: 16;
+}
+
+.hotspot-btn.hot {
+  outline: var(--ga-border) solid var(--ga-surface);
+  outline-offset: var(--ga-space-xs);
+}
+
+.hotspot-btn svg.ico,
+.tick-btn svg.ico {
+  width: var(--ga-space-lg);
+  height: var(--ga-space-lg);
+  flex: 0 0 var(--ga-space-lg);
+  shape-rendering: crispEdges;
+}
+
+.act-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ga-space-xs);
+  font-size: var(--ga-type-readable);
+  line-height: 1;
+}
+
+.act-delta .dv-mem {
+  padding: 0 var(--ga-space-xs);
+  background: var(--ga-night);
+  color: var(--ga-surface);
+}
+
+.act-delta .dv-bad {
+  padding: 0 var(--ga-space-xs);
+  background: var(--ga-danger);
+  color: var(--ga-on-accent);
+}
+
+.prompt-pill {
+  position: fixed;
+  pointer-events: none;
+  transform: translate(-50%, 0);
+  padding: var(--ga-space-xs) var(--ga-space-sm);
+  background: var(--ga-surface);
+  color: var(--ga-ink);
+  border: var(--ga-border) solid var(--ga-ink);
+  font-size: var(--ga-type-readable);
+  white-space: nowrap;
+  z-index: 18;
+}
+
+.tick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ga-space-xs);
+}
+
+/* Portrait speech bubble anchored right above speaker head (life contract) */
+.bubble {
+  position: fixed;
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ga-space-xs);
+  padding: var(--ga-space-xs) var(--ga-space-sm);
+  width: max-content;
+  max-width: min(360px, calc(100vw - 16px));
+  white-space: nowrap;
+  line-height: 1.15;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.bubble canvas.portrait {
+  width: var(--ga-space-lg);
+  height: var(--ga-space-lg);
+  flex: 0 0 var(--ga-space-lg);
+  border: var(--ga-border) solid var(--ga-ink);
+  background: var(--ga-night);
+  image-rendering: pixelated;
+}
+
+.bubble .btext {
+  display: inline;
+}
+
+.bubble b {
+  margin-inline-end: var(--ga-space-xs);
+}
+
+/* PCB Inspector card */
+.pcb-card {
+  position: fixed;
+  right: var(--ga-space-sm);
+  top: 60px;
+  z-index: 26;
+  width: min(300px, calc(100vw - 24px));
+}
+
+.pcb-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ga-space-xs);
+  margin-bottom: var(--ga-space-sm);
+  padding-bottom: var(--ga-space-xs);
+  border-bottom: var(--ga-border) solid var(--ga-ground);
+}
+
+.pcb-badge {
+  margin-inline-start: auto;
+  padding: var(--ga-space-xs);
+  background: var(--ga-sky);
+  color: var(--ga-on-accent);
+}
+
+.pcb-badge.urgent {
+  background: var(--ga-danger);
+}
+
+.pcb-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--ga-space-xs) var(--ga-space-sm);
+  margin: 0;
+}
+
+.pcb-grid dt {
+  color: var(--ga-sky);
+}
+
+.pcb-grid dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* Ceremony toast */
+#ceremony {
+  position: fixed;
+  bottom: 60px;
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  z-index: 28;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 0 var(--ga-space-xs);
+  line-height: 1.15;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ga-fast), transform var(--ga-fast);
+}
+
+#ceremony.go {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* End dialog — snug padding & tight history row for A9, below #hud (U8) */
+.end-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  padding: var(--ga-space-sm);
+}
+
+.end-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--ga-space-xs);
+  width: fit-content;
+  max-width: min(360px, 92vw);
+  max-height: 78dvh;
+  padding: var(--ga-space-xs);
+  overflow: auto;
+  text-align: center;
+}
+
+.end-panel h2 {
+  margin: 0;
+  font-size: var(--ga-type-label);
+  line-height: 1.1;
+}
+
+.end-cause {
+  margin: 0;
+  padding: 0 var(--ga-space-xs);
+  background: var(--ga-danger);
+  color: var(--ga-on-accent);
+}
+
+.end-stats {
+  margin: 0;
+  line-height: 1.15;
+}
+
+.end-panel [data-ga-history-container] {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 var(--ga-space-xs);
+  background: transparent;
+  border: var(--ga-border) solid var(--ga-ground);
+  text-align: left;
+}
+
+.end-panel [data-ga-history-label] {
+  margin: 0 0 var(--ga-space-xs);
+  font-size: var(--ga-type-small);
+}
+
+.end-panel [data-ga-history] {
+  margin: 0;
+}
+
+.end-panel [data-ga-history] li {
+  flex-wrap: nowrap;
+  gap: var(--ga-space-sm);
+  font-size: var(--ga-type-small);
+  white-space: nowrap;
+}
+
+.end-panel [data-ga-history] time {
+  margin-inline-start: 0;
+}
+
+.end-buttons {
+  display: flex;
+  justify-content: stretch;
+  gap: var(--ga-space-xs);
+}
+
+.end-buttons button {
+  flex: 1 1 0;
+}
+
+/* Compact phone portrait & narrow screens (390x844, 320x568) */
+@media (max-width: 699px) {
+  .hud-left {
+    max-width: calc(100vw - 126px);
+  }
+  .chip.beat,
+  .chip.cpu,
+  .chip.tick,
+  .chip.cured {
+    display: none;
+  }
+  .chip {
+    padding: var(--ga-space-xs);
+    font-size: var(--ga-type-small);
+  }
+  .hud-right .tool-btn#snd {
+    display: none;
+  }
+  .titlebar {
+    display: block;
+    bottom: 54px;
+    padding: 0 var(--ga-space-xs);
+    line-height: 1.15;
+  }
+  .titlebar h1,
+  .titlebar .sub,
+  .titlebar p {
+    display: inline;
+    font-size: var(--ga-type-small);
+    margin-inline-end: var(--ga-space-xs);
+  }
+  .prompt-pill {
+    max-width: calc(100vw - 16px);
+    padding: var(--ga-space-xs);
+    font-size: var(--ga-type-small);
+    white-space: normal;
+    text-align: center;
+  }
+  .feedback-bar,
+  #ceremony,
+  .hotspot-btn,
+  .act-delta {
+    font-size: var(--ga-type-small);
+  }
+  .bubble {
+    padding: var(--ga-space-xs);
+    max-width: calc(100vw - 16px);
+    font-size: var(--ga-type-small);
+    white-space: nowrap;
+  }
+  .feedback-bar {
+    max-width: 62vw;
+    padding: 0 var(--ga-space-xs);
+    line-height: 1.15;
+  }
+}
+
+/* Short landscape phones (e.g. 844x390) — prevents U7 button collisions */
+@media (max-height: 500px) {
+  .chip,
+  .titlebar h1,
+  .titlebar .sub,
+  .titlebar p,
+  .prompt-pill,
+  .feedback-bar {
+    font-size: var(--ga-type-small);
+  }
+  .hotspot-btn,
+  .tick-btn,
+  .tool-btn {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding: var(--ga-space-xs) var(--ga-space-sm);
+    font-size: var(--ga-type-small);
+  }
+  .act-delta {
+    font-size: var(--ga-type-small);
+  }
+}
