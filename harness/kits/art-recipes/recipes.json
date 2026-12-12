@@ -90,6 +90,26 @@
       ],
       "items": "One line per state."
     },
+    "texture": {
+      "use": "A tileable albedo source to preview on a real surface.",
+      "size": "1536x1024",
+      "keyed": false,
+      "layout": [
+        "A single seamless material swatch covering every pixel. Match opposite edges for repeat tiling.",
+        "Override the scene camera and light below. Use an orthographic front view, even diffuse albedo, no perspective, cast shadows or baked highlights. Follow the palette and surface treatment."
+      ],
+      "items": "Specify material, wear, scale and grain direction."
+    },
+    "storyboard": {
+      "use": "Three reference frames for a camera move, to guide the in-engine rig.",
+      "size": "1536x1024",
+      "keyed": false,
+      "layout": [
+        "Three equal panels from left to right showing start, turning point and landing of the same shot with the requested camera movement.",
+        "Match the subject and world geometry across panels. Leave clear space for gameplay and preserve the direction of travel."
+      ],
+      "items": "Specify the camera movement, target, duration and destination."
+    },
     "motion": {
       "use": "Animation frames of a character, creature or moving prop with a fixed pivot.",
       "size": "1536x1024",

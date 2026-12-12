@@ -785,6 +785,13 @@ async function main() {
     }
     // ga art recipes | bible <dir> | prompt <dir> <recipe> | cut <dir> <sheet.png>
     const sub = dir;
+    if (sub === 'studio') {
+      const { catalog } = await import('./lib/studio.mjs');
+      const rows=catalog().filter(r=>!args.group||r.group===args.group);
+      if(!rows.length)throw new UsageError('Unknown group. Run ga art studio for all categories.');
+      console.log(args.json ? JSON.stringify(rows,null,2) : rows.map(r=>[r.group,r.id,r.name,r.format].join(' · ')).join('\n'));
+      return 0;
+    }
     if (sub === 'recipes') {
       for (const [id, r] of Object.entries(RECIPES.recipes)) console.log(`${id.padEnd(10)} ${r.use}`);
       return 0;
@@ -890,11 +897,11 @@ async function main() {
     if (sub === 'assemble') {
       const { assemble, repairScene } = await import('./lib/scene-assembly.mjs');
       const plan = await planAssets(game.root);
-      const { bound, settings } = assemble(game, plan);
-      if (!settings && !bound.length) throw new UsageError('Add a canvas[data-ga-scene] or an img, audio or video with data-ga-asset matching a planned asset.');
+      const { bound, settings, studio } = assemble(game, plan);
+      if (!settings && !bound.length && !studio.length) throw new UsageError('Add a [data-ga-studio], canvas[data-ga-scene] or an img, audio or video with data-ga-asset matching a planned asset.');
       const review = settings && await repairScene(game, settings);
-      console.log(args.json ? JSON.stringify({ bound, review }, null, 2) :
-        [bound.length + ' media slots bound', review && (review.settings.scene + ' · ' + review.rounds.length + ' capture(s) · qa/scene/' + review.selected)].filter(Boolean).join('\n'));
+      console.log(args.json ? JSON.stringify({ bound, studio, review }, null, 2) :
+        [bound.length + ' media slots bound', studio.length && 'studio · ' + studio.join(', '), review && (review.settings.scene + ' · ' + review.rounds.length + ' capture(s) · qa/scene/' + review.selected)].filter(Boolean).join('\n'));
       return 0;
     }
     if (sub === 'process') {
@@ -1076,7 +1083,7 @@ async function main() {
       for (const x of problems) console.log(`✗ ${x}`);
       return problems.length ? 1 : 0;
     }
-    throw new UsageError('ga art recipes|bible|prompt|gen|add|search|use|family|make|tier|plan|process|assemble|critique');
+    throw new UsageError('ga art recipes|bible|prompt|gen|add|search|use|family|make|tier|plan|process|assemble|critique|studio');
   }
 
   if (cmd === 'art-shots') {

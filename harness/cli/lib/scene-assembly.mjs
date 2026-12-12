@@ -1,3 +1,4 @@
+import { studioPlan } from './studio.mjs';
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'parse5';
@@ -21,16 +22,21 @@ function local(pkg, relative) {
 }
 
 function sceneSlot(html) {
-  const slots = [];
+  const slots = [], studio = [];
   const walk = node => {
-    if (node.tagName === 'canvas' && node.attrs.some(a => a.name === 'data-ga-scene')) slots.push(node);
+    const asset=node.attrs?.find(a=>a.name==='data-ga-studio');
+    if(asset){
+      if(node.attrs.some(a=>['data-ga-scene','data-ga-asset'].includes(a.name)))throw new Error('Use one binding per studio element');
+      studio.push({tag:node.tagName,id:asset.value});
+    }
+    if (node.tagName === 'canvas'  && node.attrs.some(a => a.name === 'data-ga-scene')) slots.push(node);
     for (const child of node.childNodes ?? []) walk(child);
   };
   const doc = parse(html, {sourceCodeLocationInfo:true});
   walk(doc);
   if (slots.length > 1) throw new Error('Use one canvas[data-ga-scene] per entry');
   const body = doc.childNodes.find(n=>n.tagName==='html')?.childNodes.find(n=>n.tagName==='body');
-  return {slot:slots[0], end:body?.sourceCodeLocation?.endTag?.startOffset ?? html.length};
+  return {studio,slot:slots[0], end:body?.sourceCodeLocation?.endTag?.startOffset ?? html.length};
 }
 
 export function assemble(pkg,plan) {
@@ -39,7 +45,8 @@ export function assemble(pkg,plan) {
   const original = read(entry);
   const bound = bindArt(pkg,plan,original);
   let html=bound.html;
-  const {slot,end}=sceneSlot(html);
+  const {slot,end,studio}=sceneSlot(html);
+  const kit=studioPlan(pkg,html,studio,plan.studio);
   let settings;
   if(slot){
     const spec = plan.scene ?? {};
@@ -64,8 +71,10 @@ export function assemble(pkg,plan) {
     if(!existsSync(config)||read(config)!==settingsSource(settings)) writeFileSync(config,settingsSource(settings));
     if(!html.includes(script)) html=html.slice(0,end)+script+'\n'+html.slice(end);
   }
+  kit.install();
+  if(kit.script)html=html.slice(0,end)+kit.script+html.slice(end);
   if(html!==original) writeFileSync(entry,html);
-  return {bound:bound.bound,settings};
+  return {bound:bound.bound,settings,studio:kit.ids};
 }
 
 // Compare identical animation times. Only the best measured camera is persisted.

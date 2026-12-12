@@ -92,6 +92,40 @@ Three.js. Start with a shared 128px material for each surface, for example
 static geometry, and preserve the interaction silhouette when reducing detail. Test on the
 target device. Keep camera framing and gameplay feedback when reducing shadows or post effects.
 
+## Offline studio
+
+Run `ga art studio` or `ga art studio --group vehicles --json` to inspect available IDs,
+open search commands and optional generation routes. Preview `art-kits/studio/gallery/`
+on a server rooted at `harness/kits`. Follow the active art line. Review licences before
+`ga art use`. For custom images follow the recipe and generation steps above. For models
+and audio add the generated anchor and confirm costs before any paid command. Camera
+searches and storyboards supply shot references. Implement the move with the local rig.
+
+```html
+<canvas data-ga-studio="motion-run" width="512" height="512"></canvas>
+<canvas data-ga-studio="pickup" data-ga-once></canvas>
+<button data-ga-studio="sound-pickup">Collect</button>
+```
+
+Run `ga art assemble <dir>`. Visual slots use square canvases. A one-shot starts when
+its canvas receives `new Event('ga-play')`. Audio buttons play on click. Use an audio
+element to control playback from a game event. 3D preview slots require the bundled
+Three.js runtime from the 3d or diorama starter. Bind a static exported sprite instead
+on devices without WebGL. Keep actual game controls and hit targets separate.
+
+For direct engine use, set `"studio":["robot","glass","track","meter"]` in
+`design/art-plan.json` and run assembly. Import `items` from `./ga-studio/selected.js`.
+Use `item.build(THREE)` to obtain a model root and update(seconds), or
+`item.draw(ctx, seconds)` for 512-unit illustrations. Loop at 2.4 seconds. The installed
+`materials.js` exports `material(THREE, 'glass')`, `ui.js` exposes
+`widget(ctx, 'meter', {value:0.65})` and `camera.js` exposes
+`camera('track', seconds, {x,y})` plus `applyLayer(ctx, view, depth)`. Save and restore the
+canvas around each layer. Use view.time for the slow-motion visual clock. The audio
+module exports `wav(item.samples())` for PCM files. The voice cue is a synthetic greeting.
+For actual dialogue call `speakLocal(line, 'zh-CN')` from the installed sound module
+on user input. It returns false without an available local voice. Keep subtitles visible.
+Use the voice generation route for a recorded file.
+
 ## Action frames and effects
 
 Use `cast` for independent character poses, `props` for individual objects and `states` for

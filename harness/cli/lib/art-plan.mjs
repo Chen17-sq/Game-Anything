@@ -127,6 +127,7 @@ export function buildArtPlan(root, tier, { videos = [] } = {}) {
   }
   return { version: 1, title, concept: pick ?? null, engine, look, tier: tier.tier, route, assets, options,
     review: [
+      'Check ga art studio --json for matching local objects, actions, effects, sounds and camera moves. Use data-ga-studio slots or list selected IDs in plan.studio, then ga art assemble <dir>.',
       ...(tier.review?.configured && tier.facts.network
         ? ['Optional paid critique after approval: ga art critique <dir> --provider minimax-m4 --image <shot.png> --yes.'] : []),
       'Check source licences and costs before production. Only use paid alternatives with approval. Import generated key art before generated models, video or audio.',

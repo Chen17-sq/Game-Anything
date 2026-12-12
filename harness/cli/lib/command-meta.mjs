@@ -79,6 +79,7 @@ export const commands = {
   'assets providers': ['', 'List the generation providers, the media each makes, its key and its parameters.', 'json',
     'Add a provider by putting its file in a GA_PROVIDER_PATH folder.'],
   'art cues': ['<plan>', 'Capture a live cue review or score current visual ballots.', 'ballots= owner='],
+  'art studio': ['', 'List offline assets for data-ga-studio slots, optionally by group.', 'group= json'],
   'art recipes': ['', 'List the generated-art recipes (cast, props, backdrop, keyart …).', ''],
   'art bible': ['[<dir>]', 'Write or check the game’s art bible: its own look, specific and not a repeat.', ''],
   'art prompt': ['<dir> <recipe>', 'Build an image-generation prompt from the art bible and a recipe.', 'items= item= scene= zone= cols= rows= name='],
@@ -126,7 +127,7 @@ const maxPositionals = (usage) => usage.split(' ').filter(Boolean).length;
 // ga help lists these first; everything else is grouped by the step that uses it.
 const MAIN = ['start', 'next', 'serve', 'verify', 'doctor'];
 const HELP_GROUPS = [
-  ['Look and art', ['styles', 'style refresh', 'art cues', 'art bible', 'art tier', 'art plan', 'art assemble', 'art critique', 'art process', 'art family', 'art search', 'art use', 'art prompt', 'art gen', 'art add', 'art make', 'art recipes', 'assets lines', 'assets check', 'assets fetch', 'assets import', 'assets gen', 'assets providers']],
+  ['Look and art', ['styles', 'style refresh', 'art cues', 'art bible', 'art tier', 'art studio', 'art plan', 'art assemble', 'art critique', 'art process', 'art family', 'art search', 'art use', 'art prompt', 'art gen', 'art add', 'art make', 'art recipes', 'assets lines', 'assets check', 'assets fetch', 'assets import', 'assets gen', 'assets providers']],
   ['Build', ['init', 'team', 'edit', 'content check', 'shots', 'record', 'build-id', 'where']],
   ['Check and review', ['checkpoint', 'validate', 'playtest', 'playtest-summary', 'spec-check', 'replay', 'art-shots', 'art-board', 'art-check', 'judge', 'judge calibrate', 'blind-pack', 'blind-import', 'session review', 'session art-review', 'session blind', 'trust']],
   ['Agents and training', ['env', 'arena', 'window', 'evolve', 'runcard', 'wrap']],
