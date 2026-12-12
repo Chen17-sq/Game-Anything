@@ -92,6 +92,54 @@ Three.js. Start with a shared 128px material for each surface, for example
 static geometry, and preserve the interaction silhouette when reducing detail. Test on the
 target device. Keep camera framing and gameplay feedback when reducing shadows or post effects.
 
+## Assemble the playable scene
+
+Use a kit only when it fits the concept. Open `harness/kits/art-kits/cinematic/gallery/` on
+a local server rooted at `harness/kits`. Choose from ink (painted cranes), coast (pixel harbour),
+atrium (layered botanical glasshouse), alpine (3D mountain
+terrain and water) or orbit (a shader-rendered planetary horizon with approximate geography).
+The last two require the Three.js runtime from the 3d or diorama starter. For other subjects
+compose original layers with the engine. Preserve the original simulation and input canvas.
+
+Add one visible, sized backdrop canvas to `game/index.html`, behind the interactive layer.
+Choose a scene with `data-ga-scene="coast"`. An optional `scene` object in `design/art-plan.json`
+overrides the choice and sets `id`, `view` (wide, close or high), `effect` (boolean),
+`quality` (low or high), `exposure` and `distance`. Set low for constrained devices.
+For approved local media, add a `path` relative to `game/assets/` on the matching plan item.
+Use only licensed files already in the ledger. Example markup for a backdrop and an effect:
+
+```html
+<canvas data-ga-scene="coast" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
+<audio data-ga-asset="contact-sound" preload="auto"></audio>
+```
+
+Run `ga art assemble <dir>`. It writes local sources into explicit img, audio and video slots
+and installs the chosen runtime in `game/ga-scene/`. Trigger audio from game input. To change
+the shot, dispatch a CustomEvent named `ga-shot` on the canvas with detail `{view:'close'}`.
+The scene respects reduced motion. The assembly command captures the canvas in Chromium without
+external requests, checks luminance and any supplied subject bounds, and compares revisions at
+the same instant. Inspect `qa/scene/review.json` and the selected PNG. The best measured settings
+live in `game/ga-scene/settings.js`. Update the plan to keep intentional edits across rebuilds.
+A technical check cannot judge art direction. Verify the actual game on each target device
+with `ga shots <dir> --art`, including the two different outcomes of the first choice.
+
+## Optional image generation and visual critique
+
+Run `ga art tier <dir>` to see configured routes. Key presence does not verify account access.
+For Nano Banana 3 set GEMINI_API_KEY and choose the provider explicitly after preparing
+the key art prompt. For MiniMax M4 set MINIMAX_API_KEY and optionally MINIMAX_REGION=cn
+(default global). Obtain approval for cost and for sending the selected inputs first.
+
+```sh
+ga art gen <dir> --provider nano-banana-3 --as keyart --yes
+ga art critique <dir> --provider minimax-m4 --image opening.png --image contact.png --yes
+```
+
+For reference images use `ga assets gen` with `--provider nano-banana-3 --image ref.png`
+and a PNG output. For a text-only critique pass `--prompt` without images. Check suggestions
+against the actual game, edit the affected asset or shot, then capture again. Critique is
+advisory and never approves the style checkpoint. Offline assembly sends no screenshots.
+
 ## Short clips and sheets
 
 Use a short clip only when the brief calls for it. For a free version stage the same shot in

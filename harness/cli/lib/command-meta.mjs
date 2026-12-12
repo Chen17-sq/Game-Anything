@@ -83,6 +83,8 @@ export const commands = {
   'art bible': ['[<dir>]', 'Write or check the game’s art bible: its own look, specific and not a repeat.', ''],
   'art prompt': ['<dir> <recipe>', 'Build an image-generation prompt from the art bible and a recipe.', 'items= item= scene= zone= cols= rows= name='],
   'art gen': ['<dir>', 'Generate one image from a saved prompt with the person’s own key (for hosts without an image tool).', 'as= provider= yes?'],
+  'art critique': ['<dir>', 'Ask MiniMax M4 for art direction or a critique of selected PNG screenshots (paid).', 'provider= image* prompt= yes? json'],
+  'art assemble': ['<dir>', 'Bind planned assets and a scene to game slots. Recapture the scene and keep better framing and exposure.', 'json?'],
   'art process': ['<dir> <video>', 'Extract a PNG sprite sheet or compress a clip to MP4 with ffmpeg.', 'out= fps= frames= width='],
   'art plan': ['<dir>', 'Plan the assets for this game. Preview a fresh plan with --json without changing the saved plan.', 'json?'],
   'art tier': ['<dir>', 'Show which art, 3D and audio routes this machine can run: code only, open assets, local models or paid keys.', 'json?'],
@@ -124,7 +126,7 @@ const maxPositionals = (usage) => usage.split(' ').filter(Boolean).length;
 // ga help lists these first; everything else is grouped by the step that uses it.
 const MAIN = ['start', 'next', 'serve', 'verify', 'doctor'];
 const HELP_GROUPS = [
-  ['Look and art', ['styles', 'style refresh', 'art cues', 'art bible', 'art tier', 'art plan', 'art process', 'art family', 'art search', 'art use', 'art prompt', 'art gen', 'art add', 'art make', 'art recipes', 'assets lines', 'assets check', 'assets fetch', 'assets import', 'assets gen', 'assets providers']],
+  ['Look and art', ['styles', 'style refresh', 'art cues', 'art bible', 'art tier', 'art plan', 'art assemble', 'art critique', 'art process', 'art family', 'art search', 'art use', 'art prompt', 'art gen', 'art add', 'art make', 'art recipes', 'assets lines', 'assets check', 'assets fetch', 'assets import', 'assets gen', 'assets providers']],
   ['Build', ['init', 'team', 'edit', 'content check', 'shots', 'record', 'build-id', 'where']],
   ['Check and review', ['checkpoint', 'validate', 'playtest', 'playtest-summary', 'spec-check', 'replay', 'art-shots', 'art-board', 'art-check', 'judge', 'judge calibrate', 'blind-pack', 'blind-import', 'session review', 'session art-review', 'session blind', 'trust']],
   ['Agents and training', ['env', 'arena', 'window', 'evolve', 'runcard', 'wrap']],

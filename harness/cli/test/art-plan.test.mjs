@@ -91,3 +91,17 @@ test('a corrupt or linked project input is never treated as an empty brief', asy
   symlinkSync(path.join(root, 'ga.json'), path.join(root, 'design/art-bible.json'));
   assert.throws(() => buildArtPlan(root, tier), /regular package file/);
 });
+
+test('configured image, video and critique routes keep approval and offline alternatives', async (t) => {
+  const { root, write } = project(t, ['HappyWan']);
+  write('design/art-route.json', { route: 'gen' });
+  const env = { GEMINI_API_KEY: 'private-example', MINIMAX_API_KEY: 'private-example',
+    DASHSCOPE_API_KEY: 'private-example', DASHSCOPE_WORKSPACE_ID: 'workspace' };
+  const { videoProviders } = await import('../lib/video-gen.mjs');
+  const plan = buildArtPlan(root, await machine(env, true), { videos: videoProviders(env) });
+  assert.match(plan.options.image[0].how, /--provider nano-banana-3/);
+  assert.ok(plan.options.video.some(o => o.provider === 'happywan' && o.paid));
+  assert.equal(plan.options.video[0].provider, 'engine');
+  assert.ok(plan.review.some(s => s.includes('minimax-m4')));
+  assert.doesNotMatch(JSON.stringify(plan), /private-example/);
+});

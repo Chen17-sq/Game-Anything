@@ -107,6 +107,7 @@ export async function detectTier(env = process.env, probes = {}) {
   const plan = {
     image: [
       option('openai', 'T3', keys.OPENAI_API_KEY, 'ga art gen with OPENAI_API_KEY'),
+      option('nano-banana-3', 'T3', keys.GEMINI_API_KEY, 'ga art gen <dir> --provider nano-banana-3 with GEMINI_API_KEY'),
       option('comfyui', 'T2', comfyReady, comfyui.up ? 'set GA_COMFYUI_WORKFLOW to an API-format workflow with {prompt}' : `start ComfyUI (${comfyui.url}) and set GA_COMFYUI_WORKFLOW`),
       option('local', 'T2', has('image', 'local'), 'set GA_LOCAL_IMAGE_CMD to a command that writes {out}'),
       option('family', 'T1', network, 'ga art family: one coherent CC0 pack (cast, props, ground, UI by one hand)'),
@@ -167,5 +168,6 @@ export async function detectTier(env = process.env, probes = {}) {
     notes.push(`${gpu.name} (${gpu.memoryGB} GB) could run a local image model, but none is ready: ${comfyui.up ? 'set GA_COMFYUI_WORKFLOW' : `start ComfyUI (${comfyui.url}) with GA_COMFYUI_WORKFLOW`}, or set GA_LOCAL_IMAGE_CMD`);
   }
   return { tier: tiers.at(-1), tiers, ready, notes,
+    review: { model: 'MiniMax-M4', configured: Boolean(env.MINIMAX_API_KEY?.trim()) },
     facts: { keys, network, gpu: gpu && { ...gpu, strong: strongGpu }, servers: { comfyui }, clis, localCommands, hostImage }, perMedia };
 }

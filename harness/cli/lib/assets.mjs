@@ -327,6 +327,7 @@ export async function generateAsset(pkg, { provider = 'openai', prompt, out, kin
   if (out.includes('\\') || path.isAbsolute(out) || out.split('/').some((part) => !part || part === '..' || part === '.')) {
     throw new Error('--out must stay inside game/assets/');
   }
+  if (P.pngOnly && !out.endsWith('.png')) throw new Error('--out must end in .png');
   if (P.mp4Only && !out.endsWith('.mp4')) throw new Error('--out must end in .mp4');
   if (!media.kinds.includes(kind)) throw new Error(`${provider} makes ${P.media}: --kind is one of ${media.kinds.join(', ')}`);
   if (!media.extensions.includes(path.extname(out).toLowerCase())) {

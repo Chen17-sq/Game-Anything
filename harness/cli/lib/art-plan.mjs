@@ -31,8 +31,8 @@ function sources(kind, tier, videos, route, fallback) {
       add(o.option, o.option === 'family'
         ? 'Inspect ga art family <dir> --list and import matching groups from one family.'
         : `ga art search <dir> "<subject>" --kind ${kind}, then ga art use <dir> <id> with attribution.`);
-    } else if (o.option === 'openai') {
-      add(o.option, 'Build a prompt with ga art prompt, then ga art gen and ga art add.', true);
+    } else if (['openai', 'nano-banana-3'].includes(o.option)) {
+      add(o.option, `Build a prompt with ga art prompt, then ga art gen <dir> --provider ${o.option} --as <id> --yes after cost approval and import with ga art add.`, true);
     } else {
       const input = kind === 'model' ? '--image <isolated-object.png>' : kind === 'voice' ? '--text "<line>"' : '--prompt "<brief>"';
       const anchor = kind === 'image' ? '' : 'With generated key art, use ';
@@ -41,7 +41,7 @@ function sources(kind, tier, videos, route, fallback) {
   }
   add('engine', fallback);
   // Honour the recorded image route. Other media prefer ready free sources to paid upgrades.
-  const preference = { gen: ['host', 'openai'], open: ['family', 'openverse'], local: ['comfyui', 'local'], code: ['engine'] };
+  const preference = { gen: ['host', 'openai', 'nano-banana-3'], open: ['family', 'openverse'], local: ['comfyui', 'local'], code: ['engine'] };
   const preferred = kind === 'image' && Object.hasOwn(preference, route) ? preference[route] : undefined;
   const rank = (o) => {
     if (preferred?.includes(o.provider)) return 0;
@@ -122,11 +122,13 @@ export function buildArtPlan(root, tier, { videos = [] } = {}) {
       add('voice', 'voice', join(card.role, object), 'Use an approved line and provide matching captions.', ['focus']);
     }
   }
-  if (/cutscene|cinematic intro|video intro|片头|过场|视频/iu.test(musts) && !/no (?:video|cutscene|cinematic intro)|(?:不要|无|禁止)(?:视频|片头|过场)/iu.test(musts)) {
+  if (/happywan|seedance|cutscene|cinematic intro|video intro|片头|过场|视频/iu.test(musts) && !/no (?:video|cutscene|cinematic intro)|(?:不要|无|禁止)(?:视频|片头|过场)/iu.test(musts)) {
     add('cutscene', 'video', join(scene, card.best10s), 'Keep input and game state independent of playback.', ['keyart']);
   }
   return { version: 1, title, concept: pick ?? null, engine, look, tier: tier.tier, route, assets, options,
     review: [
+      ...(tier.review?.configured && tier.facts.network
+        ? ['Optional paid critique after approval: ga art critique <dir> --provider minimax-m4 --image <shot.png> --yes.'] : []),
       'Check source licences and costs before production. Only use paid alternatives with approval. Import generated key art before generated models, video or audio.',
       'Record credits and live bindings in game/assets/manifest.json. Bundle runtime assets locally and test without a network.',
       'Run ga shots <dir> --art. Compare the first input and both outcomes to the anchor at target size. Repair the failing asset and recapture.',
