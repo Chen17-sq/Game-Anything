@@ -92,6 +92,25 @@ Three.js. Start with a shared 128px material for each surface, for example
 static geometry, and preserve the interaction silhouette when reducing detail. Test on the
 target device. Keep camera framing and gameplay feedback when reducing shadows or post effects.
 
+## Action frames and effects
+
+Use `cast` for independent character poses, `props` for individual objects and `states` for
+the same prop before and after an action. For a moving actor or prop use `motion`. For a
+burst or splash use `vfx`. Supply one line per frame and keep the grid printed by the CLI.
+
+```sh
+ga art prompt <dir> motion --items walk.txt --name walk
+ga art prompt <dir> vfx --items drops.txt --name splash --cols 4 --rows 3
+ga art add <dir> splash.png --as splash --provider <tool> --grid 4x3 --fixed
+```
+
+Fixed cells preserve the common pivot, isolated particles and transparent holds. Check foot
+contact and frame order in playback. A drifting drawing still needs redrawing. For offline
+effects preview `art-kits/effects/gallery/` from the kits server. Copy `effects/effects.js`
+from the art kits into the game and call `drawEffect(ctx, 'splash', progress, x, y, size)`
+with progress from 0 to 1, or export a 4 × 3 transparent PNG with 384 px cells. Record the
+local kit as the source for these exports. Use the generated line only for model outputs.
+
 ## Assemble the playable scene
 
 Use a kit only when it fits the concept. Open `harness/kits/art-kits/cinematic/gallery/` on

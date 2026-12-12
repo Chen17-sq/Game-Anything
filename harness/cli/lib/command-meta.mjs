@@ -92,7 +92,7 @@ export const commands = {
   'art use': ['<dir> <id>', 'Download a searched asset, record it in the ledger and credit it in THIRD_PARTY_NOTICES.md.', 'out= kind='],
   'art family': ['[<dir>] [<id>]', 'List curated open asset families (whole CC0 packs drawn by one hand), or import one into a game with its ledger and credit.', 'only= list?'],
   'art make': ['<dir> <kind>', 'Cut out an image here; make images, video, 3D models, sound, voice or music with a local model or tool, or with an approved provider key. Video accepts happywan or seedance.', 'as= image= prompt= text= voice= seconds= rig= animations= provider= yes?'],
-  'art add': ['<dir> <image>', 'Add a generated image: key and cut a sheet into sprites, record its prompt and link it to the key art.', 'as= provider= grid= names='],
+  'art add': ['<dir> <image>', 'Add a generated image: key and cut a sheet into sprites, record its prompt and link it to the key art.', 'as= provider= grid= names= fixed'],
   'art-shots': ['<dir>', 'Capture a fixed art-review shot set.', 'round= all'],
   'art-board': ['<dir>', 'Build the local art review board.', ''],
   'art-check': ['<dir>', 'Check asset provenance and visual evidence.', diagnostic],

@@ -872,7 +872,7 @@ async function main() {
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(file, `${r.prompt}\n`);
       console.log(r.prompt);
-      console.error(`\nsaved ${path.relative(process.cwd(), file)}${r.grid ? ` · cut with --grid ${r.grid.cols}x${r.grid.rows}` : ''} · size ${r.size}`);
+      console.error(`\nsaved ${path.relative(process.cwd(), file)}${r.grid ? ` · cut with --grid ${r.grid.cols}x${r.grid.rows}${r.fixed ? " --fixed" : ""}` : ''} · size ${r.size}`);
       return 0;
     }
     if (sub === 'critique') {
@@ -1030,6 +1030,7 @@ async function main() {
       // what was asked; everything but the key art derives from the key art, so the set keeps one look.
       const image = args._[3];
       const name = args.as;
+      if (args.fixed && !args.grid) throw new UsageError('--fixed needs --grid COLSxROWS');
       if (!image || !name || !args.provider) throw new UsageError('ga art add <dir> <image> --as <prompt-name> --provider <tool> [--grid COLSxROWS --names a,b,c]');
       const promptFile = game.path('design', 'art-prompts', `${name}.txt`);
       if (!existsSync(promptFile)) throw new UsageError(`no prompt ${path.relative(process.cwd(), promptFile)}: build it with ga art prompt <dir> <recipe> --name ${name}`);
@@ -1050,7 +1051,7 @@ async function main() {
         const grid = /^(\d+)x(\d+)$/i.exec(args.grid);
         if (!grid) throw new UsageError('--grid COLSxROWS');
         const out = game.path('game', 'assets', 'gen', name);
-        const r = await cutSheet(path.resolve(image), { cols: Number(grid[1]), rows: Number(grid[2]),
+        const r = await cutSheet(path.resolve(image), { fixed: args.fixed, cols: Number(grid[1]), rows: Number(grid[2]),
           names: args.names ? String(args.names).split(',').map((n) => n.trim()) : undefined, out, sharp });
         problems.push(...r.problems);
         for (const s of r.results) added.push(entry(`gen/${name}/${path.basename(s.file)}`, 'sprite', s.rect.width, s.rect.height));
