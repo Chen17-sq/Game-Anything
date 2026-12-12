@@ -8,6 +8,7 @@
 // image model still has to be running or configured). perMedia names the best ready way to make each kind
 // and the alternatives with what would enable them; ready maps each kind to that best route's name.
 import os from 'node:os';
+import { videoProviders } from './video-gen.mjs';
 import { loadProviders } from './providers/index.mjs';
 import { searchSources } from './art-search.mjs';
 import { findOnPath, mediaReadiness, runTool } from './media-gen.mjs';
@@ -111,6 +112,11 @@ export async function detectTier(env = process.env, probes = {}) {
       option('family', 'T1', network, 'ga art family: one coherent CC0 pack (cast, props, ground, UI by one hand)'),
       option('openverse', 'T1', source.openverse, 'ga art search for single open-licence images'),
       option('code', 'T0', true, 'draw it in code (canvas, SVG, the diorama kit)'),
+    ],
+    video: [
+      ...videoProviders(env).map((v) => option(v.id, 'T3', v.ready,
+        'ga art make <dir> video --provider ' + v.id + ' with ' + v.env + (v.id === 'happywan' ? ' and DASHSCOPE_WORKSPACE_ID' : ''))),
+      option('engine', 'T0', true, 'stage a skippable in-engine shot with a still for reduced motion'),
     ],
     cutout: [option('local', 'T0', true, 'ga art make cutout: flat, magenta or transparent backgrounds')],
     texture: [

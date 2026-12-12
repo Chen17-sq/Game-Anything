@@ -72,6 +72,46 @@ Drive poses and states from the rules. Bring the palette into the CSS tokens so 
 to the same world. Then run `npx --no-install ga shots <dir>` and look. Most problems show up there: a sprite that
 floats, a scale mismatch, or text over a busy area of the backdrop.
 
+## Production list and in-engine review
+
+At the style step, `ga next <dir>` drafts `design/art-plan.json` once. Read it with
+`ga art plan <dir>`. Use `--json` for a fresh comparison after changing the engine or tools.
+The preview leaves your edits intact. Before a template is installed both modes only preview.
+Reconcile the draft with the selected concept, adding the actual props, poses, gestures,
+effects and audio cues needed for the first decision. Follow dependencies and bind each result
+to its scene object or event. Keep the plan private. A provider key alone does not authorize spending.
+
+Build the opening, first input, and its two outcomes first. Compare real captures against the
+chosen look at playing size. Check silhouettes, legibility, timing, material response and touch
+targets. Replace the weakest asset or fix its staging, replay the same input, then extend the set.
+Keep the concept, style, playable and delivery reviews on every budget.
+
+For 3D and diorama starters, import `threeSurface` from `game/textures.js` and use the bundled
+Three.js. Start with a shared 128px material for each surface, for example
+`threeSurface(THREE, 'stone', { seed: 37, repeat: [3, 3] })`. Instance repeated props, bake
+static geometry, and preserve the interaction silhouette when reducing detail. Test on the
+target device. Keep camera framing and gameplay feedback when reducing shadows or post effects.
+
+## Short clips and sheets
+
+Use a short clip only when the brief calls for it. For a free version stage the same shot in
+the engine. Keep it skippable, provide a still and let the game simulation own every decision.
+For an approved paid call use a generated hero on the gen line and an authorized first frame.
+HappyWan requires DASHSCOPE_API_KEY and DASHSCOPE_WORKSPACE_ID with matching DASHSCOPE_REGION
+(default ap-southeast-1). Seedance uses ARK_API_KEY on BytePlus Singapore. The first frame is
+optional. Check the price and obtain approval before sending the prompt or reference.
+
+```sh
+ga art make <dir> video --as intro --provider happywan --image first.png --prompt "Slow dolly towards the dome" --seconds 5 --yes
+ga art process <dir> <dir>/game/assets/video/intro.mp4 --out sheet.png --fps 8 --frames 16 --width 256
+ga art process <dir> <dir>/game/assets/video/intro.mp4 --out small.mp4 --width 480
+```
+
+Choose `--provider seedance` for the other service. The generation command records the MP4
+and hero link in the ledger. Local processing needs FFmpeg. Its outputs are working files.
+Sheets retain the background. Check frame alignment, remove a flat background with
+`ga art make <dir> cutout`, then import the approved sheet with the original source credit.
+
 ## Models, sound, voice and music
 
 Run `npx --no-install ga art tier <dir>` first. It says what this machine can make for each kind (T0 code only,

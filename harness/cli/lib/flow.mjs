@@ -1383,6 +1383,7 @@ export const STAGES = [
     id: 'style', title: 'Make the art and let the person approve the style',
     check: styleProblems,
     steps: [
+      'Open design/art-plan.json (ga art plan <dir>). Match each asset to a real object or event. Produce and bind the first move first. Use the fallback for unavailable or unapproved tools. Compare the captured action with the chosen look, remake the weakest asset and replay before expanding.',
       'Make the art on the chosen route: gen or local — show the world and main action in the key art and render the title and interface separately; use `ga art prompt` / `ga art gen` / `ga art add`. Open — `ga art family <dir> <id> --only <groups>`. Code — use the bible’s palette and light.',
       `Follow ${ref('ga-audio/SKILL.md')} to audition the audio palette against the signature event and write the score plan for pressure and rest beats.`,
       `Follow ${ref('ga-art-direction/SKILL.md')} to capture the actual first move on desktop and each target layout with \`ga shots <dir> --art\`. Record the key-art anchor and decisive live bindings in the asset ledger. Set ga.json art.line to the route (a local model counts as gen).`,
@@ -1932,6 +1933,7 @@ const chineseGuidance = {
     '运行 `ga init <dir> --adopt --id <id> --title "<游戏名>" --template <模板> --pack <素材包> --content design/subject.json`。仍使用示例内容的模板可省略 --content；没有合适模板时用 --engine <引擎>。',
     '核对模板是否在玩家看到核心动作、压力和结果时公开相应事件。缺失的事件在首个可玩版本中补上。'],
   style: [
+    '打开 design/art-plan.json（ga art plan <dir>），按真实对象和事件校正清单，先制作并接入首次操作。工具不可用或未经付费授权时用备选方案。对照目标画风检查实机画面，重做最弱的一项并复玩。',
     '按 ga-audio 试听音色方案，确认代表性事件的声音，并按结构文件的紧张与休息节拍写好配乐方案。',
     '按选定路线把美术放进游戏，标题和界面单独渲染。按 ga-art-direction 编写首次操作，在素材账本绑定主视觉、场景和关键对象。运行 `ga shots <dir> --art`，核对桌面及目标触屏布局的开场和操作结果。',
     '在静帧和首次接触处指出第一个要读懂的术语、它作用的场景对象，以及让玩家看懂术语的反馈。',

@@ -83,11 +83,13 @@ export const commands = {
   'art bible': ['[<dir>]', 'Write or check the game’s art bible: its own look, specific and not a repeat.', ''],
   'art prompt': ['<dir> <recipe>', 'Build an image-generation prompt from the art bible and a recipe.', 'items= item= scene= zone= cols= rows= name='],
   'art gen': ['<dir>', 'Generate one image from a saved prompt with the person’s own key (for hosts without an image tool).', 'as= provider= yes?'],
+  'art process': ['<dir> <video>', 'Extract a PNG sprite sheet or compress a clip to MP4 with ffmpeg.', 'out= fps= frames= width='],
+  'art plan': ['<dir>', 'Plan the assets for this game. Preview a fresh plan with --json without changing the saved plan.', 'json?'],
   'art tier': ['<dir>', 'Show which art, 3D and audio routes this machine can run: code only, open assets, local models or paid keys.', 'json?'],
   'art search': ['<dir> "<query>"', 'Search open-licence assets (images, textures, HDRIs, models, sounds) before generating anything.', 'kind= limit='],
   'art use': ['<dir> <id>', 'Download a searched asset, record it in the ledger and credit it in THIRD_PARTY_NOTICES.md.', 'out= kind='],
   'art family': ['[<dir>] [<id>]', 'List curated open asset families (whole CC0 packs drawn by one hand), or import one into a game with its ledger and credit.', 'only= list?'],
-  'art make': ['<dir> <kind>', 'Cut out an image here; make images, 3D models, sound, voice or music with a local model or tool, or with the person’s own Meshy, Tripo or ElevenLabs key.', 'as= image= prompt= text= voice= seconds= rig= animations= provider= yes?'],
+  'art make': ['<dir> <kind>', 'Cut out an image here; make images, video, 3D models, sound, voice or music with a local model or tool, or with an approved provider key. Video accepts happywan or seedance.', 'as= image= prompt= text= voice= seconds= rig= animations= provider= yes?'],
   'art add': ['<dir> <image>', 'Add a generated image: key and cut a sheet into sprites, record its prompt and link it to the key art.', 'as= provider= grid= names='],
   'art-shots': ['<dir>', 'Capture a fixed art-review shot set.', 'round= all'],
   'art-board': ['<dir>', 'Build the local art review board.', ''],
@@ -122,7 +124,7 @@ const maxPositionals = (usage) => usage.split(' ').filter(Boolean).length;
 // ga help lists these first; everything else is grouped by the step that uses it.
 const MAIN = ['start', 'next', 'serve', 'verify', 'doctor'];
 const HELP_GROUPS = [
-  ['Look and art', ['styles', 'style refresh', 'art cues', 'art bible', 'art tier', 'art family', 'art search', 'art use', 'art prompt', 'art gen', 'art add', 'art make', 'art recipes', 'assets lines', 'assets check', 'assets fetch', 'assets import', 'assets gen', 'assets providers']],
+  ['Look and art', ['styles', 'style refresh', 'art cues', 'art bible', 'art tier', 'art plan', 'art process', 'art family', 'art search', 'art use', 'art prompt', 'art gen', 'art add', 'art make', 'art recipes', 'assets lines', 'assets check', 'assets fetch', 'assets import', 'assets gen', 'assets providers']],
   ['Build', ['init', 'team', 'edit', 'content check', 'shots', 'record', 'build-id', 'where']],
   ['Check and review', ['checkpoint', 'validate', 'playtest', 'playtest-summary', 'spec-check', 'replay', 'art-shots', 'art-board', 'art-check', 'judge', 'judge calibrate', 'blind-pack', 'blind-import', 'session review', 'session art-review', 'session blind', 'trust']],
   ['Agents and training', ['env', 'arena', 'window', 'evolve', 'runcard', 'wrap']],
