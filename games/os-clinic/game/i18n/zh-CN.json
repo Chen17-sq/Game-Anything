@@ -1,5 +1,7 @@
 {
   "title": "门诊调度室",
+  "intro.tick": "每次操作都会推进一个时间片。如果觉得游戏卡住了，试试手动点「下一时间片」哦！",
+  "intro.select": "点选患者，在看板上追踪其当前状态。",
   "subtitle": "进程七态 · 像素医院",
   "goal": "给未挂号患者建病历本、安排诊室并发与并行看诊，内存满时挂起化验患者并及时激活复诊。",
   "desc": "俯视角像素医院门诊大厅：挂号台、双诊室、候诊厅、化验室与院外挂起亭。",
@@ -83,6 +85,9 @@
   "confirm.beat.suspend": "高峰限流！内存缩至3席！",
   "confirm.beat.seven-state": "收官高峰！留意静止就绪！",
   "pcb.title": "病历本 PCB",
+  "pcb.details": "查看病历",
+  "pcb.hide": "收起病历",
+  "pcb.close": "取消选中患者",
   "pcb.jobTitle": "未挂号 · 作业",
   "pcb.pid": "就诊号",
   "pcb.lifecycle": "PCB周期",

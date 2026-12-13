@@ -27,9 +27,15 @@ export default async function (page, { mark }) {
     'dispatch-0', 'admit', 'dispatch-0', 'admit',
     'dispatch-0', 'activate-ready', 'dispatch-0',
   ];
-  for (const act of script) {
+  for (const [i, act] of script.entries()) {
     const ok = await clickAction(act, 480);
     if (!ok) throw new Error(`Unavailable action ${act}. Record with --seed 1000.`);
+    if (i === 0) {
+      const patient = await page.evaluate(() => window.__GA_LIFE__().actors.find((a) => a.id === 'p-0'));
+      await page.mouse.click(patient.x, patient.y + patient.height / 2);
+      await page.locator('#pcb-close').waitFor({ state: 'visible', timeout: 2500 });
+    }
+    if (i === 5) await page.locator('#pcb-close').click();
   }
   await page.waitForTimeout(900);
 }

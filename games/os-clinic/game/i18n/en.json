@@ -1,5 +1,7 @@
 {
   "title": "Clinic Scheduler",
+  "intro.tick": "Each action advances one time slice. If things seem stuck, choose Next Tick.",
+  "intro.select": "Select a patient to track their state on the board.",
   "subtitle": "Seven-State Pixel Hospital",
   "goal": "Check in walk-ins, assign doctors, and move waiting patients outside when seats fill.",
   "desc": "Top-down pixel clinic with a gate, desk, two rooms, hall, lab, and patio.",
@@ -83,6 +85,9 @@
   "confirm.beat.suspend": "Peak rush — RAM cap drops to 3!",
   "confirm.beat.seven-state": "Final rush — watch Ready Susp!",
   "pcb.title": "Medical PCB",
+  "pcb.details": "Chart",
+  "pcb.hide": "Hide chart",
+  "pcb.close": "Deselect patient",
   "pcb.jobTitle": "Unregistered Job",
   "pcb.pid": "PID",
   "pcb.lifecycle": "PCB Life",

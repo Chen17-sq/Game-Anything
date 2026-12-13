@@ -41,11 +41,13 @@
 
 <aside id="pcb-card" class="ga-card pcb-card" hidden>
   <div class="pcb-head">
-    <strong id="pcb-title"></strong>
-    <span id="pcb-badge" class="pcb-badge"></span>
-    <button id="pcb-close" class="ga-button" type="button" aria-label="Close">×</button>
+    <button id="pcb-toggle" class="ga-button" type="button" aria-expanded="false" aria-controls="pcb-grid">
+      <span id="pcb-badge" class="pcb-badge"></span>
+      <strong id="pcb-title"></strong>
+    </button>
+    <button id="pcb-close" class="ga-button" type="button" data-i18n-label="pcb.close">×</button>
   </div>
-  <dl id="pcb-grid" class="pcb-grid"></dl>
+  <dl id="pcb-grid" class="pcb-grid" hidden></dl>
 </aside>
 
 <footer class="band bottom">

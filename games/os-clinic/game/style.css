@@ -336,26 +336,90 @@ html, body {
   margin-inline-end: var(--ga-space-xs);
 }
 
-/* PCB Inspector card */
+#clinic-intro {
+  margin-block: var(--ga-space-sm) var(--ga-space-md);
+  padding: var(--ga-space-sm) var(--ga-space-md);
+  color: var(--ga-on-accent);
+  background: var(--ga-success);
+  border-inline-start: var(--ga-border) solid var(--ga-ink);
+  line-height: 1.4;
+}
+
+#clinic-intro p:last-child {
+  margin-bottom: 0;
+}
+
+/* Pin controls stay away from the process diagram. Only open the detailed
+   chart on request and fold it after the next scheduling action. */
 .pcb-card {
   position: fixed;
-  right: var(--ga-space-sm);
-  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--ga-space-xs);
   z-index: 26;
-  width: min(300px, calc(100vw - 24px));
+  width: max-content;
+  max-width: min(370px, calc(100vw - 16px));
+  max-height: 64dvh;
+  overflow: auto;
+  padding: var(--ga-space-xs);
+}
+
+.pcb-card:has(#pcb-grid[hidden]) {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+
+#pcb-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--ga-space-sm);
+  padding-block: 0;
+  flex: 1;
+}
+
+#pcb-toggle:focus-visible, #pcb-close:focus-visible {
+  outline-offset: -5px;
+}
+
+@media (max-width: 699px) {
+  .pcb-card {
+    top: 54px;
+    bottom: auto;
+    max-height: min(48dvh, 390px);
+  }
+  body:has(.pcb-card:not([hidden])) .prompt-pill {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .pcb-card { top: 72px; }
+  .pcb-card:has(#pcb-grid[hidden]) {
+    left: auto;
+    right: var(--ga-space-xs);
+    top: 51px;
+    transform: none;
+  }
+  .pcb-card:has(#pcb-grid[hidden]) .pcb-badge { display: none; }
+}
+
+@media (max-height: 500px) {
+  #clinic-intro {
+    line-height: 1.12;
+    margin-block: var(--ga-space-xs);
+    padding: var(--ga-space-xs);
+  }
 }
 
 .pcb-head {
   display: flex;
   align-items: center;
   gap: var(--ga-space-xs);
-  margin-bottom: var(--ga-space-sm);
-  padding-bottom: var(--ga-space-xs);
-  border-bottom: var(--ga-border) solid var(--ga-ground);
 }
 
 .pcb-badge {
-  margin-inline-start: auto;
   padding: var(--ga-space-xs);
   background: var(--ga-sky);
   color: var(--ga-on-accent);
@@ -369,7 +433,8 @@ html, body {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: var(--ga-space-xs) var(--ga-space-sm);
-  margin: 0;
+  margin: var(--ga-space-sm) 0 0;
+  padding: var(--ga-space-xs);
 }
 
 .pcb-grid dt {
@@ -401,6 +466,10 @@ html, body {
 #ceremony.go {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ceremony { display: none; }
 }
 
 /* End dialog — snug padding & tight history row for A9, below #hud (U8) */

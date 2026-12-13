@@ -22,6 +22,7 @@
   const ceremonyEl = $('ceremony');
   const titlebarEl = $('titlebar');
   const pcbCardEl = $('pcb-card');
+  const pcbToggleEl = $('pcb-toggle');
   const pcbTitleEl = $('pcb-title');
   const pcbBadgeEl = $('pcb-badge');
   const pcbGridEl = $('pcb-grid');
@@ -329,7 +330,8 @@
   function updateBoard(S) {
     const present = S.patients.filter((p) => !['future', 'done', 'left'].includes(p.st));
     const front = (state) => R.sortForService(present.filter((p) => p.st === state))[0];
-    const p = present.find((q) => q.id === selectedPatientId) ||
+    const selected = S.patients.find((q) => q.id === selectedPatientId && q.st !== 'future');
+    const p = selected ||
       present.find((q) => q.id === S.lastTransition?.id) ||
       front('ready') || front('job') || front('susp-ready') || front('running') || present[0];
     boardInfo = null;
@@ -338,36 +340,48 @@
       const who = p.pid ? `#${p.pid} ${name}` : name;
       const category = p.urgent ? t('board.urgent') + ' · ' + workload(p) : workload(p);
       let next;
-      if (p.st === 'job') next = t('board.register');
+      if (p.st === 'done' || p.st === 'left') next = t(`state.${p.st}`);
+      else if (p.st === 'job') next = t('board.register');
       else if (p.st === 'susp-ready') next = t('board.activate');
       else if (p.labRem > 0) next = t('board.testing', { n: p.labRem });
       else if (p.st === 'ready') next = t(p.labDone ? 'board.return' : p.prog ? 'board.resume' : 'board.consult');
       else next = t(p.needLab && !p.labDone ? 'board.order' : 'board.finish', { room: p.room + 1 });
-      boardInfo = { who, category, remaining: t('board.work', { n: R.workRem(p) }), next };
+      const remaining = p.st === 'left' || p.st === 'done' ? '' : t('board.work', { n: R.workRem(p) });
+      boardInfo = { who, category, remaining, next, pinned: selected?.st };
     }
-    canvas.setAttribute('aria-label', [t('desc'), ...Object.values(boardInfo || {})].join(' · '));
+    const labels = [t('desc')];
+    if (p) labels.push(boardInfo.who, t(`state.${p.st}`), boardInfo.category, boardInfo.remaining, boardInfo.next);
+    canvas.setAttribute('aria-label', labels.filter(Boolean).join(' · '));
+  }
+
+  function expandChart(open) {
+    pcbGridEl.hidden = !open;
+    pcbToggleEl.setAttribute('aria-expanded', String(open));
+    pcbTitleEl.textContent = t(open ? 'pcb.hide' : 'pcb.details');
   }
 
   function renderPcbCard() {
     const S = K.S;
+    if (K.api.status() !== 'playing') selectedPatientId = null;
     if (S) updateBoard(S);
     if (selectedPatientId === null || !S) { pcbCardEl.hidden = true; return; }
     const p = S.patients.find((q) => q.id === selectedPatientId);
-    if (!p || p.st === 'future' || p.st === 'done' || p.st === 'left') {
+    if (!p || p.st === 'future') {
       selectedPatientId = null;
       pcbCardEl.hidden = true;
       return;
     }
     pcbCardEl.hidden = false;
-    pcbTitleEl.textContent = p.pid ? `${t('pcb.title')} · ${t(`name.${p.nameIdx}`)}` : `${t('pcb.jobTitle')} · ${t(`name.${p.nameIdx}`)}`;
-    pcbBadgeEl.textContent = p.pid ? `#${p.pid}` : t('state.job');
+    expandChart(!pcbGridEl.hidden);
+    pcbBadgeEl.textContent = p.pid ? `#${p.pid}` : t(`name.${p.nameIdx}`);
     pcbBadgeEl.className = 'pcb-badge' + (p.urgent ? ' urgent' : '');
 
     const inMem = p.st === 'ready' || p.st === 'running' || p.st === 'blocked';
     const labStr = !p.needLab ? t('pcb.labNone') : p.labDone ? t('pcb.labDone') :
       p.labRem > 0 ? t('pcb.labWait', { n: p.labRem }) : t('pcb.pending');
     const rows = [
-      [t('pcb.lifecycle'), p.pid ? t('pcb.lifeAlloc', { pid: p.pid }) : t('pcb.lifeNone')],
+      [p.pid ? t('pcb.title') : t('pcb.jobTitle'), t(`name.${p.nameIdx}`)],
+      [t('pcb.lifecycle'), p.pcbFreed ? t('confirm.done', { pid: p.pid }) : p.pid ? t('pcb.lifeAlloc', { pid: p.pid }) : t('pcb.lifeNone')],
       [t('pcb.state'), t(`state.${p.st}`)],
       [t('pcb.workload'), workload(p)],
       [t('pcb.prog'), `${p.prog} / ${p.workTotal}${p.wasPreempted ? ` (${t('pcb.preempted')})` : ''}`],
@@ -593,7 +607,7 @@
   }
 
   function showCeremony(text) {
-    if (FAST) return;
+    if (still()) return;
     ceremonyEl.textContent = text;
     ceremonyEl.classList.remove('go');
     void ceremonyEl.offsetWidth;
@@ -604,6 +618,7 @@
 
   function onStep(act) {
     const S = K.S;
+    if (!pcbGridEl.hidden) expandChart(false);
     const now = playNow();
     lastActionTime = now;
     lastActionId = act?.id || null;
@@ -844,18 +859,30 @@
     if (actBtn) { K.api.step(actBtn.dataset.gaAction); return; }
     if (e.target.closest('[data-ga-restart]')) { K.api.reset(K.S.seed || 1); return; }
     if (e.target.closest('#e-next')) { K.api.reset((K.S.seed || 1) + 1); return; }
-    if (e.target.closest('#pcb-close')) { selectedPatientId = null; renderPcbCard(); return; }
+    if (e.target.closest('#pcb-toggle')) { expandChart(pcbGridEl.hidden); return; }
+    if (e.target.closest('#pcb-close')) {
+      selectedPatientId = null;
+      expandChart(false);
+      renderPcbCard();
+      if (e.detail === 0) focusNextAction();
+    }
   });
 
   canvas.addEventListener('click', (e) => {
+    if (document.documentElement.dataset.gaState !== 'playing') return;
     const w = toWorld(e.clientX, e.clientY);
-    let best = null, bestD = 38;
+    let best = null, bestD = L.phone ? 23 : 28;
     for (const a of actors.values()) {
-      const d = Math.hypot(w.x - a.x, w.y - (a.y - 20));
+      if (a.exiting) continue;
+      // Include the visible PCB badge above a patient's head in the hit area.
+      const top = a.y - (K.S.patients[a.id].pid ? 70 : 46) * (L.phone ? 0.82 : 1);
+      const d = Math.hypot(w.x - a.x, w.y - Math.max(top, Math.min(a.y, w.y)));
       if (d < bestD) { bestD = d; best = a.id; }
     }
-    selectedPatientId = best;
+    selectedPatientId = best === selectedPatientId ? null : best;
+    expandChart(false);
     renderPcbCard();
+    renderFrame(playNow());
   });
 
   $('snd').addEventListener('click', (e) => {
@@ -916,6 +943,25 @@
   addEventListener('resize', resize);
   K.api.reset(Number(params.get('seed')) || 1);
   window.__GA__ = K.api;
+  // Keep the first-visit explanation in the existing start dialog. It never
+  // takes a scheduling turn or interrupts a retry.
+  const start = document.querySelector('[data-ga-ui="start"]');
+  if (start) {
+    const note = document.createElement('div');
+    note.id = 'clinic-intro';
+    for (const key of ['intro.tick', 'intro.select']) {
+      const line = document.createElement('p');
+      line.dataset.i18n = key;
+      line.textContent = t(key);
+      note.append(line);
+    }
+    start.before(note);
+    start.setAttribute('aria-describedby', note.id);
+    start.addEventListener('click', () => {
+      note.remove();
+      start.removeAttribute('aria-describedby');
+    }, { once: true });
+  }
   resize();
   requestAnimationFrame(frameLoop);
 })();

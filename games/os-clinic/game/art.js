@@ -406,7 +406,7 @@
     }
 
     // Live 7-State LED Board
-    drawStateBoard(g, L.board, S, t, lastTrAge, animT, boardInfo);
+    drawStateBoard(g, L.board, S, t, lastTrAge, boardInfo);
   }
 
   function drawLabBench(g, x, y, w, h, active, time) {
@@ -477,7 +477,7 @@
     return { x: cx + dx * k, y: cy + dy * k };
   }
 
-  function drawStateBoard(g, rect, S, t, lastTrAge, time, info) {
+  function drawStateBoard(g, rect, S, t, lastTrAge, info) {
     const { x, y, w, h } = rect;
     frameRect(g, x, y, w, h, P.night, P.ink, 3);
     px(g, x + 3, y + 3, w - 6, 4, P.mid);
@@ -485,23 +485,34 @@
     // Show the current patient's route alongside the process graph. The
     // compact board keeps the same information on two lines.
     const compact = h < 80;
+    const pinned = info?.pinned;
     if (info) {
-      const row = y + h - (compact ? 29 : 18);
+      const row = y + h - (compact ? 32 : 18);
       const label = `${info.who} · ${info.category}`;
-      const detail = `${info.remaining}  |  ${info.next}`;
+      const detail = [info.remaining, info.next].filter(Boolean).join('  |  ');
       px(g, x + 5, compact ? y + 6 : row - 13, w - 10, compact ? 37 : 26, P.success);
       g.font = FONT_MD;
       g.textBaseline = 'middle';
       g.fillStyle = P.onAccent;
       g.textAlign = compact ? 'center' : 'left';
-      g.fillText(label, x + (compact ? w / 2 : 13), row, compact ? w - 18 : 226);
+      if (compact && pinned) {
+        g.fillText(label, x + 118, row, 210);
+        frameRect(g, x + 232, row - 10, w - 240, 20, P.surface, P.onAccent, 2);
+        g.fillStyle = P.ink;
+        g.fillText(t(`state.${pinned}`), x + (w + 224) / 2, row, w - 248);
+        g.fillStyle = P.onAccent;
+      } else {
+        g.fillText(label, x + (compact ? w / 2 : 13), row, compact ? w - 18 : 226);
+      }
       g.textAlign = compact ? 'center' : 'right';
-      g.fillText(detail, x + (compact ? w / 2 : w - 13), compact ? row + 16 : row, compact ? w - 18 : w - 260);
+      g.fillText(detail, x + (compact ? w / 2 : w - 13), compact ? row + 19 : row, compact ? w - 18 : w - 260);
     }
 
     const counts = { job: 0, new: 0, ready: 0, running: 0, blocked: 0, 'susp-blocked': 0, 'susp-ready': 0, done: 0 };
     for (const p of S.patients) if (Object.hasOwn(counts, p.st)) counts[p.st]++;
-    const tr = lastTrAge < 2200 ? S.lastTransition : null;
+    // A selection belongs to one patient, even when other transitions occur
+    // in the same tick. Only the unpinned view shows the most recent edge.
+    const tr = !pinned && lastTrAge < 2200 ? S.lastTransition : null;
     if (tr && (tr.from === 'new' || tr.kind === 'admit' || tr.kind === 'admit-susp')) counts.new = 1;
     const pcbActive = Math.max(0, (S.pcbCreated || 0) - (S.pcbFreed || 0));
     const pcbFreed = S.pcbFreed || 0;
@@ -528,8 +539,11 @@
     g.font = FONT_SM;
     g.textBaseline = 'middle';
     g.textAlign = 'left';
-    g.fillStyle = counts.job > 0 ? P.surface : P.ground;
-    g.fillText(t('board.jobEntry', { n: counts.job }), x + 12, y + 20);
+    const atGate = pinned === 'job' || pinned === 'left';
+    const entry = pinned === 'left' ? t('state.left') : t('board.jobEntry', { n: counts.job });
+    if (atGate) frameRect(g, x + 7, y + 9, g.measureText(entry).width + 12, 22, P.surface, P.onAccent, 2);
+    g.fillStyle = atGate ? P.ink : counts.job > 0 ? P.surface : P.ground;
+    g.fillText(entry, x + 12, y + 20);
     g.textAlign = 'right';
     g.fillStyle = tr?.pcbOp === 'free' ? P.surface : (tr?.pcbOp === 'alloc' ? P.onAccent : P.ground);
     g.fillText(t('board.pcbStats', { active: pcbActive, freed: pcbFreed }), x + w - 12, y + 20);
@@ -592,42 +606,15 @@
 
       drawArrowHead(g, p2.x, p2.y, angEnd, col, hot ? 8 : 6);
       if (edge.bidir) drawArrowHead(g, p1.x, p1.y, angStart, col, hot ? 8 : 6);
-
-      if (hot && time > 0) {
-        const u = (time % 650) / 650;
-        const tU = hotRev ? (1 - u) : u;
-        let sx, sy;
-        if (edge.via) {
-          if (tU < 0.5) {
-            const k = tU * 2;
-            sx = p1.x + (edge.via.x - p1.x) * k;
-            sy = p1.y + (edge.via.y - p1.y) * k;
-          } else {
-            const k = (tU - 0.5) * 2;
-            sx = edge.via.x + (p2.x - edge.via.x) * k;
-            sy = edge.via.y + (p2.y - edge.via.y) * k;
-          }
-        } else {
-          sx = p1.x + (p2.x - p1.x) * tU;
-          sy = p1.y + (p2.y - p1.y) * tU;
-        }
-        px(g, sx - 4, sy - 4, 8, 8, P.onAccent);
-      }
-    }
-
-    // Gentle idle spark along the lifecycle graph
-    if (!tr && time > 0) {
-      const idx = Math.floor(time / 450) % edges.length;
-      const edge = edges[idx];
-      const A = nodes[edge.a], B = nodes[edge.b];
-      const u = (time % 450) / 450;
-      px(g, A.cx + (B.cx - A.cx) * u - 3, A.cy + (B.cy - A.cy) * u - 3, 6, 6, P.surface);
     }
 
     for (const [k, n] of Object.entries(nodes)) {
       const isActiveNew = k === 'new' && tr && (tr.from === 'new' || tr.kind === 'admit' || tr.kind === 'admit-susp');
-      const isDest = (tr && tr.to === k) || isActiveNew;
+      const isDest = pinned === k || (tr && tr.to === k) || isActiveNew;
       const fill = isDest ? P.surface : (counts[k] > 0 ? n.col : P.sky);
+      if (pinned === k) {
+        frameRect(g, n.cx - bw / 2 - 4, n.cy - bh / 2 - 4, bw + 8, bh + 8, P.ink, P.onAccent, 2);
+      }
       frameRect(g, n.cx - bw / 2, n.cy - bh / 2, bw, bh, fill, isDest ? P.onAccent : P.ink, 2);
       g.fillStyle = isDest ? P.ink : P.onAccent;
       g.font = FONT_SM;
@@ -636,7 +623,7 @@
       const label = k === 'new' && isActiveNew
         ? `${t('state.new')}+PCB`
         : (k === 'done' && tr?.to === 'done' ? `${t('state.done')}-PCB` : `${t(`state.${k}`)}(${counts[k]})`);
-      g.fillText(label, n.cx, n.cy + 1);
+      g.fillText(label, n.cx, n.cy + 1, bw - 6);
     }
   }
 
@@ -659,9 +646,12 @@
 
     if (selected) {
       px(g, -20, -48, 40, 56, P.surface, 0.28);
-      g.strokeStyle = P.surface;
-      g.lineWidth = 2;
-      g.strokeRect(-20, -48, 40, 56);
+      g.strokeStyle = P.ink;
+      g.lineWidth = 5;
+      g.strokeRect(-18, -48, 36, 56);
+      g.strokeStyle = P.onAccent;
+      g.lineWidth = 3;
+      g.strokeRect(-18, -48, 36, 56);
     }
 
     // Ground shadow
