@@ -18,24 +18,24 @@ test('npm package includes export templates and skill references with Blender au
   assert.equal(result.status, 0, result.stderr);
   const files = new Set(JSON.parse(result.stdout)[0].files.map(({ path }) => path));
   for (const required of [
-    'harness/kits/engine-templates/starter-godot/ga.json',
-    'harness/kits/engine-templates/starter-godot/engine/export_presets.cfg',
-    'harness/kits/engine-templates/starter-godot/tools/compress-web.mjs',
-    'harness/kits/engine-templates/starter-unity/ga.json',
-    'harness/kits/engine-templates/starter-unity/engine/Assets/Plugins/WebGL/GaBridge.jslib',
-    'harness/skills/ga-engine-godot/SKILL.md',
-    'harness/skills/ga-engine-unity/SKILL.md',
-    'harness/kits/engine-templates/README.md',
-    'harness/skills/ga-game-design/references/hooks.md',
-    'harness/skills/ga-art-direction/references/code-art-recipes.md',
+    'modes/guided/starters/starter-godot/ga.json',
+    'modes/guided/starters/starter-godot/engine/export_presets.cfg',
+    'modes/guided/starters/starter-godot/tools/compress-web.mjs',
+    'modes/guided/starters/starter-unity/ga.json',
+    'modes/guided/starters/starter-unity/engine/Assets/Plugins/WebGL/GaBridge.jslib',
+    'modes/guided/skills/ga-engine-godot/SKILL.md',
+    'modes/guided/skills/ga-engine-unity/SKILL.md',
+    'modes/guided/starters/README.md',
+    'modes/guided/skills/ga-game-design/references/hooks.md',
+    'modes/guided/skills/ga-art-direction/references/code-art-recipes.md',
   ]) assert.ok(files.has(required), required);
-  for (const script of ['harness/skills/ga-assets/modeling/scripts/build_asset.py',
-    'harness/skills/ga-assets/modeling/scripts/shapes.py']) assert.ok(files.has(script), script);
+  for (const script of ['modes/guided/skills/ga-assets/modeling/scripts/build_asset.py',
+    'modes/guided/skills/ga-assets/modeling/scripts/shapes.py']) assert.ok(files.has(script), script);
   for (const file of files) {
     assert.doesNotMatch(file, /^docs\//u, file);
-    assert.doesNotMatch(file, /^harness\/kits\/genre-templates\/room-management\/design\/[^/]*-target\.md$/u, file);
+    assert.doesNotMatch(file, /^modes\/guided\/templates\/room-management\/design\/[^/]*-target\.md$/u, file);
     assert.doesNotMatch(file, /^harness\/cli\/test\//u, file);
-    assert.doesNotMatch(file, /^harness\/kits\/genre-templates\/[^/]+\/qa\//u, file);
+    assert.doesNotMatch(file, /^modes\/guided\/templates\/[^/]+\/qa\//u, file);
   }
 });
 
@@ -189,7 +189,7 @@ test('fresh engine starters and standalone Bell Relay run both default Arena pol
   for (const engine of ['realtime', 'scene', '3d', 'unity', 'bell-relay']) {
     const root = path.join(workspace, engine);
     const args = engine === 'bell-relay'
-      ? [path.join(repo, 'harness/kits/engine-templates/realtime/feel-gallery/standalone.mjs'), root]
+      ? [path.join(repo, 'modes/guided/starters/realtime/feel-gallery/standalone.mjs'), root]
       : [cli, 'init', root, '--engine', engine, '--id', 'arena-starter', '--title', 'Arena starter'];
     execFileSync(process.execPath, args);
     const { table } = JSON.parse(execFileSync(process.execPath, [cli, 'arena', root, '--n', '1'], { encoding: 'utf8' }));

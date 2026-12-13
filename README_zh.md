@@ -77,7 +77,7 @@ Game-Anything 把学知识变成互动的游戏挑战，涵盖：
 
 ## 📰 近况
 
-- **2026-12-13** 🎨 **用 84 个离线素材搭出第一个可玩场景** — [`ga art studio`](harness/skills/game-anything/references/generated-art.md#offline-studio) 可以浏览 13 类素材，包括角色动画、3D 道具和音效。用 `ga art plan` 列出玩家第一次操作需要的素材，再用 `ga art assemble` 把素材接进游戏，查看场景截图。
+- **2026-12-13** 🎨 **用 84 个离线素材搭出第一个可玩场景** — [`ga art studio`](modes/guided/skills/game-anything/references/generated-art.md#offline-studio) 可以浏览 13 类素材，包括角色动画、3D 道具和音效。用 `ga art plan` 列出玩家第一次操作需要的素材，再用 `ga art assemble` 把素材接进游戏，查看场景截图。
   还可以导出每帧位置固定的动画图集，或用 FFmpeg 把视频转成精灵图。可选服务包括用 Nano Banana 3 生成图片、用 HappyWan 和 Seedance 生成视频，以及用 MiniMax M4 评审画面。
 
 - **2026-12-12** 🛠️ **八位贡献者的十一个社区修复** — Street Band 点「再玩一次」不再留着上一局的结果，Twelve Months at the Bank 和 Auntie Chen's Pills 切换语言后每一行都换成新语言，病人名字也一样（[@XAE-A-Xii](https://github.com/XAE-A-Xii)，[#38](https://github.com/HKUDS/Game-Anything/pull/38)、[#39](https://github.com/HKUDS/Game-Anything/pull/39)、[#40](https://github.com/HKUDS/Game-Anything/pull/40)、[#41](https://github.com/HKUDS/Game-Anything/pull/41)；其中 [#41](https://github.com/HKUDS/Game-Anything/pull/41) 让 `ga init` 拒绝不是小写短名的游戏 id）。智能体在一批操作里跨进下一个工地时，Truss Me! 的画面照常绘制（[@StAr1e](https://github.com/StAr1e)，[#32](https://github.com/HKUDS/Game-Anything/pull/32)；[@Komorebi-GZM](https://github.com/Komorebi-GZM)，[#37](https://github.com/HKUDS/Game-Anything/pull/37)）；3D 起步模板里跑者的影子平贴在坡面上（[@HEOJUNFO](https://github.com/HEOJUNFO)，[#49](https://github.com/HKUDS/Game-Anything/pull/49)）。
@@ -179,9 +179,18 @@ Game-Anything 是一个简单的学习循环：
 
 ### 给你已经在玩的游戏装模组
 
-模组给你已经在玩的游戏加一条真实规则，直接作用在你自己的存档或世界里。GameHub 上的每个下载，在有人进游戏实际玩通之前都标为"未测试"。[怎么做、怎么装](harness/skills/ga-mod/SKILL.md)
+模组给你已经在玩的游戏加一条真实规则，直接作用在你自己的存档或世界里。GameHub 上的每个下载，在有人进游戏实际玩通之前都标为"未测试"。[怎么做、怎么装](modes/guided/skills/ga-mod/SKILL.md)
 
 ## 做一款自己的游戏
+
+### v.0.1.1 创作模式
+
+运行 `ga start my-game "你的需求" --mode native` 进入[自主创作](modes/native/SKILL.md)，
+由模型决定玩法、引擎、画面和声音。
+需要参考和分步确认时用 `--mode guided` 进入[引导创作](modes/guided/SKILL.md)。
+两种模式共用 `ga next my-game`、录制、独立评审和验收。
+自动模式识别到 `--model gpt-6.3-astra` 时走 Native，未知模型走 Guided。
+续作保留项目模式。下文九步流程适用于 Guided。
 
 Game-Anything 装在你的 AI 编程助手里，[快速上手](#快速上手)列了支持哪些助手和怎么安装。装好以后，用一句话说出想学什么，比如：
 
@@ -301,9 +310,9 @@ Game-Anything 是装进 AI 编程工具里用的一套制作框架，分五层�
 
 | 层 | 是什么 |
 | --- | --- |
-| [技能](harness/skills/) | AI 照着干活的「工作室手册」。入口是 `game-anything` 和 [ga-start](harness/skills/ga-start/)，其余按工作室分工，涉及玩法、关卡、叙事、美术、动画、音频、交互、无障碍、本地化、构建、领域知识、智能体环境、试玩和发布。 |
+| [技能](modes/guided/skills/) | AI 照着干活的「工作室手册」。入口是 `game-anything` 和 [ga-start](modes/guided/skills/ga-start/)，其余按工作室分工，涉及玩法、关卡、叙事、美术、动画、音频、交互、无障碍、本地化、构建、领域知识、智能体环境、试玩和发布。 |
 | [`ga` 命令行](harness/cli/) | 新建、检查、打包，接入智能体，登记待发布的游戏。 |
-| [素材和模板](harness/kits/) | 选画风和模板，再写清游戏包的配置。<br>[风格包](harness/kits/style-packs/) · [类型模板](harness/kits/genre-templates/) · [引擎模板](harness/kits/engine-templates/) · [格式定义](harness/kits/schemas/) |
+| [素材和模板](modes/guided/) | 选画风和模板，再写清游戏包的配置。<br>[风格包](modes/guided/style-packs/) · [类型模板](modes/guided/templates/) · [引擎模板](modes/guided/starters/) · [格式定义](harness/core/schemas/) |
 | [智能体接口](harness/agent-api/) | [JavaScript 客户端](harness/agent-api/js/)和 [`Python` 客户端](harness/agent-api/python/)，外加随机、贪心、Q-learning、PPO 等[基线策略](harness/agent-api/baselines/)。 |
 | [GameHub](gamehub/) | 试玩、分享、社区投稿的网站。 |
 
@@ -329,7 +338,7 @@ Game-Anything 是装进 AI 编程工具里用的一套制作框架，分五层�
 | `ga pack <dir>` | 商店封面。加 `--gif` 可做实机片段。 |
 | `ga publish <dir>` | 游戏满足发布条件时，写入目录登记。 |
 | `ga hub --root .` | 本地游戏大厅。 |
-| `ga mod init\|remix\|release` | 为自己的存档制作持续生效的增强 Mod，也可以搭配已有的 Mod，再发布到 GameHub 供人下载。 [支持的游戏与安装指南](harness/skills/ga-mod/SKILL.md) |
+| `ga mod init\|remix\|release` | 为自己的存档制作持续生效的增强 Mod，也可以搭配已有的 Mod，再发布到 GameHub 供人下载。 [支持的游戏与安装指南](modes/guided/skills/ga-mod/SKILL.md) |
 
 <details>
 <summary>智能体、评审和维护命令</summary>
@@ -359,7 +368,7 @@ Game-Anything 是装进 AI 编程工具里用的一套制作框架，分五层�
 
 ## 智能体训练
 
-观察、动作、难度和种子划分写在 `ga.json` 里。浏览器里玩和后台训练使用同一套模拟规则。`reset` 按种子开一局，`step` 执行一个合法动作，返回观察、奖励，以及这一局是结束了还是被截断了。声明了任务划分的游戏用规则判定终局。16 款首发游戏都带有可在后台运行的环境。[游戏和训练环境约定](harness/kits/schemas/game-api.md#local-protocol-and-clients)
+观察、动作、难度和种子划分写在 `ga.json` 里。浏览器里玩和后台训练使用同一套模拟规则。`reset` 按种子开一局，`step` 执行一个合法动作，返回观察、奖励，以及这一局是结束了还是被截断了。声明了任务划分的游戏用规则判定终局。16 款首发游戏都带有可在后台运行的环境。[游戏和训练环境约定](harness/core/schemas/game-api.md#local-protocol-and-clients)
 
 | 命令 | 能得到什么 |
 | --- | --- |
@@ -397,8 +406,8 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 | 用途 | 去哪里看 |
 | --- | --- |
 | 编程工具 | 各编程工具共用的工作区说明和技能副本。[安装说明](integrations/HOSTS.md) |
-| 游戏引擎 | 引擎模板和网页导出方式。[网页导出约定](harness/kits/engine-templates/README.md) |
-| 训练平台 | 把客户端和运行器接到外部训练平台。[环境接入](harness/kits/schemas/game-api.md#local-protocol-and-clients) |
+| 游戏引擎 | 引擎模板和网页导出方式。[网页导出约定](modes/guided/starters/README.md) |
+| 训练平台 | 把客户端和运行器接到外部训练平台。[环境接入](harness/core/schemas/game-api.md#local-protocol-and-clients) |
 | 游戏大厅 | 构建和部署大厅，也可以嵌入其他页面或接计数服务。[大厅部署](gamehub/README.md#static-release) |
 | 框架评测 | 研究记录和能复跑的框架评测。[评测目录](eval/README.md) |
 

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { a11ySuite, contrastByVision, contrastRatio, simulateRgb } from '../lib/a11y.mjs';
 import { evidenceSet, evidenceSetProblems, playerCheckResults, suiteApplicability, verificationPlan } from '../lib/registry.mjs';
-import { loadPackage, openBrowser, serve } from '../lib/runtime.mjs';
+import { loadPackage, openBrowser, serve } from '../../core/runtime.mjs';
 
 const fixtures = fileURLToPath(new URL('./fixtures/', import.meta.url));
 

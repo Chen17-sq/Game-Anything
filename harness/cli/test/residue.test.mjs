@@ -6,9 +6,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { materializeTemplate, templates, templateThemeFiles } from '../../kits/genre-templates/build.mjs';
+import { materializeTemplate, templates, templateThemeFiles } from '../../../modes/guided/templates/build.mjs';
 import { MAX_TEMPLATE_STRING_SHARE, measureResidue, templateResidue, topicMatch } from '../lib/residue.mjs';
-import { loadPackage } from '../lib/runtime.mjs';
+import { loadPackage } from '../../core/runtime.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const ZH_REQUEST = '帮我做一个关于冒泡排序的一个游戏';

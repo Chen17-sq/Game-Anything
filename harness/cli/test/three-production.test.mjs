@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import * as T from '../../kits/engine-templates/3d/game/assets/three/three.module.js';
-import * as C from '../../kits/engine-templates/3d/game/vendor/cannon-es.js';
-import { makeDynamics } from '../../skills/ga-build/kit/three/dynamics.js';
-import { turnedProfile } from '../../skills/ga-build/kit/three/optics.js';
-import { openBrowser, pressStart, serve } from '../lib/runtime.mjs';
+import * as T from '../../../modes/guided/starters/3d/game/assets/three/three.module.js';
+import * as C from '../../../modes/guided/starters/3d/game/vendor/cannon-es.js';
+import { makeDynamics } from '../../../modes/guided/skills/ga-build/kit/three/dynamics.js';
+import { turnedProfile } from '../../../modes/guided/skills/ga-build/kit/three/optics.js';
+import { openBrowser, pressStart, serve } from '../../core/runtime.mjs';
 
 test('profile matches dimensions and rigid bodies settle on the same ground at 30/60 Hz', () => {
   const profile = turnedProfile(T, [[0, 0], [.5, .3], [.5, 1], [0, 1]]);
@@ -25,7 +25,7 @@ test('profile matches dimensions and rigid bodies settle on the same ground at 3
 });
 
 test('3D normal quality paints GLSL and post, and opt-in WebGPU paints or falls back', async t => {
-  const server = await serve(fileURLToPath(new URL('../../kits/engine-templates/3d/', import.meta.url)));
+  const server = await serve(fileURLToPath(new URL('../../../modes/guided/starters/3d/', import.meta.url)));
   t.after(server.close);
   const browser = await openBrowser();
   t.after(() => browser.close());

@@ -1,4 +1,4 @@
-import { UsageError } from './runtime.mjs';
+import { UsageError } from '../../core/runtime.mjs';
 
 // Flags ending in "=" take a value, and those ending in "*" take a value each time they repeat.
 // The two optional-value flags keep the published "yes" spelling and also work as switches.
@@ -9,7 +9,7 @@ const judge = 'judge-plan= judge-host= judge-model= judge-ballots= judge-timeout
 export const commands = {
   help: ['', 'Show commands and usage.', 'all'],
   where: ['', 'Print the installed harness directory.', ''],
-  start: ['<dir> "<request>"', 'Start a game from the person\'s exact words, or polish an existing game in a folder with ga.json.', 'lang= again polish-scope= polish-from= json',
+  start: ['<dir> "<request>"', 'Use --mode native|guided|auto and optional --model. Start a game from the person\'s exact words, or polish an existing game in a folder with ga.json.', 'mode= model= lang= again polish-scope= polish-from= json',
     'Run npx --no-install ga next <dir> after each step. For polish, use --polish-scope specified|clarify and override the first affected stage with --polish-from concept|style|slice. Use --again for a second game on the same topic.'],
   next: ['<dir>', 'Check the current step of a game started with ga start and print what to do next.', 'json preview delivered= classroom-export= classroom-link=',
     'For the classroom first play, use --classroom-export zip|html or --classroom-link <student-url> with the route described by ga export --help. After hand-over, use --delivered <package-relative JSON receipt> to record the verified file or link and current build.'],

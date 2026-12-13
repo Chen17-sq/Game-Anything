@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
-import { BROWSER_READY_MS, gameReady, pressStart } from './runtime.mjs';
+import { BROWSER_READY_MS, gameReady, pressStart } from '../../core/runtime.mjs';
 
 const SAMPLE_MS = [32, 64, 96, 160, 224, 304, 600, 1008];
 const TIMING_MS = 900;

@@ -127,7 +127,7 @@ export async function detectTier(env = process.env, probes = {}) {
     texture: [
       option('polyhaven', 'T1', source.polyhaven, 'ga art search for CC0 textures'),
       option('ambientcg', 'T1', source.ambientcg, 'ga art search for CC0 textures'),
-      option('procedural', 'T0', true, 'harness/kits/art-kits/textures (seeded, tileable, follows the palette)'),
+      option('procedural', 'T0', true, 'harness/tools/art-kits/textures (seeded, tileable, follows the palette)'),
     ],
     model: [
       option('meshy', 'T3', has('model', 'meshy'), 'set MESHY_API_KEY'),

@@ -77,7 +77,7 @@ Game-Anything turns knowledge learning into interactive game challenges across:
 
 ## 📰 News
 
-- **2026-12-13** 🎨 **84 offline assets for your first playable scene** — Browse 13 categories with [`ga art studio`](harness/skills/game-anything/references/generated-art.md#offline-studio), from animated characters and 3D props to sound cues. Use `ga art plan` to list what the first move needs, then run `ga art assemble` to connect the assets to your game and review a screenshot of the scene.
+- **2026-12-13** 🎨 **84 offline assets for your first playable scene** — Browse 13 categories with [`ga art studio`](modes/guided/skills/game-anything/references/generated-art.md#offline-studio), from animated characters and 3D props to sound cues. Use `ga art plan` to list what the first move needs, then run `ga art assemble` to connect the assets to your game and review a screenshot of the scene.
   You can also export animation sheets with fixed frame positions, turn video clips into sprite sheets with FFmpeg, or use optional providers for images (Nano Banana 3), video (HappyWan and Seedance) and visual feedback (MiniMax M4).
 
 - **2026-12-12** 🛠️ **Eleven community fixes from eight contributors** — Street Band's Play again starts with no leftover result, and Twelve Months at the Bank and Auntie Chen's Pills now switch every line to the new language, patient names included ([@XAE-A-Xii](https://github.com/XAE-A-Xii), [#38](https://github.com/HKUDS/Game-Anything/pull/38), [#39](https://github.com/HKUDS/Game-Anything/pull/39), [#40](https://github.com/HKUDS/Game-Anything/pull/40), [#41](https://github.com/HKUDS/Game-Anything/pull/41), which also makes `ga init` refuse game ids that are not lowercase slugs). Truss Me! keeps drawing when an agent crosses into the next site within one move batch ([@StAr1e](https://github.com/StAr1e), [#32](https://github.com/HKUDS/Game-Anything/pull/32); [@Komorebi-GZM](https://github.com/Komorebi-GZM), [#37](https://github.com/HKUDS/Game-Anything/pull/37)), and the runner's shadow in the 3D starter lies flat on the ramp ([@HEOJUNFO](https://github.com/HEOJUNFO), [#49](https://github.com/HKUDS/Game-Anything/pull/49)).
@@ -179,9 +179,18 @@ Explore **16 launch games on GameHub across ten fields**.
 
 ### Mods for Games You Already Own
 
-Mods add one real rule to a game you already play, in your own save or world. Each GameHub download is marked untested until someone plays it through in the game. [Build and install one](harness/skills/ga-mod/SKILL.md)
+Mods add one real rule to a game you already play, in your own save or world. Each GameHub download is marked untested until someone plays it through in the game. [Build and install one](modes/guided/skills/ga-mod/SKILL.md)
 
 ## Make Your Own Game
+
+### v.0.1.1 creation modes
+
+Start with `ga start my-game "your request" --mode native` for direct creation.
+[Native](modes/native/SKILL.md) leaves the engine, visuals, sound and interaction to the author.
+Use `--mode guided` for [Guided](modes/guided/SKILL.md) checkpoints and reference materials.
+Both use `ga next my-game`, recording, independent review and verification.
+Auto selects Native for `--model gpt-6.3-astra` and Guided for an unknown model.
+A saved project keeps its mode. The nine-step walkthrough below describes Guided.
 
 Game-Anything works inside your AI coding assistant. [Quick start](#quick-start) lists the supported assistants and how to install it. Then say what you want to learn in one sentence, for example:
 
@@ -301,9 +310,9 @@ Game-Anything is a harness for AI coding tools. It has five layers.
 
 | Layer | What it does |
 | --- | --- |
-| [Skills](harness/skills/) | The studio handbook. Start with `game-anything` or [ga-start](harness/skills/ga-start/). The skills cover design, narrative, art, animation, audio, interface, accessibility, localisation, build, domain rules, agent environments, playtesting and release. |
+| [Skills](modes/guided/skills/) | The studio handbook. Start with `game-anything` or [ga-start](modes/guided/skills/ga-start/). The skills cover design, narrative, art, animation, audio, interface, accessibility, localisation, build, domain rules, agent environments, playtesting and release. |
 | [`ga` CLI](harness/cli/) | Create, check and package games, run agent environments and register releases. |
-| [Kits](harness/kits/) | Choose a look and a template, then declare the game’s contract.<br>[Styles](harness/kits/style-packs/) · [Genre templates](harness/kits/genre-templates/) · [Engine templates](harness/kits/engine-templates/) · [Schemas](harness/kits/schemas/) |
+| [Kits](modes/guided/) | Choose a look and a template, then declare the game’s contract.<br>[Styles](modes/guided/style-packs/) · [Genre templates](modes/guided/templates/) · [Engine templates](modes/guided/starters/) · [Schemas](harness/core/schemas/) |
 | [Agent API](harness/agent-api/) | Use the [JavaScript client](harness/agent-api/js/) or [`Python` client](harness/agent-api/python/). The [baselines](harness/agent-api/baselines/) include random, greedy, Q-learning and PPO policies. |
 | [GameHub](gamehub/) | Play, share and submit games. |
 
@@ -329,7 +338,7 @@ Game-Anything is a harness for AI coding tools. It has five layers.
 | `ga pack <dir>` | Store covers and, with `--gif`, a gameplay clip. |
 | `ga publish <dir>` | A registry entry when the game's release checks pass. |
 | `ga hub --root .` | A local GameHub catalogue. |
-| `ga mod init\|remix\|release` | Build an always-on enhancement for your save or add one alongside an existing mod, then publish it for GameHub downloads. [Supported games and install guide](harness/skills/ga-mod/SKILL.md) |
+| `ga mod init\|remix\|release` | Build an always-on enhancement for your save or add one alongside an existing mod, then publish it for GameHub downloads. [Supported games and install guide](modes/guided/skills/ga-mod/SKILL.md) |
 
 <details>
 <summary>Agent, review and maintenance commands</summary>
@@ -359,7 +368,7 @@ All 16 launch games offer the same training API, described in the next section.
 
 ## Agent Training
 
-The game declares observations, actions, difficulty and seed splits in `ga.json`. The same simulation runs for browser play and headless training. `reset` starts a seeded task. `step` applies a legal action and returns an observation, a reward and whether the episode ended or was cut short. Tasks with declared splits use a rules-based terminal verifier. Each of the 16 launch games includes a headless environment. [Game and environment contract](harness/kits/schemas/game-api.md#local-protocol-and-clients)
+The game declares observations, actions, difficulty and seed splits in `ga.json`. The same simulation runs for browser play and headless training. `reset` starts a seeded task. `step` applies a legal action and returns an observation, a reward and whether the episode ended or was cut short. Tasks with declared splits use a rules-based terminal verifier. Each of the 16 launch games includes a headless environment. [Game and environment contract](harness/core/schemas/game-api.md#local-protocol-and-clients)
 
 | Command | What you get |
 | --- | --- |
@@ -397,8 +406,8 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 | Area | Where to go |
 | --- | --- |
 | Coding workspaces | Workspace instructions and skill copies for every supported coding agent. [Host setup](integrations/HOSTS.md) |
-| Browser engines | Engine templates and separate web export routes. [Web export contract](harness/kits/engine-templates/README.md) |
-| Agent runners | Client and runner setup for an external training host. [Environment integration](harness/kits/schemas/game-api.md#local-protocol-and-clients) |
+| Browser engines | Engine templates and separate web export routes. [Web export contract](modes/guided/starters/README.md) |
+| Agent runners | Client and runner setup for an external training host. [Environment integration](harness/core/schemas/game-api.md#local-protocol-and-clients) |
 | Catalogue hosting | Build the gallery, deploy isolated games and configure optional embedding and counters. [GameHub deployment](gamehub/README.md#static-release) |
 | Harness evaluation | Studies and reproducible evaluations of the harness itself. [Evaluation tree](eval/README.md) |
 

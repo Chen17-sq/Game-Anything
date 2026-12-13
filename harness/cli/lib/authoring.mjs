@@ -4,7 +4,7 @@ import path from 'node:path';
 import { engineInventory } from './doctor-engines.mjs';
 import { detectBlender } from './capabilities.mjs';
 import { engineSource } from './package-layout.mjs';
-import { UsageError } from './runtime.mjs';
+import { UsageError } from '../../core/runtime.mjs';
 
 function run(bin, args, env = process.env) {
   const result = spawnSync(bin, args, { env, stdio: ['ignore', 2, 2], timeout: 1800000 });
@@ -79,7 +79,7 @@ export async function blenderModel(repo, root, recipe) {
   const base = path.join(engineSource(root), 'models');
   mkdirSync(base, { recursive: true });
   const output = mkdtempSync(path.join(base, 'asset-'));
-  const script = path.join(repo, 'harness/skills/ga-assets/modeling/scripts/build_asset.py');
+  const script = path.join(repo, 'modes/guided/skills/ga-assets/modeling/scripts/build_asset.py');
   run(blender.command, ['-b', '-t', '4', '--factory-startup', '--python-exit-code', '2',
     '--python', script, '--', path.resolve(recipe), output, '--views', '320']);
   const metrics = JSON.parse(readFileSync(path.join(output, 'metrics.json'), 'utf8'));

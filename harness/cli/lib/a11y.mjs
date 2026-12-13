@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { DEFAULTS, openGame } from './runtime.mjs';
+import { DEFAULTS, openGame } from '../../core/runtime.mjs';
 import { gamePlatforms, isCanvasOnly, orient, platformSkipped, tabletViewports, VIEWPORTS } from './presentation.mjs';
 
 // Machado, Oliveira and Fernandes (2009), severity 1.0, linear sRGB.

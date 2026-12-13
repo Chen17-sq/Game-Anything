@@ -4,10 +4,10 @@ name: Templates
 on:
   push:
     branches: [main]
-    paths: ['harness/**', 'scripts/check-template-verify*.mjs', 'scripts/check-pack-materials.mjs', '.github/workflows/templates.yml']
+    paths: ['harness/**', 'modes/**', 'scripts/check-template-verify*.mjs', 'scripts/check-pack-materials.mjs', '.github/workflows/templates.yml']
   pull_request:
     branches: [main]
-    paths: ['harness/**', 'scripts/check-template-verify*.mjs', 'scripts/check-pack-materials.mjs', '.github/workflows/templates.yml']
+    paths: ['harness/**', 'modes/**', 'scripts/check-template-verify*.mjs', 'scripts/check-pack-materials.mjs', '.github/workflows/templates.yml']
 
 permissions:
   contents: read

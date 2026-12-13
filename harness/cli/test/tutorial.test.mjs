@@ -4,9 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { onboarding } from '../lib/suites.mjs';
-import { loadPackage, openBrowser, serve } from '../lib/runtime.mjs';
-import { validateScript } from '../../skills/ga-ux-flow/kit/tutorial.mjs';
+import { onboarding } from '../../evaluation/suites.mjs';
+import { loadPackage, openBrowser, serve } from '../../core/runtime.mjs';
+import { validateScript } from '../../../modes/guided/skills/ga-ux-flow/kit/tutorial.mjs';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const kit = 'skills/ga-ux-flow/kit';
@@ -31,9 +31,9 @@ function fixture(t, empty) {
   const styles = path.join(root, 'game/kits/style-packs');
   for (const pack of [...packs, '_shared']) mkdirSync(path.join(styles, pack), { recursive: true });
   for (const pack of packs) {
-    for (const file of ['pack.json', 'theme.css']) cpSync(path.join(repo, 'harness/kits/style-packs', pack, file), path.join(styles, pack, file));
+    for (const file of ['pack.json', 'theme.css']) cpSync(path.join(repo, 'modes/guided/style-packs', pack, file), path.join(styles, pack, file));
   }
-  cpSync(path.join(repo, 'harness/kits/style-packs/_shared/kit.css'), path.join(styles, '_shared/kit.css'));
+  cpSync(path.join(repo, 'modes/guided/style-packs/_shared/kit.css'), path.join(styles, '_shared/kit.css'));
   if (empty) cpSync(path.join(repo, 'harness/cli/test/fixtures/tutorial-empty/tutorial.json'),
     path.join(root, 'game', kit, 'demo/tutorial.json'));
   return root;

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
 import { anim, targetCueEvidence } from '../lib/anim.mjs';
 import { feel } from '../lib/ux.mjs';
-import { loadPackage, openBrowser, serve } from '../lib/runtime.mjs';
+import { loadPackage, openBrowser, serve } from '../../core/runtime.mjs';
 
 const harnessDir = fileURLToPath(new URL('../../', import.meta.url));
 const fixture = path.join(harnessDir, 'cli/test/fixtures/anim-good');

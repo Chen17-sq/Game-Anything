@@ -7,8 +7,8 @@ import { test } from 'node:test';
 import { playableIdentity } from '../lib/blind.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { templateResidue, topicMatch } from '../lib/residue.mjs';
-import { loadPackage } from '../lib/runtime.mjs';
-import { spec } from '../lib/suites.mjs';
+import { loadPackage } from '../../core/runtime.mjs';
+import { spec } from '../../evaluation/suites.mjs';
 
 const cli = path.join(import.meta.dirname, '../ga.mjs');
 const input = 'game/data/rules.json';

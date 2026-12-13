@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## v.0.1.1
+
+- Native and Guided share the player, capture tools, environment and delivery checks. The project records its creation mode across revisions.
+- Requirement verdicts track their cited evidence. Legacy browser checks include held-out tasks and restore. The 3D starter waits for its first playable frame.
+- Paired builds use the packaged installer. Missing alternate evidence stays pending.
 
 - Templates are materials. `ga init --adopt --template <t> --pack <p> --content <file>` picks a mechanic, a style pack and the topic separately. Every 2D genre template ships three style packs that change how things are drawn; CI runs each template with its default pack, checks pack conformance and blind pack attribution. Template and pack sample titles are `XXX`, and style-pack references no longer link store pages.
-- `ga verify` checks audio along the played route (`--only audio`), accessibility from a trusted keyboard run, a touch-first cold opening, per-level structure witnesses and single-rule evidence. An experience review records opening, middle and result verdicts; its scene verdict is advisory until calibrated.
+- `ga verify` checks audio along the played route (`--only audio`), accessibility from a trusted keyboard run, a touch-first cold opening, per-level structure witnesses and single-rule evidence. An experience review records opening, middle and result verdicts; failed observations require another independent review before delivery.
 - Games that keep a save offer Continue or Restart after a refresh. The start hint works for touch, mouse and keyboard, and the pause panel keeps focus.
 - `ga export` packs a game as a ZIP or one HTML file, plays it offline from the first move to a result and Restart, and writes a receipt.
 - Environments declare train, validation and held-out task families. The environment gate fails when replaying the opening alone wins or when a tier has fewer than eight distinct held-out tasks. Batched stepping, optional 160×120 pixel observations and a benchmark runner with the declared baselines, a search agent and multi-seed PPO come with first results on three templates.

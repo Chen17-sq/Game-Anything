@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readTemplate } from '../harness/kits/genre-templates/registry.mjs';
+import { readTemplate } from '../modes/guided/templates/registry.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const ga = path.join(root, 'harness/cli/ga.mjs');

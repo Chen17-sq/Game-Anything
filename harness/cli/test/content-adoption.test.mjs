@@ -7,13 +7,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { loadPackage, openBrowser, openGame, serve } from '../lib/runtime.mjs';
+import { loadPackage, openBrowser, openGame, serve } from '../../core/runtime.mjs';
 import { caseText, guidedOptions, sourceEvidence } from './fixtures/guided-rule-card.mjs';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const realCli = path.join(repo, 'harness/cli/ga.mjs');
-const template = 'harness/kits/genre-templates/card-duel';
-const structurePath = 'harness/skills/ga-game-design/structures/card-duel.json';
+const template = 'modes/guided/templates/card-duel';
+const structurePath = 'modes/guided/skills/ga-game-design/structures/card-duel.json';
 const structureBytes = readFileSync(path.join(repo, structurePath));
 const { version } = JSON.parse(structureBytes);
 const sha = (data) => createHash('sha256').update(data).digest('hex');

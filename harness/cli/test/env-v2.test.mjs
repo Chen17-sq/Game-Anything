@@ -5,8 +5,8 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 import { openPolicy } from '../lib/arena.mjs';
 import { loadEnv, seededRandom } from '../lib/env.mjs';
-import { browserParity } from '../lib/envgate.mjs';
-import { loadPackage, openGame, serve } from '../lib/runtime.mjs';
+import { browserParity } from '../../evaluation/envgate.mjs';
+import { loadPackage, openGame, serve } from '../../core/runtime.mjs';
 import { candidates, randomMove } from '../../agent-api/baselines/policy.mjs';
 import { workerBrowser } from './worker-browser.mjs';
 
