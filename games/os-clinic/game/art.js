@@ -93,10 +93,10 @@
         },
         slots: {
           job:          [[44, 194], [88, 194], [132, 194], [66, 168], [110, 168]],
-          ready:        [[74, 304], [116, 304], [158, 304], [200, 304]],
-          blocked:      [[276, 304], [326, 304], [302, 342]],
-          room0:        [128, 462],
-          room1:        [318, 462],
+          ready:        [[74, 318], [116, 318], [158, 318], [200, 318]],
+          blocked:      [[266, 318], [312, 318], [358, 318]],
+          room0:        [128, 472],
+          room1:        [318, 472],
           'susp-ready':   [[52, 682], [100, 682], [148, 682]],
           'susp-blocked': [[242, 682], [290, 682], [338, 682]],
           done:         [356, 462],
@@ -328,7 +328,7 @@
   }
 
   // ---- Dynamic In-World Overlays (Idle Motion A8, RAM Chairs, Lab Wave, 7-State Board) ----------
-  function drawDynamicScene(g, L, S, t, time, lastTrAge, still) {
+  function drawDynamicScene(g, L, S, t, time, lastTrAge, still, boardInfo) {
     P = readPalette();
     const animT = still ? 0 : time;
 
@@ -406,7 +406,7 @@
     }
 
     // Live 7-State LED Board
-    drawStateBoard(g, L.board, S, t, lastTrAge, animT);
+    drawStateBoard(g, L.board, S, t, lastTrAge, animT, boardInfo);
   }
 
   function drawLabBench(g, x, y, w, h, active, time) {
@@ -477,10 +477,27 @@
     return { x: cx + dx * k, y: cy + dy * k };
   }
 
-  function drawStateBoard(g, rect, S, t, lastTrAge, time) {
+  function drawStateBoard(g, rect, S, t, lastTrAge, time, info) {
     const { x, y, w, h } = rect;
     frameRect(g, x, y, w, h, P.night, P.ink, 3);
     px(g, x + 3, y + 3, w - 6, 4, P.mid);
+
+    // Show the current patient's route alongside the process graph. The
+    // compact board keeps the same information on two lines.
+    const compact = h < 80;
+    if (info) {
+      const row = y + h - (compact ? 29 : 18);
+      const label = `${info.who} · ${info.category}`;
+      const detail = `${info.remaining}  |  ${info.next}`;
+      px(g, x + 5, compact ? y + 6 : row - 13, w - 10, compact ? 37 : 26, P.success);
+      g.font = FONT_MD;
+      g.textBaseline = 'middle';
+      g.fillStyle = P.onAccent;
+      g.textAlign = compact ? 'center' : 'left';
+      g.fillText(label, x + (compact ? w / 2 : 13), row, compact ? w - 18 : 226);
+      g.textAlign = compact ? 'center' : 'right';
+      g.fillText(detail, x + (compact ? w / 2 : w - 13), compact ? row + 16 : row, compact ? w - 18 : w - 260);
+    }
 
     const counts = { job: 0, new: 0, ready: 0, running: 0, blocked: 0, 'susp-blocked': 0, 'susp-ready': 0, done: 0 };
     for (const p of S.patients) if (Object.hasOwn(counts, p.st)) counts[p.st]++;
@@ -489,7 +506,8 @@
     const pcbActive = Math.max(0, (S.pcbCreated || 0) - (S.pcbFreed || 0));
     const pcbFreed = S.pcbFreed || 0;
 
-    if (h < 80) {
+    if (compact && info) return;
+    if (compact) {
       const keys = ['new', 'ready', 'running', 'blocked', 'susp-blocked', 'susp-ready', 'done'];
       const cw = Math.floor((w - 14) / keys.length);
       for (let i = 0; i < keys.length; i++) {
@@ -518,15 +536,15 @@
 
     // Standard 7 Process States (Stallings Fig. 3.9: New -> Ready / Ready-Susp, Running <-> Ready,
     // Running -> Blocked -> Ready, Ready <-> Ready-Susp, Blocked <-> Blocked-Susp -> Ready-Susp, Running -> Exit)
-    const bw = 114, bh = 34, hw = bw / 2 + 2, hh = bh / 2 + 2;
+    const bw = 114, bh = 28, hw = bw / 2 + 2, hh = bh / 2 + 2;
     const nodes = {
-      new:            { cx: x + 68,  cy: y + 58,  col: P.mid },
-      ready:          { cx: x + 218, cy: y + 58,  col: P.ground },
-      running:        { cx: x + 374, cy: y + 58,  col: P.accent },
-      done:           { cx: x + 542, cy: y + 58,  col: P.success },
-      'susp-ready':   { cx: x + 218, cy: y + 128, col: P.accent },
-      'susp-blocked': { cx: x + 374, cy: y + 128, col: P.sky },
-      blocked:        { cx: x + 542, cy: y + 128, col: P.success },
+      new:            { cx: x + 68,  cy: y + 49,  col: P.mid },
+      ready:          { cx: x + 218, cy: y + 49,  col: P.success },
+      running:        { cx: x + 374, cy: y + 49,  col: P.accent },
+      done:           { cx: x + 542, cy: y + 49,  col: P.success },
+      'susp-ready':   { cx: x + 218, cy: y + 106, col: P.accent },
+      'susp-blocked': { cx: x + 374, cy: y + 106, col: P.mid },
+      blocked:        { cx: x + 542, cy: y + 106, col: P.success },
     };
 
     const edges = [
@@ -535,7 +553,7 @@
       { a: 'ready', b: 'running', bidir: true },
       { a: 'running', b: 'done', bidir: false },
       { a: 'running', b: 'blocked', bidir: false },
-      { a: 'blocked', b: 'ready', bidir: false, via: { x: x + 374, y: y + 93 } },
+      { a: 'blocked', b: 'ready', bidir: false, via: { x: x + 374, y: y + 78 } },
       { a: 'ready', b: 'susp-ready', bidir: true },
       { a: 'blocked', b: 'susp-blocked', bidir: true },
       { a: 'susp-blocked', b: 'susp-ready', bidir: false },
@@ -870,8 +888,7 @@
     } else {
       px(g, 0, 0, L.W, L.H, P.night, 0.6);
       const ex = L.W / 2, ey = L.H * 0.22;
-      const pulse = Math.floor(time / 220) % 2 === 0;
-      frameRect(g, ex - 44, ey - 44, 88, 88, pulse ? P.danger : P.night, P.ink, 4);
+      frameRect(g, ex - 44, ey - 44, 88, 88, P.danger, P.ink, 4);
       for (let i = -24; i <= 24; i += 6) {
         px(g, ex + i - 4, ey + i - 4, 10, 10, P.surface);
         px(g, ex + i - 4, ey - i - 4, 10, 10, P.surface);

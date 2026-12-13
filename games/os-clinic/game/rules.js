@@ -9,11 +9,11 @@
 
   // Difficulty recipes: tier 3 is the default browser campaign shift.
   // Archetypes:
-  //   L  = Lab routine (work1=1, lab=5..6, work2=1; id===0 uses lab=2 for quick opening teach)
+  //   L  = Initial consult (2 ticks), lab, then a one-tick follow-up.
   //   R  = Light routine (work1=2, no lab)
-  //   H  = Heavy routine (work1=7, no lab — sustains multi-tick dual-CPU parallelism & urgent preemption!)
+  //   H  = Heavy routine (work1=8, no lab)
   //   U  = Urgent walk-in (work1=1, no lab, urgent=true)
-  //   UL = Urgent + Lab (work1=1, lab=3, work2=1, urgent=true)
+  //   UL = Urgent + Lab (work1=2, lab=3, work2=1, urgent=true)
   const RECIPES = {
     1: {
       memInit: 4, memTight: 3, maxBad: 3, maxTicks: 140,
@@ -47,10 +47,12 @@
       beat3At: { done: 2, tick: 9 },
       beat4At: { done: 5, tick: 18 },
       waves: [
-        { items: [{ a: 'L', t: 0 }, { a: 'H', t: 0 }] },
-        { items: [{ a: 'H', t: 3 }, { a: 'U', t: 6, pat: 2 }] },
+        // Teach the consult/lab cycle first. Two long consultations then
+        // overlap when the urgent walk-in arrives, making preemption useful.
+        { items: [{ a: 'L', t: 0, pat: 12 }, { a: 'H', t: 0 }] },
+        { items: [{ a: 'H', t: 3, pat: 12 }, { a: 'U', t: 6, pat: 2 }] },
         { items: [{ a: 'L', t: 9, pat: 10 }, { a: 'L', t: 9, pat: 10 }, { a: 'L', t: 10, pat: 10 }, { a: 'R', t: 13, pat: 7 }, { a: 'U', t: 14, pat: 5 }] },
-        { items: [{ a: 'H', t: 20 }, { a: 'H', t: 21 }, { a: 'U', t: 25, pat: 2 }] },
+        { items: [{ a: 'H', t: 20 }, { a: 'H', t: 21 }, { a: 'U', t: 24, pat: 2 }] },
       ],
       patRoutine: [12, 14], patUrgent: [7, 9], labDur: [6, 7],
     },
@@ -61,9 +63,10 @@
       beat4At: { done: 6, tick: 19 },
       waves: [
         { items: [{ a: 'L', t: 0 }, { a: 'H', t: 0 }] },
-        { items: [{ a: 'H', t: 3 }, { a: 'U', t: 6, pat: 2 }, { a: 'L', t: 8 }] },
-        { items: [{ a: 'L', t: 10, pat: 9 }, { a: 'L', t: 10, pat: 9 }, { a: 'L', t: 11, pat: 9 }, { a: 'R', t: 13, pat: 5 }, { a: 'U', t: 14, pat: 4 }] },
-        { items: [{ a: 'H', t: 19 }, { a: 'H', t: 20 }, { a: 'U', t: 24, pat: 2 }, { a: 'UL', t: 26, pat: 5 }] },
+        { items: [{ a: 'H', t: 3 }, { a: 'U', t: 6, pat: 2 }, { a: 'R', t: 8 }] },
+        { items: [{ a: 'L', t: 10, pat: 10 }, { a: 'L', t: 10, pat: 10 }, { a: 'L', t: 11, pat: 10 }, { a: 'R', t: 13, pat: 5 }, { a: 'U', t: 14, pat: 4 }] },
+        // Let the lab reports start returning before the final rush.
+        { items: [{ a: 'H', t: 25 }, { a: 'H', t: 26 }, { a: 'U', t: 30, pat: 2 }, { a: 'UL', t: 32, pat: 5 }] },
       ],
       patRoutine: [10, 12], patUrgent: [5, 7], labDur: [6, 7],
     },
@@ -73,7 +76,9 @@
     const urgent = arch === 'U' || arch === 'UL';
     const needLab = arch === 'L' || arch === 'UL';
     const heavy = arch === 'H';
-    const work1 = needLab ? 1 : (heavy ? 8 : (urgent ? 1 : 2));
+    // Dispatch consumes a tick. Keep the patient in the room until the doctor
+    // finishes the second tick and can order a lab test.
+    const work1 = needLab ? 2 : (heavy ? 8 : (urgent ? 1 : 2));
     const work2 = needLab ? 1 : 0;
     const labTotal = needLab ? (id === 0 ? 2 : (urgent ? 3 : t.int(r.labDur[0], r.labDur[1]))) : 0;
     const patRange = urgent ? r.patUrgent : r.patRoutine;
@@ -789,6 +794,7 @@
   window.GAME_RULES = {
     BEATS,
     RECIPES,
+    sortForService,
     residentCount,
     workRem,
     verifyParallelism,

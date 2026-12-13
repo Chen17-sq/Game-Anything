@@ -220,9 +220,40 @@ html, body {
   z-index: 16;
 }
 
-.hotspot-btn.hot {
-  outline: var(--ga-border) solid var(--ga-surface);
-  outline-offset: var(--ga-space-xs);
+.ga-button:is(.hotspot-btn, .tick-btn):enabled {
+  background: var(--ga-night);
+  color: var(--ga-on-accent);
+  border-color: var(--ga-on-accent);
+  box-shadow: 0 0 0 2px var(--ga-ink), 3px 5px 0 var(--ga-ink);
+}
+
+.ga-button.hotspot-btn:is(.hot, [data-ga-action^="dispatch-"]):enabled {
+  background: var(--ga-success);
+}
+
+.ga-button.hotspot-btn[data-ga-action="preempt"]:enabled {
+  background: var(--ga-danger);
+}
+
+.ga-button:is(.hotspot-btn, .tick-btn):enabled:hover {
+  background: var(--ga-sky);
+  transform: translateY(-2px);
+}
+
+.tick-btn svg.ico {
+  background: var(--ga-surface);
+}
+
+/* Keep foreground and background in sync while a button changes state. */
+.ga-button {
+  transition-property: transform;
+}
+
+.ga-button:is(.hotspot-btn, .tick-btn):enabled:focus-visible {
+  outline: var(--ga-border) solid var(--ga-night);
+  box-shadow: 0 0 0 4px var(--ga-on-accent);
+  outline-offset: 3px;
+  z-index: 20;
 }
 
 .hotspot-btn svg.ico,
@@ -243,8 +274,8 @@ html, body {
 
 .act-delta .dv-mem {
   padding: 0 var(--ga-space-xs);
-  background: var(--ga-night);
-  color: var(--ga-surface);
+  background: var(--ga-surface);
+  color: var(--ga-night);
 }
 
 .act-delta .dv-bad {
@@ -456,8 +487,13 @@ html, body {
 
 /* Compact phone portrait & narrow screens (390x844, 320x568) */
 @media (max-width: 699px) {
+  .hotspot-btn, .tool-btn, .tick-btn {
+    padding-inline: var(--ga-space-xs);
+  }
   .hud-left {
-    max-width: calc(100vw - 126px);
+    max-width: calc(100vw - 138px);
+    flex-wrap: wrap;
+    row-gap: 0;
   }
   .chip.beat,
   .chip.cpu,
@@ -467,7 +503,7 @@ html, body {
   }
   .chip {
     padding: var(--ga-space-xs);
-    font-size: var(--ga-type-small);
+    font-size: var(--ga-type-body);
   }
   .hud-right .tool-btn#snd {
     display: none;
@@ -482,13 +518,14 @@ html, body {
   .titlebar .sub,
   .titlebar p {
     display: inline;
-    font-size: var(--ga-type-small);
+    font-size: var(--ga-type-body);
     margin-inline-end: var(--ga-space-xs);
   }
   .prompt-pill {
+    width: max-content;
     max-width: calc(100vw - 16px);
     padding: var(--ga-space-xs);
-    font-size: var(--ga-type-small);
+    font-size: var(--ga-type-body);
     white-space: normal;
     text-align: center;
   }
@@ -496,18 +533,33 @@ html, body {
   #ceremony,
   .hotspot-btn,
   .act-delta {
-    font-size: var(--ga-type-small);
+    font-size: var(--ga-type-body);
   }
   .bubble {
-    padding: var(--ga-space-xs);
+    padding: 2px var(--ga-space-xs);
     max-width: calc(100vw - 16px);
-    font-size: var(--ga-type-small);
+    font-size: var(--ga-type-body);
     white-space: nowrap;
   }
   .feedback-bar {
     max-width: 62vw;
     padding: 0 var(--ga-space-xs);
     line-height: 1.15;
+  }
+}
+
+/* Keep the central aisle open even with both memory and walkout previews. */
+@media (max-width: 460px) {
+  .hotspot-btn {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0 var(--ga-space-xs);
+    line-height: 1;
+    padding-block: 2px;
+  }
+  .hotspot-btn .act-delta {
+    grid-column: 1 / -1;
+    justify-content: center;
   }
 }
 
@@ -519,7 +571,7 @@ html, body {
   .titlebar p,
   .prompt-pill,
   .feedback-bar {
-    font-size: var(--ga-type-small);
+    font-size: var(--ga-type-body);
   }
   .hotspot-btn,
   .tick-btn,
@@ -527,9 +579,9 @@ html, body {
     min-inline-size: 44px;
     min-block-size: 44px;
     padding: var(--ga-space-xs) var(--ga-space-sm);
-    font-size: var(--ga-type-small);
+    font-size: var(--ga-type-body);
   }
   .act-delta {
-    font-size: var(--ga-type-small);
+    font-size: var(--ga-type-body);
   }
 }

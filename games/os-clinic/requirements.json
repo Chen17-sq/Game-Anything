@@ -29,7 +29,7 @@
           "admit",
           "dispatch-0"
         ],
-        "expect": "s.patients[0].prog >= 1 && (s.patients[0].st === 'blocked' || s.patients[0].st === 'running' || s.patients[0].st === 'done')"
+        "expect": "s.patients[0].prog === 1 && s.patients[0].st === 'running' && s.rooms[0] === 0 && s.patients[0].labRem === 0"
       }
     },
     {

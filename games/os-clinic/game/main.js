@@ -9,7 +9,7 @@
   const params = new URLSearchParams(location.search);
   const FAST = params.has('fast');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const still = () => FAST || motion.matches;
+  const still = () => motion.matches;
   const playNow = () => (window.GAPlayTime ? window.GAPlayTime() : performance.now());
   const $ = (id) => document.getElementById(id);
 
@@ -47,14 +47,19 @@
   const tapAudio = new Audio('assets/style-cozy-pixel/contact.ogg');
   tapAudio.volume = 0.45;
 
+  // Opening the audio device can block the first scheduling action on Windows.
+  // Prepare it on entry and only resume playback on a user gesture.
+  if (!FAST) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    try { if (AC) audioCtx = new AC(); } catch { /* contact sound still works */ }
+  }
+
   function playCue(kind) {
     if (!sfxOn || FAST) return;
     try {
       tapAudio.currentTime = 0;
       tapAudio.play().catch(() => {});
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
+      if (!audioCtx) return;
       if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       const t0 = audioCtx.currentTime;
       const tone = (freq, dur, delay = 0, type = 'triangle', vol = 0.07) => {
@@ -153,9 +158,13 @@
         a.sy = a.y;
         a.tx = target[0];
         a.ty = target[1];
-        a.midX = (!snap && justCreated) ? (L.phone ? 156 : 468) : null;
+        // Leave room for the next patient's registration button on narrow screens.
+        a.midX = (!snap && justCreated) ? (L.phone ? 118 : 468) : null;
         a.midY = (!snap && justCreated) ? (L.phone ? 216 : 214) : null;
         a.creating = !snap && justCreated;
+        // Cross the hall between the two action buttons, keeping the face
+        // visible while the patient walks from the waiting area to a doctor.
+        a.crossHall = !snap && L.phone && a.prevSt === 'ready' && p.st === 'running';
         a.t0 = playNow();
         a.dur = snap ? 0 : (justCreated ? 340 : 280);
         a.exiting = false;
@@ -177,7 +186,17 @@
       if (a.dur > 0) {
         const u = Math.min(1, Math.max(0, (now - a.t0) / a.dur));
         let dx, dy;
-        if (a.midX !== null && a.midY !== null) {
+        if (a.crossHall) {
+          const aisle = L.W / 2;
+          const endY = L.room0.y + 52;
+          const k = Math.min(1, u * 3);
+          const l = Math.min(1, Math.max(0, (u - 1 / 3) * 3));
+          const m = Math.max(0, (u - 2 / 3) * 3);
+          dx = u < 1 / 3 ? aisle - a.sx : a.tx - aisle;
+          dy = a.ty - a.sy;
+          a.x = a.sx + (aisle - a.sx) * k + (a.tx - aisle) * m;
+          a.y = a.sy + (endY - a.sy) * l + (a.ty - endY) * m;
+        } else if (a.midX !== null && a.midY !== null) {
           if (u < 0.45) {
             const k = u / 0.45;
             dx = a.midX - a.sx; dy = a.midY - a.sy;
@@ -232,7 +251,7 @@
       return { id: 'turn1-bark', speaker: 'doc0', recipient: '', kind: 'bark', exchange: '', text: t('bark.docReply') };
     }
     if (legalIds.has('preempt')) {
-      return { id: `bark-preempt-${S.turn}`, speaker: 'doc0', recipient: '', kind: 'bark', exchange: '', text: t('bark.preempt') };
+      return { id: `bark-preempt-${S.turn}`, speaker: 'nurse', recipient: '', kind: 'bark', exchange: '', text: t('bark.preempt') };
     }
     if (hasSuspReady) {
       return { id: `bark-susp-${S.turn}`, speaker: 'nurse', recipient: '', kind: 'bark', exchange: '', text: t('bark.suspReady') };
@@ -301,8 +320,37 @@
   }
 
   // ---- PCB Inspector Card -----------------------------------------------------------------------
+  let boardInfo = null;
+
+  function workload(p) {
+    return t(p.workTotal > 3 ? 'board.complex' : p.needLab ? 'board.labCase' : 'board.simple');
+  }
+
+  function updateBoard(S) {
+    const present = S.patients.filter((p) => !['future', 'done', 'left'].includes(p.st));
+    const front = (state) => R.sortForService(present.filter((p) => p.st === state))[0];
+    const p = present.find((q) => q.id === selectedPatientId) ||
+      present.find((q) => q.id === S.lastTransition?.id) ||
+      front('ready') || front('job') || front('susp-ready') || front('running') || present[0];
+    boardInfo = null;
+    if (p) {
+      const name = t(`name.${p.nameIdx}`);
+      const who = p.pid ? `#${p.pid} ${name}` : name;
+      const category = p.urgent ? t('board.urgent') + ' · ' + workload(p) : workload(p);
+      let next;
+      if (p.st === 'job') next = t('board.register');
+      else if (p.st === 'susp-ready') next = t('board.activate');
+      else if (p.labRem > 0) next = t('board.testing', { n: p.labRem });
+      else if (p.st === 'ready') next = t(p.labDone ? 'board.return' : p.prog ? 'board.resume' : 'board.consult');
+      else next = t(p.needLab && !p.labDone ? 'board.order' : 'board.finish', { room: p.room + 1 });
+      boardInfo = { who, category, remaining: t('board.work', { n: R.workRem(p) }), next };
+    }
+    canvas.setAttribute('aria-label', [t('desc'), ...Object.values(boardInfo || {})].join(' · '));
+  }
+
   function renderPcbCard() {
     const S = K.S;
+    if (S) updateBoard(S);
     if (selectedPatientId === null || !S) { pcbCardEl.hidden = true; return; }
     const p = S.patients.find((q) => q.id === selectedPatientId);
     if (!p || p.st === 'future' || p.st === 'done' || p.st === 'left') {
@@ -316,10 +364,12 @@
     pcbBadgeEl.className = 'pcb-badge' + (p.urgent ? ' urgent' : '');
 
     const inMem = p.st === 'ready' || p.st === 'running' || p.st === 'blocked';
-    const labStr = !p.needLab ? t('pcb.labNone') : (p.labDone ? t('pcb.labDone') : t('pcb.labWait', { n: p.labRem || p.labTotal }));
+    const labStr = !p.needLab ? t('pcb.labNone') : p.labDone ? t('pcb.labDone') :
+      p.labRem > 0 ? t('pcb.labWait', { n: p.labRem }) : t('pcb.pending');
     const rows = [
       [t('pcb.lifecycle'), p.pid ? t('pcb.lifeAlloc', { pid: p.pid }) : t('pcb.lifeNone')],
       [t('pcb.state'), t(`state.${p.st}`)],
+      [t('pcb.workload'), workload(p)],
       [t('pcb.prog'), `${p.prog} / ${p.workTotal}${p.wasPreempted ? ` (${t('pcb.preempted')})` : ''}`],
       [t('pcb.lab'), labStr],
       [t('pcb.patience'), `${p.patience} / ${p.maxPatience}`],
@@ -361,6 +411,12 @@
     'activate-blocked': 'subtle',
   };
 
+  function focusNextAction() {
+    const target = hotspotsEl.querySelector('[data-ga-prompt]') ||
+      hotspotsEl.querySelector('button') || hudActionsEl.querySelector('button');
+    target?.focus({ preventScroll: true });
+  }
+
   function renderUI() {
     const S = K.S;
     if (!S) return;
@@ -386,7 +442,10 @@
     const strikesEl = $('hud-strikes');
     strikesEl.dataset.gaMax = String(S.maxBad);
     strikesEl.dataset.gaThreshold = String(S.maxBad);
-    const strikeLevel = S.bad >= S.maxBad - 1 ? 'danger' : 'ok';
+    // A single tick can exhaust several patients' patience simultaneously.
+    const atRisk = S.patients.filter((p) => p.patience <= 1 &&
+      (p.st === 'job' || p.st === 'ready' || p.st === 'susp-ready')).length;
+    const strikeLevel = S.bad + Math.max(1, atRisk) >= S.maxBad ? 'danger' : 'ok';
     strikesEl.dataset.gaLevel = strikeLevel;
     $('strike-warn').hidden = strikeLevel === 'ok';
     const pipsEl = $('strike-pips');
@@ -402,6 +461,8 @@
     if (lastActionId && S.turn > 0) feedbackEl.dataset.gaConfirmed = lastActionId;
     else delete feedbackEl.dataset.gaConfirmed;
 
+    // Rebuilding the action list removes the focused button from the DOM.
+    const focusedAction = document.activeElement.closest('[data-ga-action]:focus-visible');
     hotspotsEl.innerHTML = '';
     hudActionsEl.innerHTML = '';
     const legal = K.api.legalActions();
@@ -447,7 +508,9 @@
         const h = btn.offsetHeight;
         const hw = Math.ceil(w / 2) + 4;
         const hh = Math.ceil(h / 2) + 4;
-        const cx = Math.max(hw, Math.min(cam.W - hw, pos.x));
+        const lane = L.phone && a.id.startsWith('suspend-')
+          ? cam.W * (a.id === 'suspend-ready' ? 0.22 : 0.78) : pos.x;
+        const cx = Math.max(hw, Math.min(cam.W - hw, lane));
         const cy = Math.max(58 + hh, Math.min(cam.H - 58 - hh, pos.y));
         const rec = { id: a.id, btn, cx, cy, w, h, hw, hh };
         placed.push(rec);
@@ -493,10 +556,13 @@
         const phw = Math.ceil(pill.offsetWidth / 2) + 8;
         const phh = pill.offsetHeight || 28;
         const below = rec.id === 'admit' || rec.id === 'dispatch-0' || rec.id === 'dispatch-1' || rec.cy < 220;
-        const py = below
+        let py = below
           ? Math.min(cam.H - 60 - phh, rec.cy + rec.hh + 2)
           : Math.max(60, rec.cy - rec.hh - phh - 4);
-        pill.style.left = `${Math.round(Math.max(phw, Math.min(cam.W - phw, rec.cx)))}px`;
+        if (L.phone) {
+          py = Math.max(52, toScreen(0, L.gate.y).y - phh - 10);
+        }
+        pill.style.left = `${Math.round(L.phone ? cam.W / 2 : Math.max(phw, Math.min(cam.W - phw, rec.cx)))}px`;
         pill.style.top = `${Math.round(py)}px`;
       }
     }
@@ -523,6 +589,7 @@
     }
 
     renderPcbCard();
+    if (focusedAction && st === 'playing') focusNextAction();
   }
 
   function showCeremony(text) {
@@ -550,6 +617,8 @@
     const suspWakeEv = evs.find((e) => e.kind === 'susp-wake');
     const parEv = evs.find((e) => e.kind === 'parallel');
     const doneEv = evs.find((e) => e.kind === 'done');
+    const consult = evs.find((e) => e.kind === 'dispatch' && S.patients[e.id].st === 'running' &&
+      S.patients[e.id].needLab && !S.patients[e.id].labDone);
 
     if (walkEv) {
       lastFeedbackKey = 'confirm.walkout';
@@ -561,6 +630,10 @@
       lastFeedbackVars = {};
       showCeremony(t(lastFeedbackKey));
       playCue('parallel');
+    } else if (consult) {
+      lastFeedbackKey = 'confirm.consult';
+      lastFeedbackVars = { pid: consult.pid };
+      playCue('good');
     } else if (suspWakeEv) {
       lastFeedbackKey = 'confirm.susp-wake';
       lastFeedbackVars = { pid: suspWakeEv.pid };
@@ -643,7 +716,7 @@
     g.drawImage(bg, 0, 0, L.W, L.H);
 
     const lastTrAge = isStill ? 9999 : (now - lastTrTime);
-    A.drawDynamicScene(g, L, S, t, animNow, lastTrAge, isStill);
+    A.drawDynamicScene(g, L, S, t, animNow, lastTrAge, isStill, boardInfo);
 
     const st = K.api.status();
     const won = st === 'won';
@@ -760,6 +833,12 @@
   window.__GA_LIFE__ = () => latestLife;
 
   // ---- Input & Controls -------------------------------------------------------------------------
+  addEventListener('ga:run-state', () => {
+    const state = document.documentElement.dataset.gaState;
+    if (state === 'ended') $('e-retry').focus({ preventScroll: true });
+    if (state === 'playing' && (document.activeElement === document.body || endEl.contains(document.activeElement))) focusNextAction();
+  });
+
   document.body.addEventListener('click', (e) => {
     const actBtn = e.target.closest('[data-ga-action]');
     if (actBtn) { K.api.step(actBtn.dataset.gaAction); return; }
@@ -795,6 +874,7 @@
   addEventListener('keydown', (e) => {
     if (document.documentElement.dataset.gaState !== 'playing') return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === ' ' && e.target.closest('button')) return;
     const legal = K.api.legalActions();
     const keyMap = {
       '1': legal.some((a) => a.id === 'admit-susp') ? 'admit-susp' : 'admit',

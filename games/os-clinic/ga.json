@@ -383,13 +383,23 @@
     "cases": [
       {
         "id": "concurrency-admit",
-        "seed": 1,
+        "seed": 1000,
         "prefix": [],
-        "action": "admit"
+        "action": "admit",
+        "target": {
+          "selector": "#stage",
+          "region": [
+            0.626,
+            0.132,
+            0.077,
+            0.022
+          ]
+        },
+        "nextAction": "dispatch-0"
       },
       {
         "id": "concurrency-dispatch-0",
-        "seed": 1,
+        "seed": 1000,
         "prefix": [
           "admit"
         ],
@@ -397,24 +407,15 @@
       },
       {
         "id": "concurrency-suspend-ready",
-        "seed": 1,
+        "seed": 1000,
         "prefix": [
           "admit"
         ],
         "action": "suspend-ready"
       },
       {
-        "id": "concurrency-suspend-blocked",
-        "seed": 1,
-        "prefix": [
-          "admit",
-          "dispatch-0"
-        ],
-        "action": "suspend-blocked"
-      },
-      {
         "id": "concurrency-activate-ready",
-        "seed": 1,
+        "seed": 3,
         "prefix": [
           "admit",
           "suspend-ready"
@@ -422,18 +423,18 @@
         "action": "activate-ready"
       },
       {
-        "id": "concurrency-activate-blocked",
-        "seed": 1,
+        "id": "concurrency-suspend-blocked",
+        "seed": 1000,
         "prefix": [
           "admit",
           "dispatch-0",
-          "suspend-blocked"
+          "admit"
         ],
-        "action": "activate-blocked"
+        "action": "suspend-blocked"
       },
       {
         "id": "parallelism-admit",
-        "seed": 1,
+        "seed": 1000,
         "prefix": [
           "admit",
           "dispatch-0",
@@ -443,24 +444,24 @@
         "action": "admit"
       },
       {
-        "id": "parallelism-dispatch-0",
-        "seed": 1,
-        "prefix": [
-          "admit",
-          "dispatch-0",
-          "suspend-blocked",
-          "activate-blocked"
-        ],
-        "action": "dispatch-0"
-      },
-      {
-        "id": "parallelism-dispatch-1",
-        "seed": 1,
+        "id": "parallelism-suspend-blocked",
+        "seed": 1000,
         "prefix": [
           "admit",
           "dispatch-0",
           "admit",
           "dispatch-0"
+        ],
+        "action": "suspend-blocked"
+      },
+      {
+        "id": "parallelism-dispatch-1",
+        "seed": 1,
+        "prefix": [
+          "tick",
+          "admit",
+          "tick",
+          "tick"
         ],
         "action": "dispatch-1"
       },
@@ -468,24 +469,59 @@
         "id": "parallelism-suspend-ready",
         "seed": 1,
         "prefix": [
+          "tick",
           "admit",
-          "dispatch-0",
-          "admit",
-          "dispatch-0"
+          "tick",
+          "tick"
         ],
         "action": "suspend-ready"
       },
       {
+        "id": "parallelism-dispatch-0",
+        "seed": 1,
+        "prefix": [
+          "tick",
+          "admit",
+          "tick",
+          "tick"
+        ],
+        "action": "dispatch-0"
+      },
+      {
         "id": "parallelism-activate-ready",
+        "seed": 2,
+        "prefix": [
+          "tick",
+          "tick",
+          "admit",
+          "suspend-ready"
+        ],
+        "action": "activate-ready"
+      },
+      {
+        "id": "parallelism-activate-blocked",
         "seed": 1,
         "prefix": [
           "admit",
           "dispatch-0",
           "admit",
-          "dispatch-0",
-          "suspend-ready"
+          "suspend-blocked"
         ],
-        "action": "activate-ready"
+        "action": "activate-blocked"
+      },
+      {
+        "id": "parallelism-preempt",
+        "seed": 1000,
+        "prefix": [
+          "admit",
+          "dispatch-0",
+          "admit",
+          "dispatch-0",
+          "admit",
+          "dispatch-1",
+          "admit"
+        ],
+        "action": "preempt"
       },
       {
         "id": "suspend-dispatch-1",
@@ -494,11 +530,11 @@
           "admit",
           "dispatch-0",
           "admit",
+          "suspend-ready",
+          "activate-ready",
           "dispatch-0",
-          "dispatch-1",
           "admit",
-          "admit",
-          "dispatch-1"
+          "dispatch-0"
         ],
         "action": "dispatch-1"
       },
@@ -509,66 +545,28 @@
           "admit",
           "dispatch-0",
           "admit",
+          "suspend-ready",
+          "activate-ready",
           "dispatch-0",
-          "dispatch-1",
           "admit",
-          "admit",
-          "dispatch-1"
+          "dispatch-0"
         ],
         "action": "suspend-ready"
       },
       {
-        "id": "suspend-activate-ready",
-        "seed": 1,
-        "prefix": [
-          "admit",
-          "dispatch-0",
-          "admit",
-          "dispatch-0",
-          "dispatch-1",
-          "admit",
-          "admit",
-          "dispatch-1",
-          "suspend-ready"
-        ],
-        "action": "activate-ready"
-      },
-      {
         "id": "suspend-admit",
-        "seed": 1,
+        "seed": 2,
         "prefix": [
           "admit",
           "dispatch-0",
-          "admit",
-          "dispatch-0",
-          "dispatch-1",
-          "admit",
-          "admit",
-          "dispatch-1",
-          "dispatch-1",
-          "tick"
-        ],
-        "action": "admit"
-      },
-      {
-        "id": "suspend-admit-susp",
-        "seed": 1,
-        "prefix": [
-          "admit",
-          "dispatch-0",
-          "admit",
-          "dispatch-0",
-          "dispatch-1",
-          "admit",
-          "admit",
-          "dispatch-1",
-          "dispatch-1",
           "tick",
           "admit",
           "dispatch-0",
-          "admit"
+          "dispatch-1",
+          "admit",
+          "dispatch-1"
         ],
-        "action": "admit-susp"
+        "action": "admit"
       },
       {
         "id": "suspend-dispatch-0",
@@ -577,77 +575,111 @@
           "admit",
           "dispatch-0",
           "admit",
+          "suspend-ready",
+          "activate-ready",
           "dispatch-0",
-          "dispatch-1",
           "admit",
-          "admit",
-          "dispatch-1",
-          "dispatch-1",
-          "tick",
-          "admit"
+          "dispatch-0"
         ],
         "action": "dispatch-0"
       },
       {
-        "id": "suspend-suspend-blocked",
-        "seed": 1,
+        "id": "suspend-activate-ready",
+        "seed": 3,
+        "prefix": [
+          "tick",
+          "admit",
+          "admit",
+          "dispatch-0",
+          "admit",
+          "suspend-ready",
+          "dispatch-1",
+          "dispatch-0"
+        ],
+        "action": "activate-ready"
+      },
+      {
+        "id": "suspend-admit-susp",
+        "seed": 3,
         "prefix": [
           "admit",
           "dispatch-0",
-          "admit",
-          "dispatch-0",
-          "dispatch-1",
-          "admit",
-          "admit",
-          "dispatch-1",
-          "dispatch-1",
+          "tick",
           "tick",
           "admit",
-          "dispatch-0"
+          "admit",
+          "admit",
+          "suspend-ready",
+          "activate-ready"
+        ],
+        "action": "admit-susp"
+      },
+      {
+        "id": "suspend-suspend-blocked",
+        "seed": 2,
+        "prefix": [
+          "tick",
+          "admit",
+          "admit",
+          "admit",
+          "tick",
+          "suspend-ready",
+          "dispatch-1",
+          "activate-ready",
+          "suspend-ready"
         ],
         "action": "suspend-blocked"
       },
       {
         "id": "suspend-activate-blocked",
-        "seed": 1,
+        "seed": 3,
         "prefix": [
-          "admit",
-          "dispatch-0",
-          "admit",
-          "dispatch-0",
-          "dispatch-1",
-          "admit",
-          "admit",
-          "dispatch-1",
-          "dispatch-1",
           "tick",
           "admit",
-          "dispatch-0",
           "admit",
+          "tick",
+          "admit",
+          "tick",
+          "dispatch-1",
           "dispatch-0",
           "suspend-blocked"
         ],
         "action": "activate-blocked"
       },
       {
+        "id": "suspend-preempt",
+        "seed": 5,
+        "prefix": [
+          "admit",
+          "suspend-ready",
+          "admit",
+          "dispatch-0",
+          "admit",
+          "dispatch-1",
+          "admit",
+          "suspend-ready",
+          "activate-ready"
+        ],
+        "action": "preempt"
+      },
+      {
         "id": "seven-state-admit",
-        "seed": 1,
+        "seed": 3,
         "prefix": [
           "admit",
           "dispatch-0",
           "admit",
           "dispatch-0",
-          "dispatch-1",
-          "admit",
           "admit",
           "dispatch-1",
-          "dispatch-1",
+          "admit",
+          "suspend-ready",
+          "suspend-ready",
           "tick",
-          "admit",
-          "dispatch-0",
-          "admit",
-          "dispatch-0",
-          "suspend-blocked",
+          "activate-ready",
+          "suspend-ready",
+          "activate-ready",
+          "dispatch-1",
           "admit",
           "dispatch-0"
         ],
@@ -655,42 +687,133 @@
       },
       {
         "id": "seven-state-suspend-blocked",
-        "seed": 1,
+        "seed": 3,
         "prefix": [
           "admit",
           "dispatch-0",
           "admit",
           "dispatch-0",
-          "dispatch-1",
           "admit",
-          "admit",
-          "dispatch-1",
+          "suspend-ready",
+          "tick",
           "dispatch-1",
           "tick",
           "admit",
+          "tick",
           "dispatch-0",
-          "admit",
+          "activate-ready",
           "dispatch-0",
-          "suspend-blocked",
           "admit",
           "dispatch-0"
         ],
         "action": "suspend-blocked"
       },
       {
-        "id": "seven-state-activate-blocked",
-        "seed": 1,
+        "id": "seven-state-dispatch-0",
+        "seed": 6,
         "prefix": [
           "admit",
           "dispatch-0",
           "admit",
           "dispatch-0",
-          "dispatch-1",
+          "tick",
+          "tick",
           "admit",
-          "admit",
+          "suspend-ready",
           "dispatch-1",
+          "activate-ready",
           "dispatch-1",
           "tick",
+          "admit",
+          "admit",
+          "admit",
+          "dispatch-0"
+        ],
+        "action": "dispatch-0"
+      },
+      {
+        "id": "seven-state-dispatch-1",
+        "seed": 6,
+        "prefix": [
+          "admit",
+          "dispatch-0",
+          "admit",
+          "dispatch-0",
+          "tick",
+          "tick",
+          "admit",
+          "suspend-ready",
+          "dispatch-1",
+          "activate-ready",
+          "dispatch-1",
+          "tick",
+          "admit",
+          "admit",
+          "admit",
+          "dispatch-0"
+        ],
+        "action": "dispatch-1"
+      },
+      {
+        "id": "seven-state-suspend-ready",
+        "seed": 6,
+        "prefix": [
+          "admit",
+          "dispatch-0",
+          "admit",
+          "dispatch-0",
+          "tick",
+          "tick",
+          "admit",
+          "suspend-ready",
+          "dispatch-1",
+          "activate-ready",
+          "dispatch-1",
+          "tick",
+          "admit",
+          "admit",
+          "admit",
+          "dispatch-0"
+        ],
+        "action": "suspend-ready"
+      },
+      {
+        "id": "seven-state-activate-ready",
+        "seed": 2,
+        "prefix": [
+          "admit",
+          "dispatch-0",
+          "admit",
+          "dispatch-0",
+          "admit",
+          "dispatch-1",
+          "suspend-ready",
+          "tick",
+          "activate-ready",
+          "tick",
+          "tick",
+          "dispatch-0",
+          "admit",
+          "suspend-ready",
+          "admit",
+          "dispatch-0"
+        ],
+        "action": "activate-ready"
+      },
+      {
+        "id": "seven-state-activate-blocked",
+        "seed": 1000,
+        "prefix": [
+          "admit",
+          "dispatch-0",
+          "admit",
+          "dispatch-0",
+          "admit",
+          "dispatch-1",
+          "admit",
+          "preempt",
+          "dispatch-1",
+          "dispatch-1",
           "admit",
           "dispatch-0",
           "admit",
@@ -702,69 +825,69 @@
         "action": "activate-blocked"
       },
       {
-        "id": "seven-state-dispatch-0",
-        "seed": 1,
+        "id": "seven-state-admit-susp",
+        "seed": 5,
         "prefix": [
+          "tick",
           "admit",
           "dispatch-0",
-          "admit",
-          "dispatch-0",
-          "dispatch-1",
-          "admit",
-          "admit",
-          "dispatch-1",
-          "dispatch-1",
           "tick",
           "admit",
           "dispatch-0",
           "admit",
-          "dispatch-0",
-          "suspend-blocked",
+          "dispatch-1",
+          "suspend-ready",
+          "activate-ready",
+          "dispatch-1",
+          "admit",
           "admit",
           "dispatch-0",
+          "dispatch-1",
+          "admit",
+          "dispatch-1",
           "admit"
         ],
-        "action": "dispatch-0"
+        "action": "admit-susp"
       },
       {
-        "id": "seven-state-dispatch-1",
-        "seed": 1,
+        "id": "seven-state-preempt",
+        "seed": 6,
         "prefix": [
-          "admit",
-          "dispatch-0",
-          "admit",
-          "dispatch-0",
-          "dispatch-1",
-          "admit",
-          "admit",
-          "dispatch-1",
-          "dispatch-1",
           "tick",
           "admit",
+          "suspend-ready",
+          "activate-ready",
           "dispatch-0",
-          "admit",
-          "dispatch-0",
+          "tick",
           "suspend-blocked",
+          "tick",
+          "tick",
           "admit",
+          "activate-ready",
+          "admit",
+          "dispatch-1",
+          "tick",
           "dispatch-0",
+          "tick",
+          "suspend-ready",
           "admit"
         ],
-        "action": "dispatch-1"
+        "action": "preempt"
       },
       {
-        "id": "seven-state-suspend-ready",
-        "seed": 1,
+        "id": "shift-won",
+        "seed": 1000,
         "prefix": [
           "admit",
           "dispatch-0",
           "admit",
           "dispatch-0",
-          "dispatch-1",
-          "admit",
           "admit",
           "dispatch-1",
+          "admit",
+          "preempt",
           "dispatch-1",
-          "tick",
+          "dispatch-1",
           "admit",
           "dispatch-0",
           "admit",
@@ -772,37 +895,66 @@
           "suspend-blocked",
           "admit",
           "dispatch-0",
-          "admit"
+          "admit",
+          "dispatch-0",
+          "admit",
+          "dispatch-0",
+          "activate-ready",
+          "dispatch-0",
+          "dispatch-0",
+          "admit",
+          "admit",
+          "dispatch-0",
+          "dispatch-0",
+          "admit",
+          "dispatch-1",
+          "dispatch-1",
+          "tick",
+          "tick",
+          "tick",
+          "tick",
+          "tick",
+          "tick"
         ],
-        "action": "suspend-ready"
+        "action": "tick",
+        "terminal": "won",
+        "target": {
+          "selector": "#stage",
+          "region": [
+            0.486,
+            0.212,
+            0.032,
+            0.038
+          ]
+        }
       },
       {
-        "id": "seven-state-activate-ready",
-        "seed": 1,
+        "id": "shift-lost",
+        "seed": 1000,
         "prefix": [
-          "admit",
-          "dispatch-0",
-          "admit",
-          "dispatch-0",
-          "dispatch-1",
-          "admit",
-          "admit",
-          "dispatch-1",
-          "dispatch-1",
           "tick",
-          "admit",
-          "dispatch-0",
-          "admit",
-          "dispatch-0",
-          "suspend-blocked",
-          "admit",
-          "dispatch-0",
-          "admit",
-          "dispatch-0",
-          "dispatch-0",
-          "admit"
+          "tick",
+          "tick",
+          "tick",
+          "tick",
+          "tick",
+          "tick",
+          "tick",
+          "tick",
+          "tick",
+          "tick"
         ],
-        "action": "activate-ready"
+        "action": "tick",
+        "terminal": "lost",
+        "target": {
+          "selector": "#stage",
+          "region": [
+            0.486,
+            0.212,
+            0.032,
+            0.038
+          ]
+        }
       }
     ]
   },
