@@ -6,7 +6,7 @@ Add `?lang=en` or `?lang=zh-CN` to choose the language.
 
 Knock out the hovering scout with bolts. Advance down the lane into the keeper's dashed range
 ring. When the keeper opens its plates and exposes its core, discharge your one pulse. Stand in
-the inner relay ring until the mast rises. The brief at the bottom changes with the arena. The maintenance ramp on the left
+the inner relay ring until the mast rises. The on-screen brief changes with the arena. The maintenance ramp on the left
 leads to the raised deck. Approach the copper service hatch on the right to open a second route.
 
 | Input | Action |
@@ -34,7 +34,7 @@ different scout pattern. Start in an overview with `?camera=diorama` or
 浏览器需要支持 WebGL 2。网址末尾加上 `?lang=zh-CN` 可切换为简体中文，`?lang=en` 为英文。
 
 击落巡逻机，进入守卫的虚线感应圈。等护盾张开、核心露出时发射唯一一次脉冲。
-留在中继站内圈，直到天线升起。左侧斜坡通往检修平台，靠近右侧铜色舱门可以开启第二条通路。场地状态会显示在底部。
+留在中继站内圈，直到天线升起。左侧斜坡通往检修平台，靠近右侧铜色舱门可以开启第二条通路。场地状态会显示在左上角。
 
 | 操作 | 效果 |
 | --- | --- |
@@ -55,6 +55,29 @@ different scout pattern. Start in an overview with `?camera=diorama` or
 `?fast=1` 由 harness 控制时钟，每条指令立即执行一步。
 
 用 `?camera=diorama` 或 `?camera=isometric` 可直接进入全景镜头。`?quality=low` 可降低渲染分辨率。
+
+## Night watch / 雨夜值守
+
+The default 3D project uses local procedural art. Its palette and composition notes live in
+`design/palette.json` and `design/art.md`. Select a built-in interface with an explicit
+`--style` at initialization. The title and arena use the same live scene. The ready view keeps
+simulation time frozen while rain and floodlights move. Reduced motion freezes the portrait.
+Use `?quality=low` to omit the depth pass and dynamic shadows and reduce rain density.
+
+默认 3D 项目使用程序生成的海上平台、救援服和雨幕。配色与构图说明在
+`design/palette.json` 和 `design/art.md` 中。初始化时可用 `--style` 选择内置界面风格包。
+开场和实战共用同一场景，开始前不消耗游戏时间。开启系统的减少动态效果选项可静止开场画面。
+
+## Renderer options / 渲染选项
+
+WebGL 2 is the default. Use `?post=1` for an in-game vignette or `?renderer=webgpu`
+for WebGPU with automatic WebGL fallback. Inspect the renderer on the arena canvas.
+The WebGPU path omits the portrait depth pass, shadow maps and vignette.
+Use `?sound=off` to mute the camera cue. Combine options with `&`.
+
+默认使用 WebGL 2。用 `?post=1` 开启游戏内暗角，或用 `?renderer=webgpu` 试用 WebGPU。
+不支持时会回退到 WebGL。WebGPU 路径省略开场景深、动态阴影和暗角。按 C 切换视角，
+用 `?sound=off` 关闭切换提示音。低画质会减少雨量并跳过动态阴影和后处理。
 
 ## Traveler’s Lantern
 
@@ -77,15 +100,3 @@ Select 简体中文 or add `&lang=zh-CN` for Simplified Chinese. 两条路线可
 ## Data-driven genre template
 
 Use the Balance the Load template in the [genre catalogue](../../templates/README.md) for a data-driven 3D workshop with seeded loads, a first-minute tutorial, and a headless environment.
-
-## Renderer options / 渲染选项
-
-WebGL 2 is the default. Try `?post=1` for a fullscreen vignette or `?renderer=webgpu`
-for WebGPU with automatic WebGL fallback. Inspect `#arena.dataset.renderer` in the DOM.
-WebGPU uses a plain glass material. GLSL glass and the optional lens pass require WebGL.
-Use `?quality=low` to skip lamps, physics, motes and post-processing. `?sound=off` mutes
-the camera cue. Combine options with `&`.
-
-默认走 WebGL 2。用 `?post=1` 开启暗角，或用 `?renderer=webgpu` 试用 WebGPU。
-不支持时会回退到 WebGL。WebGPU 用基础材质替代玻璃着色器。按 C 切换视角，
-用 `?sound=off` 关闭提示音。低画质会跳过吊灯、物理模拟、粒子和后处理。

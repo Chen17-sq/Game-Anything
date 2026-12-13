@@ -1,5 +1,7 @@
 {
   "id": "relay-09",
+  "engine": "3d",
+  "style": { "source": "project", "artBible": "design/art.md", "palette": "design/palette.json", "fonts": [] },
   "title": "Relay 09",
   "knowledgeGoal": "Time a discharge against the open phase of an oscillating shield.",
   "genre": "third-person arena action",
@@ -68,10 +70,10 @@
     }]
   },
   "look": {
-    "stylisation": "procedural machined-copper relay workshop and articulated maintenance crew",
-    "palette": "warm copper, patinated teal and signal mint",
+    "stylisation": "offshore rescue crew in driving rain on a floodlit deck",
+    "palette": "blue-black steel, signal amber and arctic white",
     "camera": "shoulder follow, orthographic cutaway and isometric",
-    "conceit": "a working relay room with a timed-core instrument and a maintenance route"
+    "conceit": "a stormbound offshore relay with a timed-core instrument and a maintenance route"
   },
   "onboarding": {
     "firstAction": "fire"

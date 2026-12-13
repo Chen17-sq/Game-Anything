@@ -1,30 +1,25 @@
 import * as THREE from './assets/three/three.module.js';
-import { hangLamps } from './lamps.js';
+import { makeScout } from './drone.js';
+import { portraitLens } from './focus.js';
+import { storm } from './weather.js';
+import { buildStation } from './station-art.js';
 import { makeRenderer } from './three/renderer.js';
 import { lensPass } from './three/optics.js';
 import { Cast } from './life/cast.js';
 import { Dialogue, lifeWitness, makeBubble } from './life/stage.js';
 import { lightDiorama, threeStage } from './life/three.js';
 import { makeCameraRig } from './three/camera.js';
-import { makeCharacter } from './three/character.js';
+import { makeCharacter } from './pilot.js';
 import { makeWorkshop } from './three/workshop.js';
 
-const { ANGLES, BOUNDS, COVER, HOLD_TICKS, PULSE_RANGE, RELAY, RELAY_AT, SHIELD, YAW_STEP, layout, shieldOpen } = window.RelayArena;
-
-const style = getComputedStyle(document.documentElement);
-const packed = Boolean(style.getPropertyValue('--ga-pack').trim());
-const tone = (role, fallback) => packed
-  ? Number.parseInt(style.getPropertyValue(`--ga-${role}`).trim().slice(1), 16)
-  : fallback;
+const { ANGLES, COVER, HOLD_TICKS, PULSE_RANGE, RELAY, RELAY_AT, SHIELD, YAW_STEP, layout, shieldOpen } = window.RelayArena;
 
 const palette = {
-  trench: tone('night', 0x233330), foot: tone('ink', 0x344d4a), floor: tone('ground', 0x645e50), track: tone('mid', 0x897863),
-  concrete: tone('surface', 0xa0896c), rib: tone('mid', 0x64877d), trim: tone('accent', 0xc78a57), alloy: tone('success', 0x53968b),
-  shell: tone('accent', 0xe8b46e), chalk: tone('surface', 0xe9d3ac), light: tone('on-accent', 0x95ffdb),
+  trench: 0x0f1a31, foot: 0x162338, concrete: 0x66788a, trim: 0xff7825,
+  alloy: 0x46778e, shell: 0xff9a33, chalk: 0xfff3cb, light: 0x6cffff,
 };
 const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
 const cylinderGeometry = new THREE.CylinderGeometry(1, 1, 1, 12);
-const prismGeometry = new THREE.CylinderGeometry(1, 1, 1, 3);
 const octaGeometry = new THREE.OctahedronGeometry(1);
 const materials = new Map();
 
@@ -63,79 +58,8 @@ function ring(parent, x, y, z, inner, outer, color, segments = 64, arc = 2 * Mat
   return part;
 }
 
-function batchArenaBoxes(scene) {
-  const groups = new Map();
-  for (const part of scene.children) {
-    if (part.geometry !== boxGeometry) continue;
-    if (!groups.has(part.material)) groups.set(part.material, []);
-    groups.get(part.material).push(part);
-  }
-  for (const [surface, parts] of groups) {
-    const batch = new THREE.InstancedMesh(boxGeometry, surface, parts.length);
-    for (const [i, part] of parts.entries()) {
-      part.updateMatrix();
-      batch.setMatrixAt(i, part.matrix);
-    }
-    batch.instanceMatrix.needsUpdate = true;
-    scene.remove(...parts);
-    scene.add(batch);
-  }
-}
-
 function makeArena(scene) {
-  // Geometry used for collisions comes from rules. Outside the rail is set dressing.
-  const roomBase = group(scene);
-  box(roomBase, palette.foot, 0, -0.48, 0, 16.65, 0.96, 19.7);
-  box(roomBase, palette.floor, 0, -0.14, 0, 16.28, 0.28, 19.15);
-  box(roomBase, palette.trim, 0, -0.46, 9.86, 16.4, 0.14, 0.08);
-  for (const x of [-7.1, -5.5, -3.2, 3.2, 5.5, 7.1]) {
-    for (const z of [-8.6, -4.8, -0.8, 3.2, 7.2]) {
-      box(scene, palette.trench, x, 0.007, z, 0.85, 0.012, 0.035, true);
-    }
-  }
-  box(scene, palette.track, 0, 0.006, 0.4, 5.3, 0.012, 17.6);
-  for (const side of [-1, 1]) {
-    box(scene, palette.trench, side * 6.55, 0.01, 0, 1.1, 0.02, 18.5);
-    box(scene, 0x4a4a4a, side * 5.85, 0.018, 0.4, 0.27, 0.012, 17.6, true);
-    box(scene, 0xc5c5c5, side * 5.69, 0.019, 0.4, 0.047, 0.012, 17.6, true);
-    box(scene, palette.shell, side * 2.66, 0.018, 0.4, 0.08, 0.01, 17.6, true);
-    box(scene, palette.foot, side * (BOUNDS.x + 0.63), 0.28, 0.3, 0.55, 0.56, 19.5);
-    box(scene, palette.trim, side * (BOUNDS.x + 0.63), 0.58, 0.3, 0.45, 0.06, 19.5);
-    box(scene, palette.concrete, side * 10.4, 1.2, 0, 1.8, 2.4, 23);
-    box(scene, palette.foot, side * 10.4, 2.5, 0, 1.9, 0.2, 23);
-    for (const z of [-8, -4, 0, 4, 8]) {
-      box(scene, palette.rib, side * 9.55, 1.85, z, 0.8, 3.7, 0.65);
-      box(scene, palette.chalk, side * 9.06, 2.55, z, 0.05, 0.38, 0.5, true);
-      box(scene, palette.concrete, side * 1.95, 0.023, z, 0.26, 0.01, 0.1, true);
-    }
-    for (const x of [0, 1, 2]) {
-      const stripe = box(scene, palette.chalk, side * (0.75 + x * 0.29), 0.022, 5.9, 0.15, 0.012, 1.07, true);
-      stripe.rotation.y = side * 0.54;
-    }
-  }
-  for (const z of [BOUNDS.far - 0.7, BOUNDS.near + 0.7]) {
-    box(scene, palette.foot, 0, 0.24, z, 16, 0.48, 0.48);
-    box(scene, palette.trim, 0, 0.5, z, 16, 0.05, 0.46);
-  }
-  const cover = [];
-  for (const [i, { x, z, w, d }] of COVER.entries()) {
-    const h = i < 2 ? 1.15 : 1.75;
-    box(scene, palette.foot, x, h / 2, z, w, h, d);
-    cover.push({ id: `cover-${i}`, x, z, w, h, d });
-    box(scene, palette.rib, x, h + 0.03, z, w, 0.06, d);
-    box(scene, palette.concrete, x, h - 0.28, z + d / 2 + 0.008, w * 0.83, 0.18, 0.016);
-  }
-
-  const bulkhead = group(scene);
-  box(bulkhead, palette.rib, 0, 2.4, -9.48, 16, 4.8, 0.48);
-  box(bulkhead, palette.trench, 0, 1.95, -9.20, 6.2, 3.9, 0.075);
-  box(bulkhead, palette.foot, 0, 1.82, -9.14, 4.5, 3.4, 0.075);
-  box(bulkhead, palette.chalk, 0, 3.65, -9.10, 4.56, 0.08, 0.06, true);
-  for (const x of [-2.9, 2.9]) {
-    box(bulkhead, palette.trim, x, 1.6, -9.09, 0.17, 2.3, 0.08);
-  }
-  batchArenaBoxes(scene);
-
+  const cover = COVER.map(({ x, z, w, d }, i) => ({ id: `cover-${i}`, x, z, w, d, h: i < 2 ? 1.15 : 1.75 }));
   const relay = group(scene);
   relay.position.set(RELAY.x, 0, RELAY.z);
   ring(relay, 0, 0.027, 0, RELAY.radius - 0.17, RELAY.radius, palette.foot);
@@ -153,35 +77,35 @@ function makeArena(scene) {
   cylinder(mast, palette.alloy, 0, 0.85, 0, 0.38, 0.2);
   mesh(mast, octaGeometry, palette.light, 0, 1.22, 0, 0.39, 0.49, 0.39, true);
   const relayWave = ring(relay, 0, 0.034, 0, 1.71, 1.76, palette.light);
-  return { bars, mast, relayWave, cover, bulkhead };
-}
-
-function scoutRig(scene) {
-  const rig = group(scene);
-  ring(rig, 0, 0.035, 0, 0, 0.6, palette.foot);
-  const drone = group(rig);
-  drone.position.y = 0.95;
-  mesh(drone, octaGeometry, palette.trench, 0, 0, 0, 0.54, 0.66, 0.54);
-  for (const side of [-1, 1]) {
-    const wing = mesh(drone, prismGeometry, palette.shell, side * 0.54, 0.06, 0.1, 0.54, 0.17, 0.34);
-    wing.rotateZ(side * 0.34);
-  }
-  mesh(drone, octaGeometry, palette.light, 0, -0.08, 0.46, 0.19, 0.17, 0.11, true);
-  return { rig, drone };
+  return { bars, mast, relayWave, cover };
 }
 
 function keeperRig(scene) {
   const rig = group(scene);
   rig.position.set(SHIELD.x, 0, SHIELD.z);
-  cylinder(rig, palette.foot, 0, 0.19, 0, SHIELD.radius, 0.38);
-  box(rig, palette.trench, 0, 0.71, -0.17, 1.27, 0.91, 0.97);
-  box(rig, palette.trim, 0, 1.24, -0.15, 1.29, 0.14, 0.9);
-  mesh(rig, octaGeometry, palette.light, 0, 0.87, 0.44, 0.37, 0.41, 0.23, true);
+  // A caged induction coil. The split guards physically cover the live aperture.
+  const shell = new THREE.SphereGeometry(1, 32, 16);
+  cylinder(rig, palette.foot, 0, .14, 0, SHIELD.radius, .28);
+  cylinder(rig, palette.alloy, 0, .27, 0, SHIELD.radius * .91, .09);
+  cylinder(rig, palette.trench, 0, .42, 0, .48, .32);
+  mesh(rig, shell, palette.alloy, 0, .81, -.09, .69, .63, .54);
+  const coil = new THREE.TorusGeometry(1, .085, 8, 36);
+  for (const [radius, z, color, lit] of [
+    [.55, .19, palette.foot], [.48, .26, palette.trim],
+    [.4, .30, palette.trench], [.32, .34, palette.light, true],
+  ]) mesh(rig, coil, color, 0, .81, z, radius, radius, radius, lit);
+  mesh(rig, shell, palette.trench, 0, .81, .34, .31, .31, .11);
+  mesh(rig, shell, palette.light, 0, .81, .4, .19, .19, .08, true);
   const plates = [-1, 1].map((side) => {
     const hinge = group(rig);
-    hinge.position.set(side * 0.7, 0.83, 0.48);
-    box(hinge, palette.alloy, side * -0.34, 0, 0, 0.69, 0.95, 0.14);
-    box(hinge, palette.foot, side * -0.34, 0, 0.09, 0.46, 0.08, 0.04);
+    hinge.position.set(side * .7, .83, .51);
+    cylinder(hinge, palette.alloy, 0, 0, 0, .085, 1.15);
+    box(hinge, palette.foot, side * -.34, 0, 0, .69, 1.02, .11);
+    box(hinge, palette.concrete, side * -.34, .04, .06, .60, .82, .045);
+    box(hinge, palette.trim, side * -.6, .04, .088, .07, .82, .015, true);
+    for (const y of [-.17, 0, .17]) {
+      box(hinge, palette.trench, side * -.31, y, .09, .33, .054, .02).rotation.z = side * .44;
+    }
     return { hinge, side };
   });
   const dash = new THREE.RingGeometry(PULSE_RANGE - 0.055, PULSE_RANGE, 3, 1, 0, 0.11);
@@ -300,6 +224,7 @@ export async function makeView(canvas, { gpu, post, t, dialogue: showDialogue, c
   const renderer = await makeRenderer(THREE, canvas, { gpu, low });
   const webgpu = canvas.dataset.renderer === 'webgpu';
   const lens = post && !low && !webgpu ? lensPass(THREE, renderer) : null;
+  const focus = low || webgpu ? null : portraitLens(THREE, renderer);
   const scene = new THREE.Scene();
   // Count visible instances and unique material textures at probe time, off the render path.
   // WebGPU clears per-frame counters on animation ticks, including ticks without a redraw.
@@ -308,40 +233,59 @@ export async function makeView(canvas, { gpu, post, t, dialogue: showDialogue, c
     let instances = 0, textureBytes = 0;
     const seen = new Set();
     scene.traverseVisible(node => {
-      if (!node.isMesh) return;
+      if (!node.material) return;
       instances += node.isInstancedMesh ? node.count : 1;
       for (const material of [node.material].flat()) {
         for (const value of Object.values(material)) {
           if (!value?.isTexture || !value.image || seen.has(value)) continue;
           seen.add(value);
-          textureBytes += Math.ceil(value.image.width * value.image.height * 4 * (value.generateMipmaps ? 4 / 3 : 1));
+          for (const face of value.isCubeTexture ? value.image : [value.image]) {
+            const image = face.isTexture ? face.image : face;
+            textureBytes += Math.ceil(image.width * image.height * 4 * (value.generateMipmaps ? 4 / 3 : 1));
+          }
         }
       }
     });
+    textureBytes += (focus?.bytes ?? 0) + (lens?.bytes ?? 0);
     return { instances, textureBytes, drawCalls };
   };
-  const dusk = new THREE.Color(tone('sky', 0x282722));
-  const bench = new THREE.Color(tone('ground', 0x332e28));
-  scene.background = dusk.clone();
-  scene.fog = new THREE.Fog(tone('sky', 0x46473b), 18, 60);
   const rig = makeCameraRig(THREE, cameraPreset);
   const { camera } = rig;
-  lightDiorama(THREE, scene, { sky: 0xffe1bd, ground: 0x496157, fill: 1.86, strength: 2.15 });
-
-  const relay = makeArena(scene);
-  const lamps = low ? null : hangLamps(THREE, scene, palette, webgpu);
-  const guideLights = group(scene);
-  const guideMaterial = new THREE.MeshBasicMaterial({ color: palette.light, transparent: true, depthWrite: false });
-  for (const side of [-1, 1]) {
-    const guide = box(guideLights, palette.light, side * 2.50, 0.031, 0.4, 0.17, 0.012, 17.6, true);
-    guide.material = guideMaterial;
+  const shadows = !low && !webgpu && !matchMedia('(max-width: 640px)').matches;
+  const { key } = lightDiorama(THREE, scene, {
+    sky: 0xb7deff, ground: 0x576687, fill: 1.15, strength: 3.4, position: [6, 8, -8], shadows,
+  });
+  if (shadows) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    key.shadow.mapSize.set(1024, 1024);
+    Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, far: 32 });
+    key.shadow.camera.updateProjectionMatrix();
+    key.shadow.normalBias = .018;
   }
-  const workshop = makeWorkshop(THREE, scene, layout);
+  const rim = new THREE.DirectionalLight(0xff914d, 2.4);
+  rim.position.set(-6, 3, 1);
+  scene.add(rim);
+  const relay = makeArena(scene);
+  const station = buildStation(THREE, scene, palette);
+  const introEye = new THREE.Vector3();
+  const introRotation = new THREE.Quaternion();
+  const introEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+  const workshop = makeWorkshop(THREE, scene, layout, station.workshop);
+  workshop.setCutaway(1);
   const player = makeCharacter(THREE);
   const technician = makeCharacter(THREE, { coat: 0x4b8c81, helmet: 0xc4c6a6, accent: 0xffcc88 });
   scene.add(player.root, technician.root);
-  const scout = scoutRig(scene);
+  const scout = makeScout(THREE, scene);
   const keeper = keeperRig(scene);
+  scene.traverse(object => {
+    if (object.isMesh && (object.material.isMeshLambertMaterial || object.material.isMeshPhongMaterial)) {
+      object.receiveShadow = shadows;
+      object.castShadow = shadows && object.geometry.type !== 'PlaneGeometry';
+    }
+  });
+  const weather = storm(THREE, scene, low);
   const effects = makeEffects(scene);
   const cast = new Cast([
     { id: 'runner', role: 'player', at: [0, 0] },
@@ -382,7 +326,7 @@ export async function makeView(canvas, { gpu, post, t, dialogue: showDialogue, c
     const width = canvas.clientWidth;
     const height = Math.max(1, canvas.clientHeight);
     aspect = width / height;
-    renderer.setPixelRatio(low ? 0.75 : window.devicePixelRatio || 1);
+    renderer.setPixelRatio(low ? 0.75 : Math.min(1.5, window.devicePixelRatio || 1));
     renderer.setSize(width, height, false);
     resizePending = false;
   }
@@ -443,8 +387,9 @@ export async function makeView(canvas, { gpu, post, t, dialogue: showDialogue, c
         eventStart = now;
       }
       const age = animate ? now - eventStart : event?.turn === s.turn ? 80 : Infinity;
-      const time = animate ? now / 1000 : s.turn * 0.125;
-      guideMaterial.opacity = .55 + .28 * Math.sin(time * 4.5);
+      const opening = document.documentElement.dataset.gaState === 'ready' && rig.preset === 'follow';
+      const time = animate ? (opening ? performance.now() : now) / 1000 : s.turn * 0.125;
+      station.update(time);
       const x = THREE.MathUtils.lerp(previous.x, current.x, alpha);
       const z = THREE.MathUtils.lerp(previous.z, current.z, alpha);
       const y = layout.floor(x, z);
@@ -457,14 +402,25 @@ export async function makeView(canvas, { gpu, post, t, dialogue: showDialogue, c
       const captured = s.status === 'won';
       const lift = captured && animate ? THREE.MathUtils.smoothstep(age, 0, 550) : Number(captured);
       const solids = layout.obstacles(s.doorOpen);
-      const shell = rig.blend < 0.62 ? workshop.shellBounds : [];
       rig.update({ x, y, z, yaw, aspect, dt,
-        obstacles: [...solids, ...relay.cover, ...shell], snap, lift });
+        obstacles: [...solids, ...relay.cover], snap, lift });
       const cutaway = rig.blend;
-      workshop.setCutaway(cutaway);
-      relay.bulkhead.visible = cutaway < 0.62;
-      scene.background.copy(dusk).lerp(bench, cutaway);
+      if (opening) {
+        const phone = aspect < .92;
+        const angle = -.69 + .025 * Math.sin(time * .33);
+        const offset = phone ? 0 : Math.atan(.15 * aspect);
+        const radius = phone ? 2.15 : 1.68;
+        introEye.set(x - radius * Math.sin(angle + offset), y + (phone ? 1.32 : 1.08),
+          z + radius * Math.cos(angle + offset));
+        introRotation.setFromEuler(introEuler.set(phone ? .09 : .012, -angle, 0));
+        camera.position.copy(introEye);
+        camera.quaternion.copy(introRotation);
+        camera.fov = phone ? 57 : 39;
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld(true);
+      }
 
+      weather(time, camera);
       scout.rig.visible = s.scout.hp > 0;
       scout.rig.position.set(THREE.MathUtils.lerp(previous.scoutX, current.scoutX, alpha), 0,
         THREE.MathUtils.lerp(previous.scoutZ, current.scoutZ, alpha));
@@ -482,7 +438,7 @@ export async function makeView(canvas, { gpu, post, t, dialogue: showDialogue, c
       const runner = cast.get('runner');
       const worker = cast.get('tech');
       const incline = Math.atan2(layout.floor(x, z - 0.04) - layout.floor(x, z + 0.04), 0.08);
-      player.draw({ x, y, z, heading: yaw }, runner, { time, dt, snap, inclination: incline });
+      player.draw({ x, y, z, heading: opening ? yaw - 2.64 : yaw }, runner, { time, dt, snap: snap || !s.turn, inclination: incline });
       technician.draw({ x: techX, y: layout.floor(techX, techZ), z: techZ, heading: current.tech.heading },
         worker, { time, dt, snap });
       const envelope = (actor, duration) => animate ? Math.max(0, 1 - actor.age / duration) : 1;
@@ -503,7 +459,7 @@ export async function makeView(canvas, { gpu, post, t, dialogue: showDialogue, c
       const faded = new Set(solids.filter((box) =>
         rig.occludes(box, x, y + 1.1, z) || rig.occludes(box, techX, 1.05, techZ)).map((box) => box.id));
       workshop.draw(s.doorOpen, faded, dt, snap);
-      const sightBlockers = [...relay.cover, ...(cutaway < 0.62 ? workshop.shellBounds : []),
+      const sightBlockers = [...relay.cover,
         ...solids.filter((box) => workshop.opacity(box.id) > 0.5)];
       const blocked = (x, y, z) => sightBlockers.some((box) => rig.occludes(box, x, y, z));
 
@@ -516,10 +472,14 @@ export async function makeView(canvas, { gpu, post, t, dialogue: showDialogue, c
       relay.relayWave.visible = captured && (!animate || age < 1250);
       relay.relayWave.scale.setScalar(1 + 1.8 * lift);
       drawEffects(effects, s, camera, age);
-      lamps?.(snap ? 0 : dt, time, !!change && previous.x !== current.x, cutaway > .5);
-      if (lens) lens.draw(scene, camera);
-      else renderer.render(scene, camera);
-      drawCalls = renderer.info.render.drawCalls ?? renderer.info.render.calls;
+      let extraCalls = 0;
+      if (focus && opening) extraCalls = focus.draw(scene, camera);
+      else {
+        focus?.release();
+        if (lens) extraCalls = lens.draw(scene, camera);
+        else renderer.render(scene, camera);
+      }
+      drawCalls = extraCalls + (renderer.info.render.drawCalls ?? renderer.info.render.calls);
       const characters = [[runner, player.root, player.height], [worker, technician.root, technician.height],
         [flyer, scout.rig, 1.30], [keeperActor, keeper.rig, 1.33]];
       const actors = characters.flatMap(([actor, node, height]) => {

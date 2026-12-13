@@ -4,6 +4,7 @@
 
 - Native and Guided share the player, capture tools, environment and delivery checks. The project records its creation mode across revisions.
 - Requirement verdicts track their cited evidence. Legacy browser checks include held-out tasks and restore. The 3D starter waits for its first playable frame.
+- Guided 3D starts with Relay 09 on a stormbound platform. It ships a local project palette, articulated crew, moving searchlights and a mobile camera. Explicit style packs still replace the interface.
 - Paired builds use the packaged installer. Missing alternate evidence stays pending.
 
 - Templates are materials. `ga init --adopt --template <t> --pack <p> --content <file>` picks a mechanic, a style pack and the topic separately. Every 2D genre template ships three style packs that change how things are drawn; CI runs each template with its default pack, checks pack conformance and blind pack attribution. Template and pack sample titles are `XXX`, and style-pack references no longer link store pages.

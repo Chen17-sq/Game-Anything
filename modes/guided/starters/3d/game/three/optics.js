@@ -57,9 +57,12 @@ export function lensPass(T, renderer, strength = .18) {
       target.setSize(size.x, size.y);
       renderer.setRenderTarget(target);
       renderer.render(scene, view);
+      const calls = renderer.info.render.calls;
       renderer.setRenderTarget(null);
       renderer.render(screen, camera);
+      return calls;
     },
+    get bytes() { return target.width * target.height * 8 * (1 + target.samples); },
     dispose() { target.dispose(); surface.dispose(); quad.geometry.dispose(); },
   };
 }

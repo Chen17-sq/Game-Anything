@@ -377,6 +377,10 @@ async function installAssets(repo, root, manifest, pack) {
 export async function initWithStyle(repo, dir, args, log = console.log) {
   if (!dir || !args.id || !args.title) return initGame(repo, dir, args, log);
   if (existsSync(path.resolve(dir))) throw new UsageError(`${path.resolve(dir)} already exists`);
+  // Relay ships a complete local art direction. Explicit kit selections still use the kit.
+  if (args.engine === '3d' && args.style === undefined && !args['style-overrides'] && !args.template) {
+    return initGame(repo, dir, args, log);
+  }
   const pack = args.style === 'surprise-me' ? dealStylePack(repo, args) : pickStylePack(repo, args);
   if (!pack) {
     if (args['style-overrides']) throw new UsageError('--style-overrides requires a browser style pack');

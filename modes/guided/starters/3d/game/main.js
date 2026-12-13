@@ -153,6 +153,10 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener('keyup', (event) => held.delete(event.code));
 window.addEventListener('blur', clearInput);
 window.addEventListener('ga:run-state', () => {
+  // Present the playable view immediately, including under a paused animation clock.
+  if (view && document.documentElement.dataset.gaState === 'playing' && lastFlowState === 'ready') {
+    frame(window.GAPlayTime());
+  }
   if (document.documentElement.dataset.gaState !== 'playing') {
     clearInput();
     if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -301,7 +305,14 @@ function draw(now, alpha) {
   dirty = false;
 }
 
+let lastFlowState;
+let menuDrawAt = -Infinity;
 function frame(now) {
+  const flowState = document.documentElement.dataset.gaState;
+  if (flowState !== lastFlowState) {
+    lastFlowState = flowState;
+    dirty = true;
+  }
   const running = document.documentElement.dataset.gaState === 'playing' &&
     liveInput() && started && !document.hidden && K.api.status() === 'playing';
   if (running) {
@@ -317,6 +328,13 @@ function frame(now) {
 
   const animate = !fast && !reducedMotion.matches;
   const replayBlend = Math.max(0, Math.min(1, (now - lastStepAt) / TICK_MS));
+  // The kernel freezes simulation time at the title. Only the portrait uses wall time.
+  const menu = flowState === 'ready' && animate && !document.hidden;
+  if (menu && performance.now() - menuDrawAt >= 1000 / 24) {
+    menuDrawAt = performance.now();
+    draw(now, 1);
+    return;
+  }
   if (dirty || view.resized || (animate && (running || replayBlend < 1 || now - lastDrawAt >= IDLE_DRAW_MS))) {
     const blend = running ? elapsed / TICK_MS : replayBlend;
     draw(now, animate && K.api.status() === 'playing' ? blend : 1);
@@ -338,7 +356,11 @@ try {
   view.start(frame);
   performance.mark('ga:first-playable-frame');
   window.__GA_READY__ = true;
+  window.GARange.unlock();
 } catch (error) {
+  const start = document.querySelector('[data-ga-ui="start"]');
+  start.removeAttribute('aria-busy');
+  start.textContent = t('error.webgl');
   brief.textContent = t('error.webgl');
   for (const button of document.querySelectorAll('button')) button.disabled = true;
   throw error;

@@ -1,16 +1,18 @@
-const colors = {
+const defaultColors = {
   beam: 0x284744, steel: 0x47625c, tile: 0x72655a, lip: 0x9e7863,
   copper: 0xc67b52, panel: 0x244642, light: 0x91ffdd, black: 0x242722,
 };
 
-export function makeWorkshop(THREE, scene, layout) {
+export function makeWorkshop(THREE, scene, layout, {
+  colors = defaultColors, finish = color => new THREE.MeshLambertMaterial({ color }),
+} = {}) {
   const { door, ramp, walls } = layout;
   const block = new THREE.BoxGeometry(1, 1, 1);
   const materials = new Map();
   const shell = new THREE.Group();
   scene.add(shell);
   function box(parent, color, x, y, z, w, h, d, unique = false) {
-    if (!materials.has(color)) materials.set(color, new THREE.MeshLambertMaterial({ color }));
+    if (!materials.has(color)) materials.set(color, finish(color));
     const shared = materials.get(color);
     const mesh = new THREE.Mesh(block, unique ? shared.clone() : shared);
     mesh.position.set(x, y, z);
@@ -59,7 +61,7 @@ export function makeWorkshop(THREE, scene, layout) {
   ], 3));
   slope.setIndex([0, 1, 2, 1, 3, 2, 0, 2, 4, 1, 5, 3]);
   slope.computeVertexNormals();
-  scene.add(new THREE.Mesh(slope, new THREE.MeshLambertMaterial({ color: colors.lip, side: THREE.DoubleSide })));
+  scene.add(new THREE.Mesh(slope, Object.assign(finish(colors.lip), { side: THREE.DoubleSide })));
   box(scene, colors.beam, ramp.x, ramp.rise / 2, (ramp.top + ramp.far) / 2,
     ramp.w, ramp.rise, ramp.top - ramp.far);
   for (let i = 1; i < 8; i++) {
