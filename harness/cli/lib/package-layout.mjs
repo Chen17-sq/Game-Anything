@@ -1,6 +1,8 @@
 import { lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 
+export const engineSource = (root) => path.join(path.dirname(root), '.ga-tmp', 'engine-source', path.basename(root));
+
 const layout = JSON.parse(readFileSync(new URL('../../kits/schemas/package-layout.json', import.meta.url)));
 const body = layout.bodyPatterns.map((pattern) => new RegExp(pattern));
 const reserved = layout.processPatterns.map((pattern) => new RegExp(pattern));

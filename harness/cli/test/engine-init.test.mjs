@@ -12,7 +12,7 @@ import { adoptTarget, initGame } from '../lib/init.mjs';
 const cli = fileURLToPath(new URL('../ga.mjs', import.meta.url));
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 
-test('npm package includes export templates and skill references without local authoring files', () => {
+test('npm package includes export templates and skill references with Blender authoring scripts', () => {
   const npm = toolCommand('npm', ['pack', '--dry-run', '--json', '--ignore-scripts']);
   const result = spawnSync(npm.file, npm.args, { cwd: repo, encoding: 'utf8', shell: npm.shell });
   assert.equal(result.status, 0, result.stderr);
@@ -29,8 +29,8 @@ test('npm package includes export templates and skill references without local a
     'harness/skills/ga-game-design/references/hooks.md',
     'harness/skills/ga-art-direction/references/code-art-recipes.md',
   ]) assert.ok(files.has(required), required);
-  for (const omitted of ['harness/skills/ga-assets/modeling/scripts/build_asset.py',
-    'harness/skills/ga-assets/modeling/scripts/shapes.py']) assert.ok(!files.has(omitted), omitted);
+  for (const script of ['harness/skills/ga-assets/modeling/scripts/build_asset.py',
+    'harness/skills/ga-assets/modeling/scripts/shapes.py']) assert.ok(files.has(script), script);
   for (const file of files) {
     assert.doesNotMatch(file, /^docs\//u, file);
     assert.doesNotMatch(file, /^harness\/kits\/genre-templates\/room-management\/design\/[^/]*-target\.md$/u, file);
@@ -78,6 +78,14 @@ test('ga init creates Unity and Godot source packages with a runnable headless e
     for (const file of ['game/engine-bridge.js', 'game/i18n/en.json', 'game/i18n/zh-CN.json', ...(policy ? [policy] : [])]) {
       assert.ok(existsSync(path.join(root, file)), file);
     }
+
+    assert.ok(result.stdout.includes(`ga build "${root}"`));
+    const blocked = spawnSync(process.execPath, [cli, 'build', root], {
+      encoding: 'utf8', env: { ...process.env, GA_GODOT: missing, GA_UNITY_EDITOR: missing },
+    });
+    assert.equal(blocked.status, 2);
+    assert.match(blocked.stderr, engine === 'godot' ? /GA_GODOT/ : /GA_UNITY_EDITOR/);
+    assert.ok(!existsSync(path.join(root, manifest.entry)));
 
     const env = await loadEnv(root);
     try {

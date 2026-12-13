@@ -319,6 +319,8 @@ Game-Anything 是装进 AI 编程工具里用的一套制作框架，分五层�
 
 | 命令 | 能得到什么 |
 | --- | --- |
+| `ga build <dir>` | 把可信的 Godot 或 Unity 工程导出到浏览器。纯代码 Three.js 项目用 `ga init --engine 3d`，无需编辑器。 |
+| `ga assets blender <dir> <recipe> --author <name>` | 用原创配方生成并导入 GLB，同时保存评审图。 |
 | `ga init <dir>` | 带模板、风格和清单的游戏目录。要给 `--id` 和 `--title`。 |
 | `ga styles --serve` | 能亲手试玩的风格包预览。 |
 | `ga serve <dir>` | 一个能在浏览器里打开的试玩地址。 |

@@ -1,4 +1,7 @@
 import * as THREE from './assets/three/three.module.js';
+import { hangLamps } from './lamps.js';
+import { makeRenderer } from './three/renderer.js';
+import { lensPass } from './three/optics.js';
 import { Cast } from './life/cast.js';
 import { Dialogue, lifeWitness, makeBubble } from './life/stage.js';
 import { lightDiorama, threeStage } from './life/three.js';
@@ -293,8 +296,10 @@ function cueArena(cast, dialogue, s, change) {
   }
 }
 
-export function makeView(canvas, { t, dialogue: showDialogue, cameraPreset, low, inspect }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, preserveDrawingBuffer: true });
+export async function makeView(canvas, { gpu, post, t, dialogue: showDialogue, cameraPreset, low, inspect }) {
+  const renderer = await makeRenderer(THREE, canvas, { gpu, low });
+  const webgpu = canvas.dataset.renderer === 'webgpu';
+  const lens = post && !low && !webgpu ? lensPass(THREE, renderer) : null;
   const scene = new THREE.Scene();
   const dusk = new THREE.Color(tone('sky', 0x282722));
   const bench = new THREE.Color(tone('ground', 0x332e28));
@@ -305,6 +310,7 @@ export function makeView(canvas, { t, dialogue: showDialogue, cameraPreset, low,
   lightDiorama(THREE, scene, { sky: 0xffe1bd, ground: 0x496157, fill: 1.86, strength: 2.15 });
 
   const relay = makeArena(scene);
+  const lamps = low ? null : hangLamps(THREE, scene, palette, webgpu);
   const guideLights = group(scene);
   const guideMaterial = new THREE.MeshBasicMaterial({ color: palette.light, transparent: true, depthWrite: false });
   for (const side of [-1, 1]) {
@@ -491,7 +497,9 @@ export function makeView(canvas, { t, dialogue: showDialogue, cameraPreset, low,
       relay.relayWave.visible = captured && (!animate || age < 1250);
       relay.relayWave.scale.setScalar(1 + 1.8 * lift);
       drawEffects(effects, s, camera, age);
-      renderer.render(scene, camera);
+      lamps?.(snap ? 0 : dt, time, !!change && previous.x !== current.x, cutaway > .5);
+      if (lens) lens.draw(scene, camera);
+      else renderer.render(scene, camera);
       const characters = [[runner, player.root, player.height], [worker, technician.root, technician.height],
         [flyer, scout.rig, 1.30], [keeperActor, keeper.rig, 1.33]];
       const actors = characters.flatMap(([actor, node, height]) => {

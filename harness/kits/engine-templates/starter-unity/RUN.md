@@ -1,5 +1,9 @@
 # Template sample · Component-editor WebGL export
 
+From a trusted project run `ga build .` to import and export. This runs editor project code.
+The CLI stages a fresh export and retains any prior web directory alongside the editor source.
+The commands below show the manual equivalent.
+
 The scaffold declares `game/web/index.html`. The editor creates it during export.
 Use `ga init` or `ga doctor` to locate the Unity 6 editor and its WebGL Build Support
 module. Set `GA_UNITY_EDITOR` to the editor executable. With WebGL support and an activated

@@ -41,7 +41,6 @@
     "scripts",
     "!scripts/*.test.mjs",
     "harness/skills",
-    "!harness/skills/ga-assets/modeling/scripts/{build_asset,shapes}.py",
     "harness/kits/style-packs",
     "harness/kits/engine-templates",
     "harness/README.md",

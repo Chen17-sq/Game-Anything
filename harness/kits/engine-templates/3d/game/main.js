@@ -1,3 +1,4 @@
+import { makeChime } from './three/renderer.js';
 import { CAMERA_PRESETS } from './three/camera.js';
 
 const t = await window.GAI18n;
@@ -235,7 +236,9 @@ function updateCameraButton() {
   cameraButton.title = t(`camera.${cameraPreset}`);
 }
 
+const chime = makeChime();
 function cycleCamera() {
+  if (!fast && query.get('sound') !== 'off') chime(440 + 110 * CAMERA_PRESETS.indexOf(cameraPreset));
   cameraPreset = CAMERA_PRESETS[(CAMERA_PRESETS.indexOf(cameraPreset) + 1) % CAMERA_PRESETS.length];
   view?.selectCamera(cameraPreset);
   updateCameraButton();
@@ -324,7 +327,8 @@ function frame(now) {
 // Load the engine after binding input so DOM readiness does not wait on the 3D modules.
 try {
   const { makeView } = await import('./scene.js');
-  view = makeView(canvas, {
+  view = await makeView(canvas, {
+    gpu: query.get('renderer') === 'webgpu', post: query.get('post') === '1',
     t, dialogue: !fast, cameraPreset,
     low: query.get('quality') === 'low', inspect: query.get('inspect') === '1',
   });

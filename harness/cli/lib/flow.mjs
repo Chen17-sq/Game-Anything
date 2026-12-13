@@ -465,6 +465,9 @@ function templateProblems(root, flow) {
     // Older projects have no receipt. Their starter rules and authored contract survive adoption.
     existsSync(path.join(root, 'design/levels.json')) &&
       (text(manifest.template) || existsSync(path.join(root, 'game/rules.js')) || ['godot', 'unity'].includes(manifest.engine));
+  if (starter && ['godot', 'unity'].includes(manifest.engine) && !existsSync(path.join(root, 'game/web/index.html'))) {
+    return ['Web export missing. Build trusted editor sources with ga build <dir>, then run ga verify <dir>.'];
+  }
   if (starter) {
     try { playableIdentity(root, manifest); return []; } catch { /* Report the missing adopted entry below. */ }
   }
@@ -1376,6 +1379,7 @@ export const STAGES = [
       'For classroom delivery, use the kickoff device, network and browser floor to choose the engine and assets. An offline file needs locally shippable runtime resources.',
       'Run `ga init <dir> --adopt --id <id in ga.json> --title "<title in ga.json>" --template <name> --pack <pack> --content design/subject.json`.',
       'For a template still using sample content, omit --content and select its supported look. If no template fits, use --engine <name> in place of the template, pack and content flags.',
+      'For procedural 3D use --engine 3d and game/three. Optional original props use ga assets blender <dir> <recipe> --author <name>. For trusted Godot or Unity projects run ga build <dir> before the browser checks.',
       'Check whether the template exposes the main action, pressure signal and payoff at their public reveal. Add missing events in the playable slice.',
     ],
   },
@@ -1932,6 +1936,7 @@ const chineseGuidance = {
     '用下方的规则形状和对照例核对模板插槽或引擎规则，换题填充时保留已复核的两例。',
     '按课上实际设备、网络和最低浏览器版本选择引擎和素材。离线文件所需的运行资源要随文件交付。',
     '运行 `ga init <dir> --adopt --id <id> --title "<游戏名>" --template <模板> --pack <素材包> --content design/subject.json`。仍使用示例内容的模板可省略 --content；没有合适模板时用 --engine <引擎>。',
+    '纯代码 3D 选 --engine 3d，复用 game/three。原创道具可用 ga assets blender <dir> <recipe> --author <name>。可信的 Godot 或 Unity 项目先用 ga build <dir> 导出再验收。',
     '核对模板是否在玩家看到核心动作、压力和结果时公开相应事件。缺失的事件在首个可玩版本中补上。'],
   style: [
     '打开 design/art-plan.json（ga art plan <dir>），按真实对象和事件校正清单，先制作并接入首次操作。工具不可用或未经付费授权时用备选方案。对照目标画风检查实机画面，重做最弱的一项并复玩。',

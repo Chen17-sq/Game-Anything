@@ -77,3 +77,15 @@ Select 简体中文 or add `&lang=zh-CN` for Simplified Chinese. 两条路线可
 ## Data-driven genre template
 
 Use the Balance the Load template in the [genre catalogue](../../genre-templates/README.md) for a data-driven 3D workshop with seeded loads, a first-minute tutorial, and a headless environment.
+
+## Renderer options / 渲染选项
+
+WebGL 2 is the default. Try `?post=1` for a fullscreen vignette or `?renderer=webgpu`
+for WebGPU with automatic WebGL fallback. Inspect `#arena.dataset.renderer` in the DOM.
+WebGPU uses a plain glass material. GLSL glass and the optional lens pass require WebGL.
+Use `?quality=low` to skip lamps, physics, motes and post-processing. `?sound=off` mutes
+the camera cue. Combine options with `&`.
+
+默认走 WebGL 2。用 `?post=1` 开启暗角，或用 `?renderer=webgpu` 试用 WebGPU。
+不支持时会回退到 WebGL。WebGPU 用基础材质替代玻璃着色器。按 C 切换视角，
+用 `?sound=off` 关闭提示音。低画质会跳过吊灯、物理模拟、粒子和后处理。

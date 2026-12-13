@@ -1,5 +1,9 @@
 # Template sample · Single-threaded scene-editor export
 
+From a trusted project run `ga build .` to import and export. This runs editor project code.
+The CLI stages a fresh export and retains any prior web directory alongside the editor source.
+The commands below show the manual equivalent.
+
 The scaffold declares `game/web/index.html`. The editor creates it during export.
 Use `ga init` or `ga doctor` to locate the standard editor and its matching single-thread
 Web release template. Set `GA_GODOT` to the editor executable. With both prerequisites

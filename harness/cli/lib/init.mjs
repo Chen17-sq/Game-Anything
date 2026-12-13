@@ -7,12 +7,11 @@ import { loadPackage, openBrowser, openGame, serve, UsageError } from './runtime
 import { materializeTemplate, templates } from '../../kits/genre-templates/build.mjs';
 import { engineInventory } from './doctor-engines.mjs';
 import { templateSlug } from '../../kits/genre-templates/registry.mjs';
-import { isPackageBodyPath } from './package-layout.mjs';
+import { engineSource, isPackageBodyPath } from './package-layout.mjs';
 
 const exportEngines = ['unity', 'godot'];
 /** Engine names for ga init --engine; plain is the browser starter. */
 export const ENGINES = ['plain', 'realtime', 'scene', '3d', 'diorama', ...exportEngines];
-const engineSource = (root) => path.join(path.dirname(root), '.ga-tmp', 'engine-source', path.basename(root));
 const stat = (file) => lstatSync(file, { throwIfNoEntry: false });
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -414,7 +413,8 @@ function printExportSteps(target, { engine, entry }, log) {
     log(`WebGL Build Support: ${editor?.webgl ? 'found' : 'not found'}; editor activation unverified.`);
   }
   log(`Browser entry: ${entry} pending import and export. Playability is unverified.`);
-  log(`Follow ${path.join(target, 'RUN.md')} to build the browser entry.`);
+  log(`Run ga build "${target}" to export the browser entry.`);
+  log(`Follow ${path.join(target, 'RUN.md')} for manual steps.`);
   log('After export, run ga verify <dir> --only launch,render,input,determinism,i18n,env to confirm paint and live input.');
 }
 

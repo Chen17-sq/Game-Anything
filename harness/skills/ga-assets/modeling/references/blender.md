@@ -1,6 +1,10 @@
 # Scripted models in a 3D editor
 
-Use this path from a development checkout that contains both `scripts/build_asset.py` and `scripts/shapes.py` when `production/team.json` selects `blender-scripted`. For public releases, follow [modeling without an external editor](without-blender.md). The local scripts use the editor’s built-in glTF exporter and Workbench. They were exercised with editor version 5.2.4 in headless mode on macOS. Keep the GLB and clay evidence when changing engine or workstation.
+For original recipes, run `ga assets blender <dir> <recipe.json> --author <name> --json`.
+Set `GA_BLENDER` for a custom executable. The command uses the bundled scripts, checks the triangle
+and dimension budgets, saves review views outside the game and imports the GLB with original-work
+provenance. Open the returned asset.preview gallery and use asset.entries to place the prop. The gallery stays beside the editor source unless a local gallery already exists. For a code-only project use
+[modeling without an external editor](without-blender.md).
 
 Set width, depth and height in meters. Give parts semantic names and a stable root ID. The origin is at ground center and exports as Y-up. For a moving hinge supply the intended pivot in that part's local transform and test it in-engine. Pass pack-approved sRGB swatches for `steel`, `sea` and `sand`. Give each model an explicit exported triangle limit. The library contains `ladder-stand`, `shop-bench`, `shed` and `character-blockout` families. The latter is an unrigged blockout intended for a later rigging hand-off.
 

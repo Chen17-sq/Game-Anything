@@ -36,6 +36,10 @@ selected pack's artwork and UI components. Do not bring back a side panel, card 
 | [`3d`](../../kits/engine-templates/3d/) | Spatial movement, timed abilities and 3D interaction with a responsive cast. | `--engine 3d` |
 | [`diorama`](../../kits/engine-templates/diorama/) | A lit three.js set with a toy-like cast, made from named props and people, no model files or keys. Turn-based or point-and-act games set in a room, yard or shop. | `--engine diorama` |
 
+For procedural 3D use the [Three kit](kit/three/README.md) in `game/three`. Start from
+`game/lamps.js` for lathed shapes, glass, particles and physics. Use the code route without
+an editor. A request for original offline props can use `ga assets blender <dir> <recipe.json> --author <name>`.
+
 For a three.js set built from named props, run `npx --no-install ga init <dir> --id <id> --title "<title>" --engine diorama`
 and follow [Diorama engine](references/engines-diorama.md): place things by slot, never invent geometry,
 and fix every A18 layout message the art suite prints. For a 2.5D `phaser` scene run
@@ -64,7 +68,7 @@ ga init <dir> --adopt --id <id> --title "<title in ga.json>" --engine unity
 
 Use one of these commands and omit `--adopt` for a standalone scaffold. For non-plain
 engine starters, omit `--title-zh` and set the localized titles in `game/i18n/`.
-Follow the generated `RUN.md` to build `game/web/index.html` before asking for an
+Run `ga build <dir>` on trusted local editor sources to build `game/web/index.html` before asking for an
 in-game still. After export, run `ga verify <dir> --only launch,render,input,determinism,i18n,env`.
 Continue after a current native frame paints and a live action changes state. If the build
 host lacks a prerequisite, record the export as unverified.

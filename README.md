@@ -319,6 +319,8 @@ Game-Anything is a harness for AI coding tools. It has five layers.
 
 | Command | What you get |
 | --- | --- |
+| `ga build <dir>` | Export a trusted Godot or Unity starter to the browser. Use `ga init --engine 3d` for editor-free Three.js. |
+| `ga assets blender <dir> <recipe> --author <name>` | Build and import an original GLB with review views. |
 | `ga init <dir>` | A game scaffold with the chosen template, style and manifest. Supply `--id` and `--title`. |
 | `ga styles --serve` | A local preview of style packs you can play. |
 | `ga serve <dir>` | An address to open in a browser. |

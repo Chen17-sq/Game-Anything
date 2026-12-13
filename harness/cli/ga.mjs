@@ -459,6 +459,12 @@ async function main() {
     return 0;
   }
 
+  if (cmd === 'build') {
+    if (!dir || args._.length !== 2) throw new UsageError('ga build <dir>');
+    const { buildWeb } = await import('./lib/authoring.mjs');
+    buildWeb(dir);
+    return 0;
+  }
   if (cmd === 'init') {
     if (args.content !== undefined && (!args.adopt || !args.template || !args.pack ||
         [args.theme, args.style, args['style-overrides'], args.knowledge].some((value) => value !== undefined))) {
@@ -715,6 +721,15 @@ async function main() {
 
   if (cmd === 'assets') {
     const sub = dir; const target = ['lines', 'fetch', 'import', 'providers'].includes(sub) ? null : loadPackage(dir2 || '.');
+    if (sub === 'blender') {
+      if (args._.length !== 4 || !args.author?.trim()) throw new UsageError('ga assets blender <dir> <recipe> --author <name>');
+      const { blenderModel } = await import('./lib/authoring.mjs');
+      const model = await blenderModel(REPO, target.root, args._[3]);
+      const asset = await importAsset(target, { source: model.source, kind: 'model', blenderReview: true,
+        license: 'own', sourceKind: 'made', author: args.author });
+      console.log(args.json ? JSON.stringify({ ...model, asset }) : `Imported ${model.metrics.asset}. Views and measurements: ${model.output}`);
+      return 0;
+    }
     if (sub === 'import') {
       if (!dir2 || args._.length !== 4) {
         throw new UsageError('ga assets import <game-dir> <source> [--kind atlas|sprite|model|audio]');

@@ -14,7 +14,7 @@ The sample sorts loads. Replace its rules, scene and locale copy with your own d
 
 1. **Source scaffold.** `ga init` prints the editor source path, the expected browser
    entry and the detected editor and web export support. The shared rules can run headlessly.
-2. **Build.** Follow the generated `RUN.md` to import the editor project and export into
+2. **Build.** Run `ga build <package>` on trusted local sources or follow the generated `RUN.md` to import the editor project and export into
    `game/web/`. Use `ga doctor` for missing prerequisites. Record the build as unverified
    on hosts without the required editor, export support or activation.
 3. **Playability.** Serve the package and check a current, localized native frame and a

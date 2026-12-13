@@ -70,3 +70,30 @@ node harness/skills/ga-build/kit/three/sync.mjs --check
 node --test --test-concurrency=1 harness/cli/test/three-kit*.test.mjs
 GA_TRAVELER_EVIDENCE="$PWD/.ga-tmp/traveler-visual" node --test harness/cli/test/three-kit-traveler.test.mjs
 ```
+
+## Code-only production
+
+Use `ga init <dir> --engine 3d --id <id> --title "<title>"`. No editor is required.
+The root scene builds the room and characters in JS. The separate traversal example uses
+a bundled skinned model. Keep the rules in the fixed-step controller for headless parity.
+
+- `optics.js` exports `turnedProfile(THREE, [[radius, height], …], segments)`, `ribbedGlass`,
+  `motes` and `lensPass`. Use seeded `threeSurface` from the generated `game/textures.js` for surfaces.
+- `dynamics.js` exports `makeDynamics(CANNON)`. Bind nodes in world coordinates with
+  `bind(node, shape, mass)`, use `world` for constraints and call `advance(seconds)` once per frame.
+  Only use this frame-driven world for presentation. The example in `game/lamps.js` uses
+  distance constraints. Lateral movement nudges the lights.
+- `renderer.js` supplies WebGL 2, optional WebGPU and a user-gesture chime. See the
+  [renderer options](../../../../kits/engine-templates/3d/RUN.md). Check both backends.
+  Call `dispose()` on the lens pass when replacing a scene.
+
+The offline modules come from npm three@0.187.0 and cannon-es@0.20.0. To refresh, use
+the matching three.core.js and an entry beside it that re-exports WebGPURenderer from
+./three.webgpu.js. Bundle that entry with esbuild --bundle --external:./three.core.js
+--minify --format=esm. Minify dist/cannon-es.js with esbuild --minify --format=esm.
+Update the asset ledger, notices and versions together.
+
+For an optional Blender prop, run `ga assets blender <dir> <recipe.json> --author <name> --json`.
+Pass the model record from `asset.entries` or `game/assets/manifest.json` to
+`const gltf = await loadProp(entry)` from `game/three/props.js`. Add `gltf.scene` at the
+desired pivot. The bundled decoder is meshoptimizer's meshopt_decoder.mjs renamed to .js.

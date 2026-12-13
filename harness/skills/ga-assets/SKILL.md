@@ -46,4 +46,4 @@ changes the declared frame when removed. Open the resulting frames to confirm th
 measured is the object or surface the player needs. For mesh-led scenes, inspect the model in the
 same state-matched frames and bind any decisive browser image such as its separately loaded texture.
 
-To build a low-poly prop from a public release, follow [modeling without an external editor](modeling/references/without-blender.md). Development checkouts with the .py authoring scripts can also use [scripted modeling in a 3D editor](modeling/references/blender.md). The `modeling/examples/` recipes are a workshop ladder and bench.
+To build a low-poly prop from a public release, follow [modeling without an external editor](modeling/references/without-blender.md). For an original prop, run `ga assets blender <dir> <recipe.json> --author <name>` using [scripted modeling in a 3D editor](modeling/references/blender.md). The `modeling/examples/` recipes are a workshop ladder and bench.
