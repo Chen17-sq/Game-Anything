@@ -1,16 +1,18 @@
 # Art direction
 
-A side-on chamber puts the party to the left and the witness, registrar or convenor to the
-right. In the narrow view the same figures face across a shorter lectern. The first control
-sits on the artifact, the next two sit with their speakers, and the party's answers sit
-on their tools. The fixed tableau lets the empty seats announce the last reversal.
+The party stands in the foreground, the chair sits behind the lectern, and the two townsfolk
+stand beside the aisle and door. The first action sits on the lectern front, below the petition.
+Each pledge or reply sits at the feet of its speaker. The phone view spreads the party across
+the foreground. The running vote and quorum count stay by the lectern, where the seat tokens show
+which delegates have voted and which seats are empty.
 
-| Setting | Pack | Rendering treatment |
-| --- | --- | --- |
-| Ward | Ink & Paper | Thick feathered strokes on flax paper, window silhouettes, lantern trails and a vermilion seal |
-| Archive | Bold Comic | Heavy cuts, slanting panels, violet shadows, sunflower spot ink and drawn halftone |
-| Dome | Flat Vector | Crisp panoramic mountains, pale skylight, clean geometric figures and an orbital dome |
+| Look | Drawing treatment |
+| --- | --- |
+| Cozy Pixel | Stepped archways, pixel figures, gridded shadow and square contact marks |
+| Ink and Paper | Wash, paper grain, hatching, outlined figures and ink-ring responses |
+| Bold Comic | Slanted panels, heavy contour, spot halftone and pointed action bursts |
 
-An idle lamp, moving film or sidereal sweep keeps the room alive. On a reply the party leans
-and a colored ripple carries across the floor. The quorum alarm darkens two seats. A recall
-restores them before the final seal. Reduced motion offers an immediate, static world mark.
+The ward, archive and observatory use the same staging. A role binding supplies the central
+prop's localized noun and selects its procedural artwork. The colored seat tokens and local
+effect expose the outcome even when sound is off. Reduced motion holds the role's response
+without sending an effect along the path.

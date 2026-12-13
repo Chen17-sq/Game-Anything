@@ -1,336 +1,246 @@
-const artWidth = 640;
-const artHeight = 372;
+import { newLook, presentation } from './art-look.js';
 
-function context(canvas) {
-  const width = canvas.clientWidth;
-  const height = canvas.clientHeight;
-  if (!width || !height) return null;
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  const pixels = [Math.round(width * dpr), Math.round(height * dpr)];
-  if (canvas.width !== pixels[0] || canvas.height !== pixels[1]) {
-    [canvas.width, canvas.height] = pixels;
+const kilnBase = [354, 279];
+
+// `top` is the bottom edge of the HUD chips: on phones the trace board starts below them, so a HUD that
+// wraps to a second line pushes the board down instead of sitting under it.
+export function layoutFor(w, h, top = 0) {
+  if (w < 740) return h < 700 ? pocket(w, h, top) : portrait(w, h, top);
+  return h < 520 ? strip(w, h) : landscape(w, h);
+}
+
+// Short landscape screens (a phone on its side): one HUD band on top, the trace board and today's slip
+// on the left, the tags in a row, the pennant pole low on the right and the bowls along the bottom,
+// so the strip above the flags stays clear for the first-call prompt.
+function strip(w, h) {
+  const u = Math.min(w / 1280, h / 800), s = h / 390;
+  const bowlH = 60, bowlY = h - 8 - bowlH;
+  const bowlW = Math.min(108, (w - 170 - 5 * 8) / 6);
+  const flagW = 112, flagH = 44, poleX = w - 24;
+  const flagsTop = h - 8 - (3 * flagH + 16);
+  const kiln = { x: w * 0.44, y: bowlY - 22, k: 0.78 * s };
+  const next = { x: w - 196, y: flagsTop + 20, k: 0.38 * s };
+  const anchors = [at(kiln, 300, 205), at(kiln, 330, 250), [next.x + 40 * next.k, next.y - 132 * next.k]];
+  const tagW = Math.min(150, (w - 236 - 170 - 16) / 3);
+  return {
+    phone: false, compact: true, w, h, u, horizon: h * 0.42, sky: [128, 200], kiln, next,
+    board: { x: 12, y: 88, w: 210, h: 66 },
+    tags: anchors.map((anchor, i) => ({ x: 236 + i * (tagW + 8), y: 88, w: tagW, anchor })),
+    bark: null,
+    pole: { x: poleX, top: flagsTop - 10, bottom: h - 6, dir: 1 },
+    flags: [0, 1, 2].map((i) => ({ x: poleX - 6 - flagW, y: flagsTop + i * (flagH + 8), w: flagW, h: flagH })),
+    slip: { x: 12, y: 160, w: 210, h: 48 },
+    plank: { x: 6, y: bowlY + bowlH - 2, w: 12 + 6 * bowlW + 5 * 8, h: h - bowlY - bowlH + 2 },
+    bowls: Array.from({ length: 6 }, (_, i) => ({ x: 12 + i * (bowlW + 8), y: bowlY, w: bowlW, h: bowlH })),
+  };
+}
+
+// The phone composition leaves a gap between the kiln and the foreground workbench.
+function portrait(w, h, top) {
+  const u = w / 390;
+  const rowH = 72, gap = 8, margin = 3;
+  const bowlY = h - 12 - rowH, plankY = bowlY - 6;
+  const flagH = 46;
+  const flagsTop = plankY - 100, pole = w - 23 * u;
+  const flagW = (w - 36 - 2 * gap) / 3;
+  const board = { x: w * .565, y: Math.max(99, Math.ceil(top) - 41), w: w * .435 - 12, h: 60 };
+  const tagY = board.y + board.h + 8;
+  const kiln = { x: 174 * u, y: flagsTop - 82, k: 1.25 * u };
+  const next = { x: w - 59 * u, y: kiln.y - 47 * u, k: 0.59 * u };
+  const half = (w - 24 - 8) / 2;
+  const bowlW = (w - 2 * margin - 5 * gap) / 6;
+  return {
+    phone: true, compact: false, single: true, w, h, u, horizon: h * .435, kiln, next, board,
+    tags: [
+      { x: 12, y: tagY, w: half, anchor: at(kiln, 300, 205) },
+      { x: 12, y: tagY + 34, w: half, anchor: at(kiln, 330, 250) },
+      { x: 12 + half + 8, y: tagY, w: half, anchor: [next.x + 40 * next.k, next.y - 132 * next.k] },
+    ],
+    bark: { x: 12 + half + 8, y: tagY + 34, w: Math.min(148, half) },
+    pole: { x: pole, top: flagsTop - 64, bottom: plankY, dir: -1, peak: flagsTop - 38 },
+    flags: [0, 1, 2].map((i) => ({ x: 12 + i * (flagW + gap), y: flagsTop, w: flagW, h: flagH })),
+    slip: { x: 12, y: flagsTop + flagH + 8, w: w * .63, h: 36 },
+    plank: { x: 4, y: plankY, w: w - 8, h: h - plankY },
+    bowls: Array.from({ length: 6 }, (_, i) => ({ x: margin + i * (bowlW + gap), y: bowlY, w: bowlW, h: rowH })),
+  };
+}
+
+// Short phones: the HUD and readings stay on top, the three flags stand in a row on the plank
+// and the six bowls fill two rows below, which leaves the middle band to the kiln and the keepers.
+function pocket(w, h, top) {
+  const u = w / 390;
+  const rowH = 56, gap = 8;
+  const rows = [h - 10 - rowH * 2 - gap, h - 10 - rowH];
+  const plankY = rows[0] - 6;
+  const flagH = 44, poleX = w - 14;
+  const flagW = (poleX - 8 - 12 - 2 * gap) / 3, flagsY = plankY - 8 - flagH;
+  const half = (w - 24 - gap) / 2, third = (w - 24 - 2 * gap) / 3;
+  const board = { x: 12, y: Math.max(172, Math.ceil(top) + 6), w: half, h: 44 };
+  const tagY = board.y + board.h + 6, tagH = 38;
+  // The painted yard and its keepers keep their place when a wrapping HUD pushes the chips down.
+  const tagY0 = 172 + board.h + 6;
+  const k = Math.min(0.8 * u, (flagsY - 12 - tagY0 - tagH) / 300);
+  const kiln = { x: w * 0.46, y: flagsY - 10, k };
+  const next = { x: w - 34 * u, y: kiln.y - 40 * k, k: k * 0.5 };
+  const anchors = [at(kiln, 300, 205), at(kiln, 330, 250), [next.x + 40 * next.k, next.y - 132 * next.k]];
+  const bowlW = (w - 24 - 2 * gap) / 3;
+  return {
+    phone: true, compact: true, single: false, w, h, u, horizon: tagY0 + tagH + 24, sky: [tagY0 + tagH + 8, tagY0 + tagH + 48], kiln, next, board,
+    tags: anchors.map((anchor, i) => ({ x: 12 + i * (third + gap), y: tagY, w: third, anchor })),
+    bark: null,
+    // The flags share one height, so the filed pennant climbs to the top of the pole instead.
+    pole: { x: poleX, top: flagsY - 48, bottom: plankY, dir: -1, peak: flagsY - 30 },
+    flags: [0, 1, 2].map((i) => ({ x: 12 + i * (flagW + gap), y: flagsY, w: flagW, h: flagH })),
+    slip: { x: 12 + half + gap, y: board.y, w: half, h: board.h },
+    plank: { x: 4, y: plankY, w: w - 8, h: h - plankY },
+    bowls: Array.from({ length: 6 }, (_, i) => ({ x: 12 + (i % 3) * (bowlW + gap), y: rows[Math.floor(i / 3)], w: bowlW, h: rowH })),
+  };
+}
+
+function landscape(w, h) {
+  const u = Math.min(w / 1280, h / 800);
+  const k = 2.24 * u;
+  const kiln = { x: w * 0.47, y: h - 240 * u, k };
+  const bowlW = 118 * u, gap = 10 * u, row = 6 * bowlW + 5 * gap;
+  const left = Math.max(232 * u, kiln.x - row / 2);
+  const bowlH = 96 * u, bowlY = h - 112 * u;
+  const flagW = 128 * u, flagH = 62 * u, flagGap = 18 * u, poleX = w - 64 * u;
+  const next = { x: w - 330 * u, y: h - 372 * u, k: 0.8 * u };
+  return {
+    phone: false, compact: false, w, h, u, horizon: h * 0.43, kiln, next,
+    board: { x: 28 * u, y: 152 * u, w: 286 * u, h: 94 * u },
+    tags: [
+      { x: kiln.x - 292 * u, y: kiln.y - 174 * u, w: 168 * u, anchor: at(kiln, 300, 205) },
+      { x: kiln.x - 304 * u, y: kiln.y - 116 * u, w: 168 * u, anchor: at(kiln, 330, 250) },
+      { x: next.x - 120 * u, y: next.y - 200 * u, w: 168 * u, anchor: [next.x + 40 * next.k, next.y - 132 * next.k] },
+    ],
+    bark: { x: kiln.x + 118 * k - 110 * u, y: kiln.y - 152 * u, w: 220 * u },
+    pole: { x: poleX, top: h - 450 * u, bottom: h - 150 * u, dir: 1 },
+    flags: [0, 1, 2].map((i) => ({ x: poleX - 6 * u - flagW, y: h - 430 * u + i * (flagH + flagGap), w: flagW, h: flagH })),
+    slip: { x: 28 * u, y: 258 * u, w: 286 * u, h: 72 * u },
+    plank: { x: left - 24 * u, y: bowlY + bowlH - 2 * u, w: row + 48 * u, h: h - bowlY - bowlH + 2 * u },
+    bowls: Array.from({ length: 6 }, (_, i) => ({ x: left + i * (bowlW + gap), y: bowlY, w: bowlW, h: bowlH })),
+  };
+}
+
+function at(group, x, y) {
+  return [group.x + (x - kilnBase[0]) * group.k, group.y + (y - kilnBase[1]) * group.k];
+}
+
+const canvasLooks = new WeakMap();
+const center = ({ x, y, w, h }) => ({ x: x + w / 2, y: y + h / 2 });
+const box = ({ x, y, w, h }) => ({ x, y, width: w, height: h });
+
+function frame(canvas, view, key, fixed, dynamic = () => {}) {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  const dpr = devicePixelRatio || 1;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  let look = canvasLooks.get(canvas);
+  if (!look) {
+    look = newLook();
+    canvasLooks.set(canvas, look);
   }
   const ctx = canvas.getContext('2d', { alpha: false });
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return { ctx, width, height };
+  ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+  const bounds = { x: 0, y: 0, width: w, height: h };
+  look.frame(ctx, { viewport: { w, h }, time: 0, reducedMotion: true, ...view },
+    key, () => fixed(look, bounds), () => dynamic(look, bounds));
 }
 
-function fill(ctx, color, x, y, w, h) {
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y, w, h);
-}
-function path(ctx, points, paint, width = 0) {
-  ctx.beginPath();
-  ctx.moveTo(...points[0]);
-  for (const point of points.slice(1)) ctx.lineTo(...point);
-  if (width) {
-    ctx.strokeStyle = paint;
-    ctx.lineWidth = width;
-    ctx.stroke();
-  } else {
-    ctx.closePath();
-    ctx.fillStyle = paint;
-    ctx.fill();
-  }
-}
-function ellipse(ctx, color, x, y, rx, ry) {
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-function arch(ctx, color, x, floor, w, h) {
-  ctx.beginPath();
-  ctx.moveTo(x, floor);
-  ctx.lineTo(x, floor - h + w / 2);
-  ctx.arc(x + w / 2, floor - h + w / 2, w / 2, Math.PI, 0);
-  ctx.lineTo(x + w, floor);
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
+export function paintGlyph(canvas, { kind, variant, index, symbol, move, palette }) {
+  frame(canvas, {}, [kind, variant, index, symbol, move], (look, bounds) => {
+    look.surface({ role: 'forecast-stock', box: bounds, palette });
+    look.entity({ role: kind === 'flag' ? 'forecast-flag' : 'forecast-sample', kind, variant, index, symbol, move,
+      at: { x: bounds.width / 2, y: bounds.height / 2 }, size: bounds });
+  });
 }
 
-function tree(ctx, p, x, y, s) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s, s);
-  path(ctx, [[-3, 0], [-1, -54], [2, -63], [4, 0]], p.ink);
-  ellipse(ctx, p.mid, 3, -41, 21, 33);
-  ellipse(ctx, p.success, -9, -33, 18, 24);
-  path(ctx, [[1, -2], [1, -49], [9, -65]], p.ink, 1.6);
-  path(ctx, [[1, -29], [-9, -43]], p.ink, 1.2);
-  ctx.restore();
+export function paintTrace(canvas, samples, palette) {
+  frame(canvas, {}, samples, (look, bounds) => look.meter({ role: 'forecast-trace', box: bounds, samples, palette }));
 }
 
-function keeper(ctx, p, x, y, face, stance, coat = p.accent) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(face, 1);
-  ellipse(ctx, p.night, 4, 5, 19, 4);
-  path(ctx, [[-7, -30], [8, -30], [15, -6], [8, 0], [-14, -5]], coat);
-  path(ctx, [[-7,-4],[-6,5],[-12,5]], p.ink, 3);
-  path(ctx, [[7,-3],[8,5],[14,5]], p.ink, 3);
-  ellipse(ctx, p.surface, 1, -38, 8, 10);
-  path(ctx, [[-11,-43],[-4,-50],[8,-48],[11,-42],[16,-42],[14,-39],[-11,-40]], p.ink);
-  path(ctx, [[5,-26],[15,-22 + stance],[20,-24 + stance]], p.ink, 3);
-  ctx.restore();
+export function paintRecord(canvas, palette, variant, history, days, symbols) {
+  frame(canvas, {}, [history, days], (look, bounds) =>
+    look.meter({ role: 'forecast-record', box: bounds, palette, variant, history, days, symbols }));
 }
 
-function kiln(ctx, p, v) {
-  fill(ctx, p.sky, 0, 0, 640, 372);
-  ellipse(ctx, p.surface, 470, 76, 57, 57);
-  ctx.globalAlpha = .5;
-  path(ctx, [[0,167],[78,111],[141,126],[211,95],[285,127],[357,112],[416,149],[485,120],[552,116],[640,155],[640,293],[0,284]], p.mid);
-  ctx.globalAlpha = 1;
-  path(ctx, [[0,190],[117,156],[190,179],[286,138],[377,178],[460,161],[544,146],[640,185],[640,372],[0,372]], p.ground);
-  path(ctx, [[0,246],[90,232],[226,268],[358,242],[490,225],[640,242],[640,372],[0,372]], p.surface);
-  for (let line = 0; line < 5; line++) {
-    const y = 271 + line * 14;
-    path(ctx, [[0,y],[110,y - 5],[267,y + 10],[441,y - 7],[640,y - 2]], p.ground, 1);
-  }
-  tree(ctx, p, 538, 233, 1.03);
-  tree(ctx, p, 584, 230, 0.75);
-  tree(ctx, p, 95, 228, 1.23);
-  tree(ctx, p, 60, 238, 0.8);
-  path(ctx, [[111,261],[512,261],[560,297],[481,328],[132,307]], p.ground);
-  path(ctx, [[126,255],[490,255],[530,279],[492,295],[151,285]], p.mid);
-  path(ctx, [[144,252],[185,211],[319,217],[347,254],[332,278],[145,275]], p.ink);
-  fill(ctx, p.sky, 162, 235, 153, 34);
-  path(ctx, [[134,232],[174,196],[292,196],[333,232]], p.night);
-  path(ctx, [[148,227],[178,205],[301,205],[326,227]], p.accent);
-  for (let i = 0; i < 8; i++) {
-    const x = 164 + 19 * i;
-    path(ctx, [[x,226],[x+8,207]], p.ink, 1);
-  }
-  fill(ctx, p.night, 182, 244, 30, 25);
-  fill(ctx, p.mid, 221, 243, 56, 13);
-  path(ctx, [[299,266],[331,175],[431,161],[495,217],[488,266]], p.ink);
-  path(ctx, [[408,162],[431,160],[493,214],[489,266],[409,277]], p.mid);
-  fill(ctx, p.ink, 413, 111, 36, 60);
-  fill(ctx, p.mid, 416, 115, 29, 53);
-  fill(ctx, p.night, 407, 110, 43, 7);
-  arch(ctx, p.ink, 285, 279, 139, 133);
-  arch(ctx, p.accent, 290, 274, 129, 123);
-  arch(ctx, p.night, 322, 273, 66, 88);
-  arch(ctx, p.ink, 328, 269, 55, 74);
-  for (let i = 0; i < 7; i++) {
-    const x = 303 + ((i * 17) % 98);
-    const y = 172 + i * 14;
-    path(ctx, [[x,y],[x + 9,y]], p.ink, 1);
-  }
-  const breath = 1 + Math.sin(v.time * 3.1) * .09;
-  const fire = v.outcome === 3 ? p.danger : p.ground;
-  ellipse(ctx, fire, 354, 253, 21, 11 * breath);
-  path(ctx, [[336,258],[339,243],[347,247],[354,220 - breath * 5],[358,243],[364,236],[373,256]], fire);
-  for (let i = 0; i < 8; i++) {
-    const age = (v.time * (8 + i % 3) + 8 * i) % 58;
-    ctx.globalAlpha = (1 - age / 65) * .6;
-    ellipse(ctx, p.surface, 436 + age * .7 + Math.sin(i * 3 + v.time) * 9, 104 - age, 8 + age / 7, 5 + age / 12);
-  }
-  ctx.globalAlpha = 1;
-  for (let i = 0; i < 8; i++) {
-    const x = 119 + i * 14;
-    const y = 297 + (i % 2) * 7;
-    ellipse(ctx, p.ink, x, y, 10, 5);
-    ellipse(ctx, i % 2 ? p.success : p.accent, x, y - 2, 8, 4);
-  }
-  keeper(ctx, p, 272, 288, 1, Math.sin(v.time * 2) * 3);
-  keeper(ctx, p, 472, 291, -1, Math.sin(v.time * 2.2) * 2, p.success);
-  for (let i = 0; i < 60; i++) {
-    ctx.globalAlpha = i % 2 === 0 ? .09 : .14;
-    const x = (i * 137) % 642;
-    const y = (i * 53) % 367;
-    path(ctx, [[x,y],[x + 10 + i % 23,y - 1]], p.ink, 1);
-  }
-  ctx.globalAlpha = 1;
-}
+let painted = { scene: null, subjects: [], actors: [] };
+window.__GA_LIFE__ = () => ({ actors: painted.actors });
+window.__GA_ART_STAGE__ = () => ({ scene: painted.scene, subjects: painted.subjects });
 
-function car(ctx, p, x, y, angle, color) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle);
-  fill(ctx, p.night, -43, -20, 86, 40);
-  fill(ctx, p.ink, -45, -24, 86, 40);
-  fill(ctx, color, -41, -20, 78, 32);
-  fill(ctx, p.surface, -31, -13, 52, 16);
-  for (let i = 0; i < 3; i++) fill(ctx, p.ink, -15 + i * 16, -13, 2, 16);
-  fill(ctx, p.sky, 27, -13, 6, 17);
-  ctx.restore();
-}
-
-function yard(ctx, p, v) {
-  fill(ctx, p.ground, 0, 0, 640, 372);
-  path(ctx, [[0,168],[190,70],[508,70],[640,116],[640,0],[0,0]], p.sky);
-  path(ctx, [[0,266],[164,95],[523,95],[640,132],[640,336],[584,372],[0,372]], p.surface);
-  for (let i = 0; i < 10; i++) {
-    const x = 58 + i * 54;
-    fill(ctx, p.mid, x, 112, 1, 239);
-  }
-  const tracks = [
-    [[-30,327],[145,248],[291,248],[414,149],[670,149]],
-    [[-30,338],[153,260],[320,260],[450,224],[660,224]],
-    [[-30,349],[152,271],[270,271],[454,302],[670,302]],
-  ];
-  for (const rail of tracks) {
-    path(ctx, rail, p.ink, 14);
-    path(ctx, rail, p.ground, 9);
-    path(ctx, rail, p.ink, 2);
-    for (let i = 1; i < rail.length; i++) {
-      const [x, y] = rail[i - 1];
-      const [xx, yy] = rail[i];
-      const n = Math.max(1, Math.round(Math.hypot(xx - x, yy - y) / 15));
-      for (let j = 1; j < n; j++) {
-        const cx = x + (xx - x) * j / n;
-        const cy = y + (yy - y) * j / n;
-        path(ctx, [[cx - .025 * (yy - y),cy - 8],[cx + .025 * (yy - y),cy + 8]], p.ink, 1.5);
-      }
+export function paintScene(canvas, palette, variant, view, layout) {
+  const { horizon, tags, plank, pole, kiln, next, u } = layout;
+  const worksite = { variant, horizon, palette, seed: 51 };
+  const instrument = (group, secondary) => ({
+    role: 'forecast-instrument', variant, at: { x: group.x, y: group.y },
+    size: group.k, secondary, leads: view.leads, result: view.outcome, state: view.status,
+  });
+  const cast = view.cast.map((actor) => {
+    const [x, y] = at(kiln, ...actor.at);
+    return { ...actor, x, y, height: 67 * kiln.k };
+  });
+  frame(canvas, view, [variant, horizon, plank, tags, pole], (look, bounds) => {
+    look.background({ role: 'forecast-yard', bounds, ...worksite });
+    look.entity({ role: 'forecast-bench', box: box(plank) });
+  }, (look, bounds) => {
+    look.background({ role: 'forecast-air', bounds, ...worksite });
+    look.entity(instrument(next, true));
+    look.entity(instrument(kiln, false));
+    look.entity({ role: 'forecast-mast', ...pole, size: u });
+    if (view.stage === 'temp' || view.ended) for (const [i, shelf] of layout.bowls.entries()) {
+      const index = i === 0 ? view.outcome : i - 1;
+      const at = { x: shelf.x + shelf.w / 2, y: shelf.y + shelf.h * .53 };
+      look.entity({
+        role: 'forecast-sample', variant, index, symbol: view.symbols[index], at,
+        size: { width: shelf.w * .91, height: shelf.h * .9 },
+      });
+      if (i > 0 && index === view.called) look.hint({
+        role: 'forecast-stamp', at: { x: at.x + shelf.w * .32, y: at.y - shelf.h * .24 },
+        state: view.hit ? 'success' : 'danger', size: shelf.w * .14,
+      });
     }
-  }
-  for (const [x, y, w] of [[178,160,102],[297,103,69],[391,350,149],[503,50,98]]) {
-    fill(ctx, p.night, x + 4, y - 5, w, 34);
-    fill(ctx, p.mid, x, y - 13, w, 34);
-    fill(ctx, p.ink, x, y + 10, w, 5);
-    for (let i = 1; i < w / 17; i++) fill(ctx, p.sky, x + 15 * i, y - 4, 8, 8);
-  }
-  car(ctx, p, 365 + Math.sin(v.time * 1.3) * 13, 191 - Math.sin(v.time * 1.3) * 10, -.68, p.mid);
-  car(ctx, p, 490 + Math.sin(v.time) * 30, 223, 0, v.outcome === 3 ? p.danger : p.accent);
-  if (v.outcome !== 4) car(ctx, p, 493 + 13 * Math.sin(v.time * .7), 300, 0, p.mid);
-  for (let i = 0; i < 4; i++) {
-    const x = 281 + i * 69, y = 280 - (i % 3) * 55;
-    fill(ctx, p.ink, x, y - 32, 7, 32);
-    ellipse(ctx, p.ink, x + 4, y - 34, 10, 10);
-    ellipse(ctx, i === v.outcome % 4 ? p.danger : p.success, x + 4, y - 34, 5, 5);
-  }
-  keeper(ctx, p, 240, 223, 1, 2, p.accent);
-  keeper(ctx, p, 570, 194, -1, 1, p.success);
-}
-
-function dither(ctx, color, x, y, width, height, stride, dot) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  for (let row = 0; row < height; row += stride) {
-    for (let column = (row / stride % 2) * Math.floor(stride / 2); column < width; column += stride) {
-      ctx.rect(x + column, y + row, dot, dot);
+    if (view.pennant !== 'none') {
+      const slot = ['warmer', 'same', 'cooler'].indexOf(view.pennant);
+      const goal = pole.peak ?? center(layout.flags[slot]).y;
+      const progress = Math.min(1, view.pennantAge / 550);
+      const size = { width: 47 * u, height: 41 * u };
+      look.entity({ role: 'forecast-flag', move: view.pennant, size, facing: pole.dir,
+        at: { x: pole.x + pole.dir * size.width * .45, y: goal + (pole.bottom - 30 * u - goal) * (1 - progress) ** 2 } });
     }
-  }
-  ctx.fill();
-}
-
-function press(ctx, p, v) {
-  const black = p.night, white = p.surface;
-  fill(ctx, black, 0, 0, 640, 372);
-  dither(ctx, white, 35, 88, 575, 256, 8, 1.4);
-  for (let i = 0; i < 7; i++) {
-    fill(ctx, black, i * 99, 130, 72, 98);
-    path(ctx, [[i*99,130],[i*99+72,130],[i*99+72,228]], white, 1.2);
-    dither(ctx, white, i*99+4, 143, 59, 67, 6, 1.4);
-  }
-  path(ctx, [[90,293],[175,260],[560,260],[611,304],[563,341],[127,342]], white);
-  path(ctx, [[96,296],[174,264],[560,264],[602,304],[558,335],[130,337]], black);
-  dither(ctx, white, 137, 293, 408, 30, 5, 1.2);
-  path(ctx, [[203,294],[225,208],[280,197],[280,142],[314,105],[453,110],[486,161],[474,293]], white);
-  path(ctx, [[208,289],[230,213],[285,201],[285,144],[316,110],[450,115],[480,164],[469,289]], black);
-  path(ctx, [[239,271],[251,216],[285,208],[301,222],[293,270]], white, 2);
-  path(ctx, [[310,193],[315,136],[445,140],[453,195]], white, 3);
-  dither(ctx, white, 323, 145, 109, 33, 5, 2);
-  fill(ctx, white, 296, 204, 164, 15);
-  fill(ctx, black, 305, 207, 146, 9);
-  ellipse(ctx, white, 414, 243, 42, 42);
-  ellipse(ctx, black, 414, 243, 36, 36);
-  const rotation = v.time * 1.9;
-  for (let i = 0; i < 6; i++) {
-    const a = rotation + Math.PI * i / 3;
-    path(ctx, [[414,243],[414 + 34 * Math.cos(a),243 + 34 * Math.sin(a)]], white, 2);
-  }
-  ellipse(ctx, white, 414, 243, 8, 8);
-  path(ctx, [[115,281],[170,256],[307,255],[272,290]], white);
-  for (let i = 0; i < 4; i++) {
-    const x = 143 + (i * 23 + (v.time % 1) * 23) % 104;
-    const y = 273 - (x - 143) * .11;
-    path(ctx, [[x,y],[x + 11,y - 11],[x + 35,y - 11],[x + 22,y]], black, 1.7);
-    for (let row = 1; row < 3 + (v.outcome % 3); row++) {
-      path(ctx, [[x + 5 + row * 2,y - row * 2],[x + 22 + row * 2,y - row * 2]], black, 1);
+    for (const actor of cast) look.entity({
+      ...actor, role: 'forecast-keeper', kind: 'actor', at: { x: actor.x, y: actor.y },
+      size: kiln.k, facing: actor.face, player: actor.role === 'player',
+    });
+    if (view.showSignals) for (const tag of tags) {
+      look.link({ role: 'forecast-cord', points: [[tag.x + 18, tag.y + (tag.anchor[1] > tag.y ? 25 : 0)], tag.anchor] });
     }
-  }
-  keeper(ctx, { ...p, ink: white, surface: black, night: black }, 195, 251, 1, 4, white);
-  keeper(ctx, { ...p, ink: white, surface: black, night: black }, 526, 292, -1, -3, white);
-  fill(ctx, black, 494, 231, 87, 10);
-  fill(ctx, white, 493, 229, 90, 3);
-}
+    for (const { id, kind, pick, age, state, delta, index } of view.responses) {
+      const contact = kind === 'contact';
+      const from = center(contact ? layout.flags[pick] : layout.bowls[pick]);
+      const to = contact ? { x: pole.x, y: pole.peak ?? from.y } : { x: kiln.x, y: kiln.y - kiln.k * 39 };
+      const cue = presentation.sample(presentation.event({
+        id, kind, at: to, anchors: { from }, state,
+        objectRole: contact ? 'forecast-flag' : 'forecast-instrument',
+        ...(kind === 'transfer' && { sourceRole: 'forecast-sample' }),
+        ...(delta !== undefined && { cueId: 'trust', deltas: { trust: delta } }),
+      }), age, view.reducedMotion);
+      if (cue) look.effect({ ...cue, variant, index, symbol: view.symbols[index] });
+    }
+  });
 
-function pennant(ctx, p, view, print) {
-  const ink = print ? p.surface : p.ink;
-  const paper = print ? p.night : p.surface;
-  const pole = 583;
-  const top = 38;
-  path(ctx, [[pole,top],[pole,top+118]], ink, 4);
-  ellipse(ctx, ink, pole, top - 2, 6, 5);
-  if (view.pennant === 'none') return;
-  const progress = Math.min(1, Math.max(0, view.pennantAge / 550));
-  const y = top + 12 + 53 * (1 - progress) ** 2;
-  const flag = [[pole,y], [pole-64,y+3], [pole-48,y+18], [pole-64,y+37], [pole,y+38]];
-  path(ctx, flag, paper);
-  path(ctx, [...flag, flag[0]], ink, 2.8);
-  const direction = view.pennant === 'warmer' ? -1 : view.pennant === 'cooler' ? 1 : 0;
-  const tip = [pole - 16, y + 19 + direction * 9];
-  path(ctx, [[pole-38,y+19-direction*9], tip, [tip[0]-8,tip[1]-6]], ink, 2.5);
-  path(ctx, [tip, [tip[0]-8,tip[1]+6]], ink, 2.5);
-}
-
-function settlement(ctx, p, view, print) {
-  const ink = print ? p.surface : view.tone === 'danger' ? p.danger : p.ink;
-  const paper = print ? p.night : p.surface;
-  const x = 91;
-  const y = 302;
-  ellipse(ctx, ink, x, y, 27, 27);
-  ellipse(ctx, paper, x, y, 24, 24);
-  ellipse(ctx, ink, x, y, 21, 21);
-  ellipse(ctx, paper, x, y, 17.5, 17.5);
-  if (view.tone === 'danger') {
-    path(ctx, [[x-8,y-8],[x+8,y+8]], ink, 3);
-    path(ctx, [[x+8,y-8],[x-8,y+8]], ink, 3);
-  } else path(ctx, [[x-9,y],[x-2,y+7],[x+10,y-7]], ink, 3);
-}
-
-const illustrations = { kiln, 'tram-yard': yard, 'print-room': press };
-export function paintScene(canvas, palette, scene, view) {
-  const surface = context(canvas);
-  if (!surface) return;
-  const { ctx, width, height } = surface;
-  ctx.scale(width / artWidth, height / artHeight);
-  illustrations[scene](ctx, palette, view);
-  const print = scene === 'print-room';
-  pennant(ctx, palette, view, print);
-  if (view.settled) settlement(ctx, palette, view, print);
-  if (view.age < 730) {
-    // Let the reveal travel and settle. Squared decay keeps the aftermath quiet.
-    const age = view.age / 730;
-    ctx.strokeStyle = scene === 'print-room' ? palette.surface : view.tone === 'danger' ? palette.danger : palette.surface;
-    ctx.lineWidth = 3;
-    ctx.globalAlpha = (1 - age) ** 2;
-    ctx.beginPath();
-    ctx.ellipse(369, 234, 42 + age * 170, 32 + age * 89, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
-}
-
-export function paintTrace(canvas, points, p) {
-  const surface = context(canvas);
-  if (!surface) return;
-  const { ctx, width, height } = surface;
-  const pad = 6;
-  fill(ctx, p.surface, 0, 0, width, height);
-  for (let i = 1; i < 4; i++) {
-    ctx.globalAlpha = .36;
-    const y = height * i / 4;
-    path(ctx, [[0,y],[width,y]], p.mid, 1);
-  }
-  ctx.globalAlpha = 1;
-  const middle = points[0];
-  const span = Math.max(4, ...points.map((n) => Math.abs(n - middle)));
-  const line = points.map((value, i) => [pad + (width - 2 * pad) * i / (points.length - 1),
-    height / 2 - ((value - middle) / span) * (height / 2 - pad)]);
-  path(ctx, line, p.accent, 2);
-  for (const [x,y] of line) ellipse(ctx, p.ink, x, y, 2.7, 2.7);
+  painted = {
+    scene: variant === 'kiln' ? 'kiln-yard' : variant,
+    subjects: cast.map(({ id, x, y, height }) => ({
+      id, kind: 'actor', layer: canvas, height,
+      bounds: { x: x - height * .3, y: y - height, width: height * .6, height },
+      face: { x: x - height * .16, y: y - height, width: height * .32, height: height * .32 },
+      root: { x, y }, contact: { point: { x, y }, surface: { x, y } },
+    })),
+    actors: cast.map(({ id, role, x, y, height, revision, state, action }) =>
+      ({ id, role, x, y: y - height, height, revision, state, action })),
+  };
 }

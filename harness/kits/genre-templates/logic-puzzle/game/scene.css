@@ -7,7 +7,8 @@
 #stage { color: var(--bench-copy); }
 #mast { inset: 55px var(--safe) auto; }
 #mast h1 {
-  max-width: min(48vw, 630px);
+  /* Stop short of the lamp window, which starts at 51.5% of the width on desktop. */
+  max-width: min(calc(51.5vw - var(--safe) - 24px), 630px);
   font-family: Georgia, "Songti SC", serif;
   font-size: clamp(42px, 6.5vw, 103px);
   font-weight: 700;
@@ -89,7 +90,10 @@
   align-items: center;
   gap: 8px;
 }
-#operation { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+#budget, #operation { display: flex; align-items: center; gap: 8px; }
+#operation { margin-inline-end: auto; }
+/* A fixed budget column keeps Pass in the same place whichever pack font sets the count. */
+#budget { flex: 0 0 380px; }
 #workbar button { font-size: 18px; padding-inline: 12px; min-block-size: 44px; }
 #workbar .remaining { font-size: 18px; }
 #news, #hint-note {
@@ -128,33 +132,23 @@
 .ga-tutorial__toggle { min-block-size: 40px; padding: 3px 9px; font-size: 18px; }
 .ga-tutorial__prompt, .ga-tutorial__confirmed {
   font-size: 18px;
-  line-height: 1.25;
-  max-width: 235px;
-  padding: 7px 10px;
+  line-height: 1.2;
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 6px 10px;
+}
+/* The shared end-of-run control waits in the emptied plug tray, clear of the tester in the window. */
+[data-ga-flow-controls] > button[data-ga-ui="reset"] {
+  top: var(--tray-top);
+  inset-inline-end: var(--safe);
 }
 .ga-tutorial__prompt { border-left: 4px solid var(--ga-accent); }
 .ga-tutorial__confirmed { border-color: var(--ga-success); }
 .ga-tutorial__spot { box-shadow: 0 0 0 2px var(--ga-accent); }
 .ga-tutorial__live { opacity: 0; }
-[data-facade="stage"] { --bench-plate: #58473b; }
-[data-facade="stage"] #mast h1 { font-style: italic; letter-spacing: -.05em; }
-[data-facade="stage"] #mast .subtitle { color: #693c2b; }
-[data-facade="ridge"] { --bench-copy: #ffe4b9; --bench-plate: #a1584f; }
-[data-facade="ridge"] #mast h1 {
-  color: var(--bench-copy);
-  font: 800 clamp(39px, 5.8vw, 86px)/.98 "Courier New", "PingFang SC", monospace;
-  letter-spacing: -.066em;
-  text-shadow: 4px 4px #261e31;
-}
-[data-facade="ridge"] .measure { border-width: 2px; }
-[data-facade="ridge"] .ga-button:is(:hover, [aria-pressed="true"]):not(:disabled),
-[data-facade="ridge"] .ga-button[data-primary] { background: #853c36; }
-
 @media (max-width: 679px) {
   :root { --safe: 17px; }
   #mast { top: 59px; }
-  #mast h1,
-  [data-facade="ridge"] #mast h1 {
+  #mast h1 {
     max-width: 100%;
     font-size: clamp(29px, 9vw, 42px);
     letter-spacing: -.05em;
@@ -168,19 +162,109 @@
   #objects .plug { flex-direction: column; gap: 2px; font-size: 18px; min-block-size: 56px; }
   .plug svg { width: 29px; height: 21px; }
   #workbar { bottom: max(28px, env(safe-area-inset-bottom)); }
-  #operation { gap: 5px; }
+  /* Two rows on a phone: the move budget above, the moves and hint below. */
+  #workbar { flex-wrap: wrap; row-gap: 8px; }
+  #budget { flex: 1 0 100%; }
+  #operation { gap: 10px; }
   #workbar button { padding-inline: 9px; }
   #end { bottom: 34px; }
   #end h2 { font-size: 28px; }
-  .ga-tutorial__controls { bottom: 82px; }
-  .ga-tutorial__prompt, .ga-tutorial__confirmed { font-size: 18px; max-width: 208px; }
+  .ga-tutorial__controls { bottom: 130px; }
+  .ga-tutorial__prompt, .ga-tutorial__confirmed { font-size: 18px; padding: 5px 9px; }
 }
 @media (max-width: 679px) and (max-height: 689px) {
   #mast .subtitle, #mast .goal { max-width: 53%; }
-  #mast h1, [data-facade="ridge"] #mast h1 { max-width: 56%; font-size: 23px; letter-spacing: -.045em; }
+  #mast h1 { max-width: 56%; font-size: 23px; letter-spacing: -.045em; }
   #mast .subtitle { font-size: 13px; }
   #mast .goal { font-size: 13px; }
   .measure { padding-block: 1px; }
-  #workbar { bottom: 17px; }
-  .ga-tutorial__controls { bottom: 66px; }
+  #workbar { bottom: 17px; row-gap: 4px; }
+  .ga-tutorial__controls { bottom: 102px; }
 }
+
+/* Move meter: the count plus a short gauge that drains as moves are spent. */
+#workbar .remaining { display: inline-flex; align-items: center; gap: 7px; }
+.remaining .gauge {
+  inline-size: 46px;
+  block-size: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--bench-plate) calc(var(--fill) * 100%), #0000 0) var(--ga-surface);
+  box-shadow: inset 0 0 0 1px var(--ga-ink);
+}
+.remaining[data-low="true"] { border-color: var(--ga-danger); }
+.remaining[data-low="true"] .gauge { background-color: #f3cdbf; }
+.step-cost { font-size: 18px; opacity: .85; }
+#objects .plug-note {
+  position: absolute;
+  top: calc(var(--tray-top) + 64px);
+  translate: -50% 0;
+  box-sizing: border-box;
+  text-align: center;
+  text-wrap: nowrap;
+  font-weight: 700;
+  border-color: var(--bench-plate);
+}
+
+/* The work area stays fixed across renderers. Use the surrounding colors for unbacked labels. */
+:root { --bench-copy: #382d29; --bench-plate: #594437; --bench-label: #fff1d8; }
+#stage { color: var(--bench-copy); }
+#mast h1, #mast .subtitle { color: var(--bench-copy); }
+#mast h1 { font-size: clamp(38px, 5vw, 78px); }
+#stats .measure { color: var(--bench-label); }
+#end { color: #fff1d8; }
+#workbar .step-cost { color: #fff1d8; opacity: 1; }
+:root[data-pack="ink-and-paper"] #end,
+:root[data-pack="ink-and-paper"] #workbar .step-cost,
+:root[data-pack="flat-vector"] #end,
+:root[data-pack="flat-vector"] #workbar .step-cost,
+:root[data-pack="template-default"] #end,
+:root[data-pack="template-default"] #workbar .step-cost { color: #382d29; }
+[data-pack="cozy-pixel"] { --bench-copy: #fff0d0; --bench-plate: #683f58; }
+[data-pack="cozy-pixel"] #mast h1,
+[data-pack="cozy-pixel"] #mast .subtitle { color: var(--bench-copy); font-family: monospace; }
+[data-pack="cozy-pixel"] #objects .plug { box-shadow: 3px 3px #261c31; }
+#objects .plug svg[data-glyph="pixel"] { stroke-width: 3; stroke-linecap: square; }
+[data-pack="bold-comic"] { --bench-copy: #28203e; --bench-plate: #4d426e; }
+[data-pack="bold-comic"] #mast h1,
+[data-pack="bold-comic"] #mast .subtitle { color: var(--bench-copy); font-family: system-ui, sans-serif; }
+[data-pack="bold-comic"] #mast h1 { font-weight: 950; font-style: italic; letter-spacing: -.08em; }
+[data-pack="bold-comic"] #objects .plug { box-shadow: 4px 4px #28203e; border-radius: 2px; }
+#objects .plug svg[data-glyph="comic"] { stroke-width: 3.8; stroke-linecap: butt; }
+#objects .plug svg[data-glyph="ink"] { stroke-width: 2.6; }
+
+@media (max-width: 679px) {
+  #mast h1 { font-size: 36px; }
+}
+@media (max-width: 679px) and (max-height: 689px) {
+  #mast h1 { font-size: 23px; }
+}
+
+/* The shared Ready and Pause panels sit in the empty tray so the board stays visible. */
+html[data-ga-state="ready"] :is(#objects, #workbar, #hints, #mast h1, #mast .subtitle, #mast .goal),
+#stage:is([data-status="won"], [data-status="lost"]) :is(#mast .goal, #hints) { visibility: hidden; }
+html:is([data-ga-state="ready"], [data-ga-state="paused"]) [data-ga-flow-controls] > .ga-panel:not([hidden]) {
+  inset: auto auto max(58px, env(safe-area-inset-bottom)) 50%;
+  transform: translateX(-50%);
+  width: min(22rem, calc(100vw - 36px));
+  padding: 12px 15px;
+}
+@media (max-height: 620px) {
+  html:is([data-ga-state="ready"], [data-ga-state="paused"]) [data-ga-flow-controls] > .ga-panel:not([hidden]) { bottom: 18px; }
+}
+
+#mast :is(.subtitle, .goal, h1) {
+  width: fit-content;
+  background-color: var(--wire-wall, #eaddc3);
+}
+[data-pack="cozy-pixel"] { --wire-wall: #56394e; }
+[data-pack="bold-comic"] { --wire-wall: #e7bd87; }
+:is([data-pack="ink-and-paper"], [data-pack="flat-vector"], [data-pack="template-default"]) {
+  --wire-floor: #d7c5a9;
+}
+#workbar .step-cost, #end :is(h2, p, #tally, li) {
+  width: fit-content;
+  background-color: var(--wire-floor, #40334f);
+}
+#end :is(h2, p, #tally) { margin-inline: auto; }
+#end p[data-ga-cause] { max-width: 31ch; }
+#end li { width: auto; }

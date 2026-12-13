@@ -1,294 +1,525 @@
-// Game-Anything shell lifecycle with Card Duel's two-seat controller and bench layout.
 import presentation from './presentation.js';
 import { createDuel } from './duel.mjs';
-import { createTutorial } from './tutorial.mjs';
-import { playCue } from './sound.js';
-import { createBenchPainter, createHallPainter, paintCertificate, paintGlyph } from './scene.js';
+import witness from './structure-witness.json' with { type: 'json' };
+import { createPackAudio } from './audio/mixer.mjs';
+import palette from './audio/cues.mjs';
+import { createGauge, createHallPainter, paintCertificate, paintGlyph } from './scene.js';
+import { content, newLook, presentation as effects } from './art-look.js';
+import { cardRole } from './look-roles.mjs';
 
-const playTime = window.GAPlayTime ?? (() => performance.now());
-const $ = (selector) => document.querySelector(selector);
 const byId = (id) => document.getElementById(id);
 const text = (id, value) => { byId(id).textContent = value; };
-const { manifest, tutorial, instrument } = presentation;
+const { manifest } = presentation;
 const rules = window.GAME_RULES;
 const { config } = rules;
-const { api: G, kernel } = createDuel(manifest, { id: manifest.id, version: manifest.version, digest: 'browser' },
-  window.GAKernel, rules);
+const { api: G, kernel } = createDuel(manifest, { id: manifest.id, version: manifest.version, digest: 'browser' }, window.GAKernel, rules, witness);
 const query = new URLSearchParams(location.search);
 const seed = (Number(query.get('seed')) >>> 0) || 1;
+const root = document.documentElement;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const paint = [createBenchPainter(byId('own-canvas'), instrument, 0), createBenchPainter(byId('rival-canvas'), instrument, 1)];
-const hall = createHallPainter(byId('hall-canvas'), instrument);
-const table = byId('table');
-const stage = byId('stage');
-const hand = byId('hand');
-const end = byId('end');
-const menu = byId('menu');
-const dictionaries = {};
+const hall = createHallPainter(byId('hall-canvas'));
+const gauge = createGauge(byId('meter-canvas'));
+const look = newLook();
+const audio = createPackAudio(palette);
+for (const [method, role, selector] of [
+  ['surface', 'duel-seal', '#target-ticket, #lock'],
+  ['surface', 'duel-dialog', '#ready, #menu, #end'],
+  ['meter', 'duel-readout', '.score, #work, #heat'],
+  ['hint', 'duel-prompt', '#hint'],
+  ['hint', 'duel-label', '.nameplate'],
+]) for (const element of document.querySelectorAll(selector)) look[method]({ role, element });
+
 let lang = query.get('lang') === 'en' ? 'en' : 'zh-CN';
-let paused = false;
+let mode = 'ready';
+let lastChange = -1;
+let frozenAt = performance.now();
+let frozenDuration = 0;
 let sound = false;
 let dirty = true;
-let guide;
-let performanceTime = 0;
-let effect = null;
-let step = null;
-let resetGuide = false;
-let skipGuide = false;
+let lastRival = [];
+let settledTurn = -1;
+let tested;
+let placementOrigin;
+let tableEvent;
+const playTime = (now = performance.now()) => (frozenAt ?? now) - frozenDuration;
+const dictionaries = {};
+const t = (key, values = {}) => dictionaries[lang][key].replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
+const number = (value) => new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(value);
+const socket = (index) => index === 0 ? 'A' : 'B';
+const metric = (value) => [number(value), t('unit')].filter(Boolean).join(' ');
+const cueFor = (S) => S.level + 1 === config.beats.length ? 'final' :
+  S.events.includes('target-changed') || S.reveal === 'turn' ? 'turn' : S.level === 3 ? 'entry' : '';
+const verdictFor = (S) => S.reveal === 'final' ? S.winningMarks === rules.marksNeeded ? 'won' : 'lost' : null;
+const cardName = (rule) => content.require(cardRole(rule)).noun[lang];
 
 window.__GA__ = G;
 window.__GA_READY__ = false;
-window.__GA_ART_STAGE__ = () => ({ scene: 'instrument-bench', subjects: [paint[0].subject()].filter(Boolean) });
-window.__GA_LIFE__ = () => ({ actors: [paint[0].reaction()].filter(Boolean) });
+window.__GA_ART_STAGE__ = () => ({ scene: 'duel-table', subjects: [gauge.subject(), ...hall.subjects()].filter(Boolean) });
+window.__GA_LIFE__ = () => ({ actors: hall.subjects() });
 
-const t = (key, values = {}) => dictionaries[lang][key].replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
-const number = (value) => new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(value);
-const metric = (value) => `${number(value)} ${t('unit')}`;
-
-function goal() {
-  return t('goal', { rival: t('rival'), quota: kernel.S.quota });
+function setMode(next) {
+  const now = performance.now();
+  if (next === 'ready' || next === 'paused') frozenAt ??= now;
+  else if (frozenAt !== null) {
+    frozenDuration += now - frozenAt;
+    frozenAt = null;
+  }
+  mode = root.dataset.gaState = next;
+  syncAudio();
 }
 
-function tutorialStrings() {
-  return { ...dictionaries[lang], goal: goal() };
+function syncAudio() {
+  if (mode === 'paused' || document.hidden) audio.pause();
+  else if (mode === 'playing') void audio.resume();
 }
 
-function button({ card, id, legal, selected, reading }) {
-  const element = document.createElement('button');
-  element.className = 'ga-button fitting';
+function createCard(card, id, bench, legal, coached, work) {
+  const element = document.createElement(card ? 'button' : 'div');
+  element.className = 'fitting';
+  if (!card) return look.surface({ role: 'duel-card', element, state: 'spent' });
+  element.classList.add('ga-button');
   element.type = 'button';
-  element.dataset.gaAction = id;
-  element.dataset.gaWorldObject = id;
-  element.dataset.join = card.join;
+  element.dataset.gaCard = '';
+  element.dataset.gaAction = element.dataset.gaWorldObject = id;
+  element.dataset.rule = card.rule;
+  if (coached) element.dataset.coached = '';
   element.disabled = !legal;
-  if (selected) element.dataset.tutorialFocus = '';
-  const values = { join: t(card.join), part: t('component'), value: metric(card.value), cost: card.cost,
-    preview: metric(rules.connect(reading, card)) };
-  element.setAttribute('aria-label', t('cardLabel', values));
-  const icon = document.createElement('span');
-  icon.className = 'fitting-icon';
-  icon.setAttribute('aria-hidden', 'true');
   const glyph = document.createElement('canvas');
-  glyph.width = Math.round(112 * devicePixelRatio);
-  glyph.height = Math.round(56 * devicePixelRatio);
-  paintGlyph(glyph, instrument, card.join);
-  icon.append(glyph);
+  glyph.className = 'fitting-icon';
+  glyph.setAttribute('aria-hidden', 'true');
+  paintGlyph(glyph, card.rule);
   const name = document.createElement('strong');
-  name.textContent = values.join;
-  const readingTag = document.createElement('span');
-  readingTag.className = 'part-value';
-  readingTag.textContent = values.value;
+  name.textContent = cardName(card.rule);
+  const amount = document.createElement('span');
+  amount.className = 'part-value';
+  const list = card.inputs.flat();
+  const poolingCopies = card.rule === 'K3' && card.copies > 1 &&
+    rules.config.slots.K3.parameters.reducer === 'divide by independent count';
+  amount.textContent = card.rule !== 'K3' ? list.map(number).join('+') :
+    list.every((value) => value === list[0]) ? number(list[0]) + '×' + list.length : number(list[0]) + '≠' + number(list[1]);
+  const sources = document.createElement('span');
+  sources.className = 'part-sources';
+  if (poolingCopies) sources.textContent = t('sourceCount', { count: list.length / card.copies });
+  const projected = rules.place(bench.groups, card);
+  const forecast = document.createElement('span');
+  forecast.className = 'part-preview';
+  forecast.dataset.gaPreview = '';
+  forecast.textContent = projected ? '→ ' + number(rules.readBoard(projected)) : '—';
   const cost = document.createElement('span');
-  cost.className = 'part-cost';
-  cost.textContent = t('workCost', values);
-  element.append(icon, name, readingTag, cost);
+  cost.dataset.gaDelta = 'benches.0.work';
+  cost.dataset.gaValue = String(-card.cost);
+  cost.textContent = socket(card.socket) + ' −' + card.cost;
+  forecast.append(cost);
+  const lastUse = legal && !bench.hand.some((other) => other && other !== card && other.rule === card.rule &&
+    other.cost <= bench.work - card.cost && rules.place(projected, other));
+  const limit = document.createElement('span');
+  limit.className = 'part-limit';
+  if (lastUse) {
+    limit.dataset.gaLimit = bench.work + '/' + work;
+    limit.textContent = limit.dataset.gaLimit;
+  }
+  const accessibleAmount = [amount.textContent, sources.textContent].filter(Boolean).join(', ');
+  element.setAttribute('aria-label', t('card', { join: name.textContent, amount: accessibleAmount, socket: socket(card.socket),
+    cost: card.cost, preview: projected ? metric(rules.readBoard(projected)) : '' }));
+  element.append(glyph, name, amount, forecast, limit);
+  if (poolingCopies) {
+    element.dataset.sources = '';
+    element.append(sources);
+  }
   element.onclick = () => act(id);
-  return element;
+  return look.surface({ role: 'duel-card', contentRole: cardRole(card.rule), element,
+    state: !legal ? 'unavailable' : coached ? 'coached' : 'available', variant: card.rule });
 }
 
-function updateHand(S) {
-  const bench = S.benches[0];
-  hand.dataset.count = bench.hand.length;
-  const legal = new Set(S.active === 0 ? G.legalActions().map(({ id }) => id) : []);
-  const cards = bench.hand.map((part, slot) => {
-    const id = 'card-' + slot;
-    if (part !== -1) return button({
-      card: config.parts[part], id, legal: legal.has(id), reading: bench.reading,
-      selected: S.round === 0 && S.turn === slot,
-    });
-    const empty = document.createElement('div');
-    empty.className = 'fitting used';
-    empty.setAttribute('aria-label', t('socket'));
-    empty.innerHTML = '<span aria-hidden="true"></span>';
-    return empty;
+function tableCard(card) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'played';
+  canvas.dataset.rule = card.rule;
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', cardName(card.rule));
+  paintGlyph(canvas, card.rule);
+  return canvas;
+}
+
+const decidingCard = (placed) => (placed.findLast(({ card }) => card.rule === 'K4') ?? placed.at(-1))?.card;
+
+function groups(id, bench, visible, previous = [], circuit = 'open') {
+  const node = byId(id);
+  const newPlacement = placementOrigin && id === 'own-groups';
+  if (!visible) {
+    node.setAttribute('aria-label', previous.length ? t('rival') : t('closed'));
+    if (previous.length) {
+      node.replaceChildren(...previous.map(({ card }) => {
+        const canvas = tableCard(card);
+        if (settledTurn === kernel.S.turn) {
+          canvas.classList.add('landing');
+          canvas.style.setProperty('--from-y', '-58px');
+        }
+        return canvas;
+      }));
+    } else {
+      node.innerHTML = '<span class="played card-back"></span><span class="played card-back"></span>';
+    }
+    return;
+  }
+  node.removeAttribute('aria-label');
+  const placed = bench.placed;
+  const lead = decidingCard(placed);
+  node.replaceChildren(...bench.groups.map((group, i) => {
+    const tile = document.createElement('div');
+    tile.className = 'socket';
+    const label = document.createElement('b');
+    label.setAttribute('aria-label', t('socket', { name: socket(i) }));
+    label.textContent = socket(i) + ' ' + (Array.isArray(group) ? group.map(number).join('+') : number(group));
+    tile.append(label);
+    for (const entry of placed.filter(({ card }) => card.socket === i)) {
+      const canvas = tableCard(entry.card);
+      if (newPlacement && entry === placed.at(-1)) canvas.classList.add('landing');
+      if (entry.card === lead && id === 'own-groups') canvas.dataset.conducts = circuit;
+      tile.append(canvas);
+    }
+    return tile;
+  }));
+  if (newPlacement && !reduced.matches) {
+    const landed = node.querySelector('.landing');
+    if (landed) {
+      const rect = landed.getBoundingClientRect();
+      landed.style.setProperty('--from-x', (placementOrigin.x - rect.x) + 'px');
+      landed.style.setProperty('--from-y', (placementOrigin.y - rect.y) + 'px');
+    }
+  }
+}
+
+function updateResult(S, status) {
+  const [own, rival] = S.benches;
+  const last = S.record.at(-1);
+  const lead = own.score > rival.score || own.score === rival.score && own.error < rival.error - 1e-9;
+  const cause = own.score < S.quota ? 'lossQuota' : !lead ? 'lossCause' :
+    !last.seal ? 'lossFinal' : 'lossSeal';
+  text('result-title', t(status === 'won' ? 'win' : status === 'lost' ? 'loss' : 'draw'));
+  byId('end').querySelector('[data-ga-cause]').textContent = t(status === 'won' ? 'winCause' :
+    status === 'lost' ? cause : 'drawCause');
+  if (status === 'lost') byId('end').querySelector('[data-ga-cause]').prepend(
+    t('marks') + ' ' + S.winningMarks + '/' + rules.marksNeeded + ' · ');
+  text('tally', t('tally', { yours: own.score, theirs: rival.score }));
+  text('tie-errors', t('errors', { yours: metric(own.error), theirs: metric(rival.error) }));
+  text('last-reading', t('reveal', { own: metric(last.readings[0]), rival: metric(last.readings[1]),
+    margin: metric(last.errors[1] - last.errors[0]) }));
+  paintCertificate(byId('result-art'), status);
+}
+
+function eventAtSeat(S) {
+  const verdict = verdictFor(S);
+  const move = S.last;
+  const placement = move?.seat === 0 && move.kind === 'connect';
+  if (S.finished || !verdict && !placement) return null;
+  const card = verdict ? S.benches[0].placed.find(({ card }) => card.rule === 'K4')?.card : move.card;
+  const seat = byId('own-groups').children[card?.socket ?? 0].getBoundingClientRect();
+  const stage = byId('hall-canvas').getBoundingClientRect();
+  return effects.event({
+    id: 'move-' + S.turn,
+    objectRole: 'duel-terminal',
+    ...(card && { sourceRole: cardRole(card.rule) }),
+    at: { x: seat.left + seat.width / 2 - stage.left, y: seat.bottom - stage.top + 13 },
+    ...(verdict ? { kind: 'terminal-payoff', state: verdict, cueId: 'verdict' } :
+      { kind: 'transfer', cueId: 'transfer', deltas: { transfer: S.benches[0].reading - move.from } }),
   });
-  hand.replaceChildren(...cards);
-  byId('lock').disabled = !legal.has('lock');
 }
 
 function update() {
   dirty = false;
   const S = kernel.S;
+  const beat = config.beats[S.level];
+  const [own, rival] = S.benches;
   const status = G.status();
-  const view = rules.env.observe(S, 'player');
-  const { heat, target, nextTarget, quota, work, scores, readings, errors, bands } = view;
-  const rival = t('rival');
-  const turnReview = S.record.at(-1);
-  const liveResult = turnReview && (S.events.includes('heat-scored') || status !== 'playing');
-  const lastRival = liveResult ? turnReview.readings[1] : readings[1];
-  const projected = rules.grade(readings[0], target, bands);
-
-  document.documentElement.lang = lang;
-  document.documentElement.dataset.pack = manifest.templateStyle.pack;
+  const playing = status === 'playing';
+  audio.setVolume(.56 + beat.tension * .22);
+  audio.setBed(mode === 'playing' && playing && S.reveal !== 'final' && !beat.rest.active);
+  const revealed = Boolean(S.reveal || !playing);
+  const record = S.record.at(-1);
+  const targetChanged = S.events.includes('target-changed');
+  const firstFit = S.round === 0 && S.turn === 1 && !own.hand[0];
+  const tip = S.turn === 0 || firstFit || !S.reveal && rules.practiceTrial(S) && !(own.tried & (own.tried - 1));
+  const bands = rules.bandsFor(S);
+  const points = rules.grade(own.reading, S.target, bands);
+  const circuit = !playing ? status === 'won' ? 'powered' : 'tripped'
+    : !revealed ? tested?.result ?? 'open' : S.reveal === 'final'
+      ? verdictFor(S) === 'won' ? 'charged' : 'stalled'
+      : (beat.required ? record.seal : record.points[0] > 0) ? 'charged' : 'stalled';
+  const legal = new Set(G.legalActions().map(({ id }) => id));
+  root.lang = lang;
   document.title = t('title');
-  $('[data-ga-copy="title"]').textContent = t('title');
-  $('[data-ga-copy="subtitle"]').textContent = t('subtitle');
-  $('.goal').textContent = goal();
-  stage.dataset.status = status;
-  stage.dataset.paused = String(paused);
-  table.inert = paused || status !== 'playing';
-  menu.hidden = !paused;
-  end.hidden = status === 'playing';
-  text('heat', t('heat', { heat, total: config.rounds }));
+  for (const element of document.querySelectorAll('[data-ga-copy]')) element.textContent = t(element.dataset.gaCopy);
+  for (const id of ['pause', 'resume', 'reset', 'start', 'locale', 'lock']) text(id, t(id === 'locale' ? 'language' : id));
+  text('details-label', t('details'));
+  text('result-details', t('details'));
+  text('ready-goal', t('goal'));
+  text('ready-title', t('title'));
+  text('menu-title', t('paused'));
+  text('restart', t('again'));
+  text('end-reset', t('back'));
+  byId('locale').dataset.gaLocaleSwitch = lang === 'en' ? 'zh-CN' : 'en';
+  const soundButton = byId('sound');
+  soundButton.textContent = '♪';
+  soundButton.title = t(sound ? 'mute' : 'sound');
+  soundButton.setAttribute('aria-label', soundButton.title);
+  soundButton.setAttribute('aria-pressed', String(sound));
+  byId('arena').inert = mode === 'ready' || mode === 'paused';
+  byId('ready').hidden = mode !== 'ready';
+  byId('menu').hidden = mode !== 'paused';
+  byId('pause').hidden = mode !== 'playing' || !playing;
+  byId('rack').hidden = !playing;
+  byId('end').hidden = playing;
+  text('heat', (S.level + 1) + ' / ' + config.beats.length);
+  byId('heat').setAttribute('aria-label', t('level', { act: beat.act.at(-1), n: S.level + 1 }));
+  text('own-label', t('reading'));
   text('target-label', t('target'));
-  text('target-value', metric(target));
-  text('next-target', nextTarget ? t('nextTarget', { reading: metric(nextTarget) }) : '');
-  text('own-name', t('you'));
-  text('own-detail', t('measurement'));
-  text('own-score', scores[0]);
-  text('own-reading', metric(readings[0]));
-  text('own-preview', t('pointPreview', { points: projected }));
-  text('rival-name', t('rivalBench', { rival }));
-  text('rival-detail', t('rivalHand', { count: S.benches[1].hand.filter((id) => id >= 0).length }));
-  text('rival-score', scores[1]);
-  text('rival-reading', metric(lastRival));
-  text('rival-preview', liveResult ? t('locked') : turnReview ? t('lastReading', { reading: metric(turnReview.readings[1]) }) : t('reading'));
-  text('work', t('work', { left: work, max: config.work }));
-  text('piles', t('draw', { count: view.draw }) + '  /  ' + t('discard', { count: view.discard.length }));
-  text('hand-title', t('yourHand'));
-  text('tolerance', t('tolerance', { error: metric(bands.at(-1)) }));
-  text('lock', t('lock'));
+  text('reward-label', t(revealed ? 'points' : 'award'));
+  text('own-reading', metric(own.reading));
+  text('target-value', targetChanged ? number(record.target) + ' → ' + metric(S.target) : metric(S.target));
+  text('lock-points', beat.rest.active ? '—' : '+' + (revealed ? record.points[0] : points));
+  for (const [side, bench, label] of [[0, own, 'you'], [1, rival, 'rival']]) {
+    const node = byId(side ? 'rival-score' : 'own-score');
+    const reading = revealed && side ? metric(bench.reading) + ' · ' : '';
+    const lastPoints = record?.points[side] ? ' (+' + record.points[side] + ')' : '';
+    node.textContent = reading + bench.score + lastPoints;
+    node.setAttribute('aria-label', t(label) + ' · ' + node.textContent + ' ' + t('points'));
+    node.title = t(label) + ' · ' + bench.score + ' ' + t('points');
+  }
+  text('work', '◇ ' + own.work + '/' + S.work);
+  byId('work').hidden = revealed;
+  byId('work').dataset.gaMax = S.work;
+  byId('work').setAttribute('aria-label', t('work', { left: own.work, max: S.work }));
+  byId('arena').dataset.reveal = S.reveal ?? '';
+  byId('arena').dataset.finished = String(!playing);
+  byId('arena').dataset.cue = cueFor(S);
+  byId('arena').dataset.circuit = circuit;
+  const piece = byId('tested-piece');
+  piece.hidden = revealed || !tested?.card || !tested.result;
+  if (!piece.hidden) {
+    paintGlyph(piece, tested.card.rule);
+    piece.dataset.conducts = circuit;
+  }
+  for (const id of ['lock', 'undo', 'continue']) {
+    const button = byId(id);
+    button.hidden = !playing || (id === 'lock' ? revealed : id === 'undo' ? !legal.has(id) : !revealed);
+    button.disabled = !legal.has(id);
+  }
+  const marks = byId('win-marks');
+  const warning = byId('score-warning');
+  marks.hidden = S.reveal !== 'final' || !playing;
+  marks.dataset.gaLevel = S.winningMarks >= rules.marksNeeded ? 'ok' : 'danger';
+  warning.hidden = S.winningMarks >= rules.marksNeeded;
+  text('marks-label', t('marks'));
+  text('marks-value', S.winningMarks + '/' + rules.marksNeeded);
+  text('score-warning', t('missingMarks'));
+  text('final-heat', '· ' + config.rounds);
+  const heat = t('deal', { n: S.heat + 1, total: beat.heats.length });
+  text('detail-rules', t('rules'));
+  text('detail-round', byId('heat').getAttribute('aria-label') + ' · ' + heat);
+  text('detail-cards', [...new Set(own.hand.filter(Boolean).map(({ rule }) => t(rule)))].join(' · '));
+  text('detail-phase', S.reveal === 'final' ? t('final') : S.reveal === 'turn' ? t('turn') :
+    beat.rest.active ? t('practice') : beat.required ? t('seal', { n: own.seals[S.level], total: beat.required }) : '');
+  text('detail-note', targetChanged ? t('hold', { before: metric(record.target), after: metric(S.target) }) :
+    S.reveal === 'practice' ? t('review') : S.reveal ? t('reveal', { own: metric(record.readings[0]),
+      rival: metric(record.readings[1]), margin: metric(record.errors[1] - record.errors[0]) }) :
+    t('tolerance', { error: number(bands.at(-1)) }));
+  groups('own-groups', own, true, [], circuit);
+  groups('rival-groups', rival, revealed, settledTurn === S.turn ? lastRival : []);
+  tableEvent = eventAtSeat(S);
+  if (!playing) {
+    updateResult(S, status);
+    return;
+  }
+  const hand = byId('hand');
+  const hint = byId('hint');
+  hint.hidden = !tip;
+  delete hint.dataset.gaPrompt;
+  delete hint.dataset.gaConfirmed;
+  if (S.turn === 0) hint.dataset.gaPrompt = 'card-0';
+  if (firstFit) hint.dataset.gaConfirmed = 'card-0';
+  hint.textContent = firstFit ? t('confirm') + ' ' + t('next') :
+    S.turn === 0 ? t('goal') + ' ' + t('first', { join: t('K1') }) : t('preview');
+  hand.setAttribute('aria-label', t('hand'));
+  hand.replaceChildren(...own.hand.map((card, slot) => createCard(card, 'card-' + slot, own,
+    legal.has('card-' + slot), S.turn === 0 && slot === 0, S.work)));
+  text('continue', t(S.reveal === 'final' ? 'result' : 'continue'));
+  if (legal.has('undo')) {
+    text('undo', t('undo', { n: config.practiceUndos - own.undos }));
+    const preview = document.createElement('span');
+    preview.dataset.gaPreview = '';
+    const delta = document.createElement('span');
+    delta.dataset.gaDelta = 'benches.0.work';
+    delta.dataset.gaValue = own.placed.at(-1).card.cost;
+    delta.textContent = ' +' + delta.dataset.gaValue + ' ◇';
+    preview.append(delta);
+    byId('undo').append(preview);
+  }
+}
 
-  let feedback = t('statusReady');
-  if (liveResult) feedback = t('heatResult', { you: turnReview.points[0], them: turnReview.points[1], rival });
-  else if (S.last?.kind === 'connect' && S.last.seat === 0) {
-    const delta = readings[0] - target;
-    feedback = Math.abs(delta) < 1e-9 ? t('statusMatch') : t(delta > 0 ? 'statusHigh' : 'statusLow', { difference: metric(Math.abs(delta)) });
-  }
-  const firstFit = S.round === 0 && S.turn === 1 && S.benches[0].hand[0] === -1;
-  const feedbackNode = byId('feedback');
-  if (firstFit) feedbackNode.dataset.gaConfirmed = 'card-0';
-  else delete feedbackNode.dataset.gaConfirmed;
-  text('feedback', firstFit ? t('confirm') : feedback);
-  byId('target-ticket').dataset.match = String(Math.abs(readings[0] - target) < 1e-9);
-  ['locale', 'sound', 'pause', 'menu-title', 'resume', 'reset', 'restart'].forEach((id) => {
-    const label = { locale: 'language', sound: sound ? 'mute' : 'sound', 'menu-title': 'paused', reset: 'again', restart: 'again' }[id] ?? id;
-    text(id, t(label));
-  });
-  byId('sound').setAttribute('aria-pressed', String(sound));
+function focusAction(preferred) {
+  const action = preferred && byId(preferred);
+  const fallback = byId('rack').querySelector('[data-coached]:not(:disabled), button:not([hidden]):not(:disabled)');
+  ((action && !action.disabled && !action.hidden ? action : null) ?? fallback)?.focus({ preventScroll: true });
+}
 
-  if (status !== 'playing') {
-    const keys = {
-      won: ['win', scores[0] === scores[1] ? 'winTieBreak' : 'winCause'],
-      lost: ['loss', scores[0] < quota ? 'lossShort' : scores[0] === scores[1] ? 'lossTieBreak' : 'lossRival'],
-      draw: ['drawResult', Math.max(...scores) < quota ? 'drawShort' : 'drawTie'],
-    }[status];
-    text('result-title', t(keys[0], { rival }));
-    end.querySelector('[data-ga-cause]').textContent = t(keys[1], { quota, rival });
-    byId('tally').children[0].textContent = `${t('you')}  ${scores[0]}`;
-    byId('tally').children[1].textContent = `${rival}  ${scores[1]}`;
-    const tie = byId('tie-errors');
-    tie.hidden = scores[0] !== scores[1] || scores[0] < quota;
-    tie.textContent = t('tieErrors', { yours: metric(errors[0]), theirs: metric(errors[1]), rival });
-    paintCertificate(byId('result-art'), status);
-  }
-  updateHand(S);
-  if (resetGuide) {
-    guide?.setStrings(tutorialStrings());
-    guide?.start();
-  } else if (step && !guide?.actionApplied(step)) {
-    skipGuide = true;
-  }
-  if (skipGuide || S.round > 0 || S.turn > 2) guide?.skip();
-  resetGuide = skipGuide = false;
-  step = null;
-  document.body.classList.toggle('past-tutorial', S.turn >= 2 || S.round > 0);
+function show(next, focus) {
+  setMode(next);
+  update();
+  if (focus) byId(focus).focus();
+  else focusAction();
+}
+
+let audioEpisode = 0, soundChange = 0;
+function audioImpact(id, occurrence) {
+  byId(id).dataset.gaAudioOccurrence = occurrence;
+}
+
+function restart(next) {
+  G.reset(seed);
+  byId('details').open = false;
+  byId('end').querySelector('details').open = false;
+  show(next, next === 'ready' ? 'start' : null);
 }
 
 function act(id) {
-  if (paused || G.status() !== 'playing') return;
-  const fromKeyboard = document.activeElement?.matches(':focus-visible') && document.activeElement.dataset.gaAction === id;
-  if (!G.step(id)) return;
+  if (mode !== 'playing' || G.status() !== 'playing') return;
+  const control = [...document.querySelectorAll('[data-ga-action]')].find((node) => node.dataset.gaAction === id);
+  const keyboard = control?.matches(':focus-visible');
+  const { round, level } = kernel.S;
+  const isCard = id.startsWith('card-');
+  placementOrigin = isCard ? control?.getBoundingClientRect() : null;
+  if (!G.step(id)) { placementOrigin = null; return; }
+  if (id === 'lock') settledTurn = kernel.S.turn;
+  else if (kernel.S.round !== round) lastRival = [];
   update();
-  if (sound) playCue(G.status() === 'won' ? 'won' : G.status() === 'lost' ? 'miss' : 'good', instrument === 'spring' ? 'square' : 'triangle');
+  placementOrigin = null;
+  const S = kernel.S;
+  const occurrence = audioEpisode + '/move-' + S.turn;
+  const emit = (role, material, intensity) => audio.emit({ occurrence, role, material, intensity });
+  emit('ack');
+  const verdict = verdictFor(S);
+  if (verdict && !S.finished) {
+    audioImpact('marks-value', occurrence);
+    emit(verdict === 'won' ? 'win' : 'loss');
+  } else if (isCard) {
+    audioImpact('own-reading', occurrence);
+    emit('contact', 'card-seat');
+  }
+  else if (id === 'lock' && !config.beats[level].rest.active) {
+    audioImpact('lock-points', occurrence);
+    if (S.record.at(-1).points[0] > 0) emit('success', 'card-score');
+    else emit('mistake', 'card-miss');
+  }
+  if (S.level !== level && config.beats[S.level].act !== config.beats[level].act ||
+      S.events.includes('target-changed')) {
+    emit('pressure', undefined, config.beats[S.level].tension);
+  }
   if (G.status() !== 'playing') byId('restart').focus();
-  else if (fromKeyboard) (hand.querySelector('[data-tutorial-focus]:not(:disabled), button:not(:disabled)') ?? byId('lock')).focus();
+  else if (keyboard) focusAction(isCard ? 'lock' : kernel.S.reveal ? 'continue' : null);
 }
 
-function restart() {
-  paused = false;
-  G.reset(seed);
-  update();
-  hand.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
-}
-
-function pause(next) {
-  if (G.status() !== 'playing') return;
-  paused = next;
-  update();
-  byId(paused ? 'resume' : 'pause').focus();
-}
-
-kernel.on((event, action) => {
+kernel.on((event) => {
   dirty = true;
-  if (event === 'reset' || event === 'restore') {
-    effect = null;
-    if (event === 'reset') resetGuide = true;
-    return;
+  lastChange = event === 'step' ? playTime() : -1;
+  const S = kernel.S;
+  if (event !== 'step') tested = null;
+  else if (S.last?.seat === 0) {
+    tested = S.last.kind === 'lock' ? { card: decidingCard(S.benches[0].placed),
+      count: S.record.length, sealRequired: Boolean(config.beats[S.level].required) } : null;
+  } else if (tested && S.record.length > tested.count) {
+    const { points, seal } = S.record.at(-1);
+    tested.result = (tested.sealRequired ? seal : points[0] > 0) ? 'charged' : 'stalled';
   }
-  const { last } = kernel.S;
-  if (last.seat === 0) {
-    step = action.id;
-    effect = { t: playTime(), kind: last.kind, id: last.id, action: action.id, revision: kernel.S.turn };
+  if (event !== 'step' || S.last?.seat === 0 && S.last.kind === 'lock') {
+    lastRival = [];
+    settledTurn = -1;
   }
+  if (event !== 'step') {
+    audioEpisode++;
+    audio.reset();
+    if (mode === 'paused' || document.hidden) audio.pause();
+  }
+  if (event === 'step' && S.last?.seat === 1 && S.last.kind === 'connect') lastRival = S.benches[1].placed.slice();
 });
-
 byId('locale').onclick = () => {
   lang = lang === 'en' ? 'zh-CN' : 'en';
   query.set('lang', lang);
   history.replaceState(null, '', '?' + query);
-  guide?.setStrings(tutorialStrings());
   update();
 };
+byId('sound').dataset.gaAudio = 'mute';
 byId('sound').onclick = () => {
   sound = !sound;
-  if (sound) playCue('good', 'triangle');
+  const change = ++soundChange;
+  const occurrence = audioEpisode + '/sound-' + change;
+  void audio.setEnabled(sound).then((enabled) => {
+    if (!enabled || !sound || change !== soundChange) return;
+    audioImpact('sound', occurrence);
+    audio.emit({ role: 'ack', occurrence });
+  });
   update();
 };
-byId('pause').onclick = () => pause(true);
-byId('resume').onclick = () => pause(false);
-byId('reset').onclick = byId('restart').onclick = restart;
-byId('lock').onclick = () => act('lock');
+byId('start').onclick = () => {
+  show('playing');
+  const occurrence = audioEpisode + '/opening';
+  audioImpact('target-value', occurrence);
+  audio.emit({ role: 'ack', occurrence });
+};
+byId('pause').onclick = () => { byId('details').open = false; show('paused', 'resume'); };
+byId('resume').onclick = () => show('playing', 'pause');
+byId('reset').onclick = byId('end-reset').onclick = () => restart('ready');
+byId('restart').onclick = () => {
+  restart('playing');
+  const occurrence = audioEpisode + '/retry';
+  audioImpact('target-value', occurrence);
+  audio.emit({ role: 'ack', occurrence });
+};
+for (const id of ['lock', 'undo', 'continue']) byId(id).onclick = () => act(id);
+window.addEventListener('pagehide', ({ persisted }) => { if (!persisted) void audio.dispose(); });
+document.addEventListener('visibilitychange', syncAudio);
+window.addEventListener('resize', () => { dirty = true; });
+
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') pause(!paused);
-  const index = '1234'.indexOf(event.key);
-  if (event.key.length === 1 && index >= 0 && !event.repeat && !event.altKey && !event.metaKey && !event.ctrlKey) {
-    act('card-' + index);
-  }
+  if (event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
+  const { key } = event;
+  if (mode === 'paused' && key === 'Tab') {
+    const buttons = [...byId('menu').querySelectorAll('button')];
+    const edge = event.shiftKey ? buttons[0] : buttons.at(-1);
+    if (document.activeElement !== edge) return;
+    (event.shiftKey ? buttons.at(-1) : buttons[0]).focus();
+  } else if (mode === 'ready' && (key === 'Enter' || key === ' ') && document.activeElement === byId('start')) byId('start').click();
+  else if (key === 'Escape' && mode === 'playing') byId('pause').click();
+  else if (key === 'Escape' && mode === 'paused') byId('resume').click();
+  else if (mode === 'paused' && key.toLowerCase() === 'r') byId('reset').click();
+  else if ('1234'.includes(key) && key.length === 1 && !byId('details').open) act('card-' + (Number(key) - 1));
+  else return;
+  event.preventDefault();
 });
 
-function frame(now) {
+function frame(timestamp) {
   if (dirty) update();
-  if (!paused) performanceTime = now;
-  const S = kernel.S;
-  const record = S.events.includes('heat-scored') ? S.record.at(-1) : null;
-  hall(performanceTime, reduced.matches);
-  const target = S.series[Math.min(S.round, config.rounds - 1)].target;
-  paint.forEach(({ draw }, index) => {
-    const settled = index === 1 && record;
-    draw({
-      time: performanceTime, reduced: reduced.matches,
-      reading: settled ? record.readings[index] : S.benches[index].reading,
-      target: settled ? record.target : target,
-      parts: (settled ? record.parts[index] : S.benches[index].parts).map((id) => config.parts[id]),
-      effect: index === 0 && effect ? { ...effect, age: performanceTime - effect.t, card: config.parts[effect.id] } : null,
-    });
-  });
+  const time = playTime(timestamp), S = kernel.S;
+  const age = lastChange < 0 ? Infinity : Math.max(0, time - lastChange);
+  const status = G.status(), cue = cueFor(S);
+  const [own, rival] = S.benches;
+  const bands = rules.bandsFor(S);
+  const revealed = S.reveal || status !== 'playing';
+  const previous = S.events.includes('target-changed') ? S.record.at(-1).target : undefined;
+  const common = { time, reduced: reduced.matches, age, last: S.last, cue, turn: S.turn };
+  hall.draw({ ...common, level: S.level + 1, verdict: status === 'playing' ? null : status, event: tableEvent });
+  gauge.draw({ ...common, reading: own.reading, target: S.target, bands, previous,
+    points: rules.grade(own.reading, S.target, bands), rival: revealed ? rival.reading : undefined, result: status });
   requestAnimationFrame(frame);
 }
 
-try {
-  await Promise.all(manifest.i18n.locales.map(async (locale) => {
-    const response = await fetch('./i18n/' + locale + '.json');
-    if (!response.ok) throw new Error('Locale could not load: ' + locale);
-    dictionaries[locale] = await response.json();
-  }));
-  G.reset(seed);
-  update();
-  guide = createTutorial({ script: tutorial, strings: tutorialStrings(), onReplay: restart });
-  window.__GA_READY__ = true;
-  requestAnimationFrame(frame);
-} catch (error) {
-  byId('feedback').textContent = error.message;
-  throw error;
-}
+await Promise.all(manifest.i18n.locales.map(async (locale) => {
+  const response = await fetch('./i18n/' + locale + '.json');
+  if (!response.ok) throw new Error('Locale could not load: ' + locale);
+  dictionaries[locale] = await response.json();
+}));
+Object.assign(byId('win-marks').dataset, { gaMax: rules.marksNeeded, gaTarget: rules.marksNeeded, gaDue: config.rounds });
+G.reset(seed);
+show('ready', 'start');
+window.__GA_READY__ = true;
+requestAnimationFrame(frame);

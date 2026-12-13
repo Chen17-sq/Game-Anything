@@ -48,6 +48,11 @@ function place(node, anchor, keepClear, width, height, preferAbove = false) {
     [x, anchor.top - h - gap], [x, anchor.bottom + gap],
     [anchor.right + gap, y], [anchor.left - w - gap, y],
   ];
+  for (const rect of keepClear) {
+    if (x < rect.right && x + w > rect.left && rect.top < anchor.top) {
+      candidates.push([x, rect.top - h - gap]);
+    }
+  }
   let best;
   for (const [index, [rawX, rawY]] of candidates.entries()) {
     const left = Math.min(Math.max(margin, rawX), Math.max(margin, width - w - margin));
@@ -77,7 +82,7 @@ function put(node, x, y) {
   if (node.style.top !== top) node.style.top = top;
 }
 
-export function createTutorial({ mount = document.body, script, strings, targetFor, onReplay }) {
+export function createTutorial({ mount = document.body, script, strings, targetFor, onReplay, keepClear = () => [] }) {
   validateScript(script, strings);
   if (!script.steps.length) return null;
   const resolveTarget = targetFor ?? domTarget(mount.ownerDocument);
@@ -125,7 +130,8 @@ export function createTutorial({ mount = document.body, script, strings, targetF
     const active = current(), done = previous();
     const activeRect = active ? visibleRect(resolveTarget(targetId(active)), width, height) : null;
     spot.hidden = prompt.hidden = !activeRect;
-    const header = [controls, goal].filter((node) => !node.hidden).map((node) => node.getBoundingClientRect());
+    // Prompts also stay off anything the game asks to keep visible, such as the acting character.
+    const header = [...[controls, goal].filter((node) => !node.hidden).map((node) => node.getBoundingClientRect()), ...keepClear()];
     let promptRect;
     if (activeRect) {
       lastTarget = activeRect;
@@ -144,7 +150,7 @@ export function createTutorial({ mount = document.body, script, strings, targetF
       const liveRect = visibleRect(resolveTarget(targetId(done)), width, height);
       const bounds = liveRect ?? visibleRect(confirmedTarget, width, height);
       const anchor = bounds ?? { left: width / 2, right: width / 2, top: height * .72, bottom: height * .72 };
-      place(confirmation, anchor, [activeRect, promptRect, ...header].filter(Boolean), width, height, true);
+      place(confirmation, anchor, [bounds, activeRect, promptRect, ...header].filter(Boolean), width, height, true);
     }
   }
 

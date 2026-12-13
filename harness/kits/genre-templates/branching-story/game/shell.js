@@ -1,7 +1,9 @@
 // Shared template shell structure, with chapter, handoff and licence feedback
 // in place of the order quota and wall-clock delivery loop.
 import * as scene from './scene.js';
-import { playCue } from './sound.js';
+import { look } from './art-look.js';
+import cues from './audio/cues.mjs';
+import { createPackAudio } from './audio/mixer.mjs';
 import { createTutorial } from './tutorial.mjs';
 import presentation from './presentation.js';
 
@@ -12,13 +14,12 @@ const canvas = $('canvas');
 const ctx = canvas.getContext('2d', { alpha: false });
 const kernel = window.GAKernel(window.GAME_RULES);
 const G = kernel.api;
+const audio = createPackAudio(cues);
+const pauseFocus = kernel.pauseFocus(ui.menu, ui.resume, () => ui.pause);
 const query = new URLSearchParams(location.search);
 const seed = (Number(query.get('seed')) >>> 0) || 1;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const dictionary = {};
-const roles = ['sky', 'surface', 'ink', 'accent', 'on-accent', 'danger', 'success', 'mid', 'night', 'ground'];
-const style = getComputedStyle(document.documentElement);
-const palette = Object.fromEntries(roles.map((role) => [role, style.getPropertyValue('--ga-' + role).trim()]));
 
 let lang = query.get('lang') === 'en' ? 'en' : 'zh-CN';
 let sound = false;
@@ -33,6 +34,7 @@ let actors = [];
 let bubble;
 let spoken = '';
 let portrait;
+let actionCue, previous, audiblePause = false;
 window.__GA__ = G;
 window.__GA_READY__ = false;
 window.__GA_LIFE__ = () => {
@@ -49,6 +51,8 @@ window.__GA_ART_STAGE__ = () => ({
     contact: { point: a.root, surface: { x: a.root.x, y: layout.foot } } })),
 });
 
+// The kernel's play clock stops while the run is ready or paused; fall back to wall time without it.
+const clock = () => (window.GAPlayTime ? window.GAPlayTime() : performance.now());
 const local = () => dictionary[lang];
 const t = (key, values = {}) => (local()[key] ?? key).replace(/\{(\w+)\}/g, (_, id) => values[id] ?? '');
 const text = (el, value) => { el.textContent = value; };
@@ -63,20 +67,46 @@ function position(el, x, y) {
   el.style.left = x + 'px';
   el.style.top = y + 'px';
 }
-function button(id, label, index, main) {
+// Fork the rules quietly to show what this move costs and gains before it is taken.
+function forecast(id) {
+  return G.withoutNotifications(() => {
+    const snap = G.snapshot();
+    try {
+      G.step(id);
+      const after = G.state();
+      return { time: after.time - snap.time, reach: after.reach - snap.reach };
+    } finally { G.restore(snap); }
+  });
+}
+const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+function preview(el, delta) {
+  const box = item(el, 'span', '', { class: 'cost', 'data-ga-preview': '' });
+  look.hint({ role: 'delta', element: box, state: 'cost' });
+  const claim = (key, copy) => item(box, 'span', t(copy, { n: signed(delta[key]) }),
+    { 'data-ga-delta': key, 'data-ga-value': String(delta[key]), class: key });
+  if (delta.time || !delta.reach) claim('time', 'costTime');
+  if (delta.reach) claim('reach', 'gainReach');
+}
+function button(id, label, index, main, delta) {
   const idle = id === 'wait';
   const el = item(ui.objects, 'button', '', {
     type: 'button', class: 'ga-button target ' + (idle ? 'idle' : 'docket'),
     'data-ga-action': id,
   });
+  look.hint({ role: 'control', element: el, state: main ? 'primary' : 'ready' });
   if (main) el.dataset.primary = '';
   if (!idle) {
     el.dataset.gaWorldObject = id;
-    item(el, 'span', index ? '▤' : '◆', { 'aria-hidden': 'true', class: 'symbol' });
+    const box = layout.targets[index];
+    el.style.setProperty('--art-top', box.y - layout.actionY + 'px');
+    el.style.setProperty('--art-width', box.width + 'px');
+    const symbol = item(el, 'span', index ? '▤' : '◆', { 'aria-hidden': 'true', class: 'symbol' });
+    look.hint({ role: 'label', element: symbol });
   }
-  item(el, 'span', label);
+  item(el, 'span', label, { class: 'label' });
+  if (!idle) preview(el, delta);
   position(el, idle ? layout.w / 2 : layout.docket[index],
-    idle ? layout.h * .918 : layout.actionY);
+    idle ? layout.h * (layout.phone && !layout.short ? .95 : .918) : layout.actionY);
   el.onclick = () => {
     const focus = el.matches(':focus-visible');
     if (!paused && G.step(id) && focus) {
@@ -92,7 +122,8 @@ function measure(label, meter) {
     'data-ga-min': 0, 'data-ga-max': meter.max, 'data-ga-threshold': meter.threshold,
     'data-ga-fail': 'below', 'data-ga-level': meter.warning ? 'danger' : 'ok',
   });
-  return item(ui.stats, 'span', label, props);
+  return look.meter({ role: 'readout', element: item(ui.stats, 'span', label, props),
+    state: meter?.warning ? 'danger' : 'ok' });
 }
 
 function size() {
@@ -100,6 +131,8 @@ function size() {
   if (layout?.w === innerWidth && layout?.h === innerHeight && dpr === ratio) return false;
   dpr = ratio;
   layout = scene.composition(innerWidth, innerHeight);
+  const { x, y, width, height } = layout.work;
+  Object.assign($('#workpiece').style, { left: x + 'px', top: y + 'px', width: width + 'px', height: height + 'px' });
   canvas.width = Math.round(layout.w * dpr);
   canvas.height = Math.round(layout.h * dpr);
   return true;
@@ -107,6 +140,8 @@ function size() {
 
 function renderDOM() {
   size();
+  // Forecast first: probing replaces the kernel's state object, so read S only afterwards.
+  const forecasts = Object.fromEntries(G.legalActions().filter((a) => !a.idle).map(({ id }) => [id, forecast(id)]));
   const S = kernel.S, C = local(), result = G.status();
   const step = kernel.def.decision(S);
   const chapter = Math.min(2, Math.floor(S.index / 7));
@@ -117,6 +152,8 @@ function renderDOM() {
   ui.stage.dataset.chapter = String(chapter);
   text($('#mast h1'), C.title);
   text($('#subtitle'), C.subtitle);
+  // The subtitle introduces the activity; once play starts the room carries it.
+  $('#subtitle').hidden = S.index >= 2;
   text($('.goal'), C.goal);
   text(ui.pause, C.pause);
   text(ui.locale, C.language);
@@ -126,6 +163,11 @@ function renderDOM() {
   text(ui.resume, C.resume);
   text(ui.reset, C.restart);
   text(ui.restart, C.restart);
+  look.surface({ role: 'mast', element: $('#mast h1') });
+  for (const element of [ui.menu, ui.end, $('.goal'), $('#subtitle')]) look.surface({ role: 'panel', element });
+  for (const element of [ui.pause, ui.locale, ui.sound, ui.resume, ui.reset, ui.restart]) {
+    look.hint({ role: 'control', element });
+  }
 
   ui.stats.replaceChildren();
   measure(C.chapter[chapter] + ' · ' + t('part', { n: Math.min(21, S.index + 1), total: 21 }));
@@ -135,6 +177,7 @@ function renderDOM() {
   ui.objects.replaceChildren();
   ui.scenery.replaceChildren();
   bubble = item(ui.scenery, 'div', '', { class: 'annotation speech', 'aria-hidden': 'true' });
+  look.surface({ role: 'panel', element: bubble });
   const portraitPixels = Math.ceil(23 * dpr);
   portrait = item(bubble, 'canvas', '', { width: portraitPixels, height: portraitPixels });
   item(bubble, 'span', '', { 'data-ga-life-line': '' });
@@ -146,39 +189,39 @@ function renderDOM() {
     for (const { id } of legal) {
       const slot = Number(id === 'right');
       const label = step === 'sign' && S.material !== 'feature' ? C.signFallback : current[slot ? 'right' : 'left'];
-      button(id, id === 'wait' ? C.wait : label, slot, ['open', 'read'].includes(id));
+      button(id, id === 'wait' ? C.wait : label, slot, ['open', 'read'].includes(id), forecasts[id]);
     }
     let cue = current.cue;
     if (step === 'side-room') cue = has('left') ? C.creatorReturns : C.creatorHelps;
     if (step === 'front-desk') cue = C.creatorGone;
     if (step === 'copy' && !has('right')) cue = C.mainOnly;
     if (step === 'mount' && !has('right')) cue = C.mountCurrent;
-    const heading = item(ui.scenery, 'p', cue, { class: 'annotation scene-line' });
-    position(heading, layout.w / 2, Math.max(layout.h * .242, layout.h * (layout.short ? .30 : .285)));
+    const label = (copy, className) => look.hint({ role: 'label',
+      element: item(ui.scenery, 'p', copy, { class: 'annotation ' + className }) });
+    const heading = label(cue, 'scene-line');
+    const afterMast = $('#mast').getBoundingClientRect().bottom + 8 + heading.offsetHeight / 2;
+    position(heading, layout.w / 2, Math.max(afterMast, layout.h * (layout.short ? .30 : .285)));
     if (S.index === 1 || (S.index >= 4 && S.index <= 13)) {
-      const card = item(ui.scenery, 'p', C.licence, { class: 'annotation rights-slip' });
-      position(card, layout.w / 2, layout.h * .842);
+      const card = label(C.licence, 'rights-slip');
+      position(card, layout.w / 2, layout.h * (layout.phone && !layout.short ? .882 : .842));
     } else if (S.rush >= 0) {
-      const slip = item(ui.scenery, 'p', t('condition', S), { class: 'annotation travel-slip' });
-      position(slip, layout.w / 2, layout.h * .842);
+      const slip = label(t('condition', S), 'travel-slip');
+      position(slip, layout.w / 2, layout.h * (layout.phone && !layout.short ? .882 : .842));
     }
   }
 
   ui.objects.inert = paused || result !== 'playing';
   ui.end.hidden = result === 'playing';
   ui.menu.hidden = !paused;
-  ui.news.hidden = result !== 'playing' || S.index < 3;
+  // Promise, copy and credit are drawn on the desk; the toast only reports a failed load.
+  ui.news.hidden = true;
   const promise = { creator: 'promiseKept', editor: 'promiseEditor', none: 'promiseNone' }[S.promise];
-  const copies = { feature: 'featureCopy', alternate: 'alternateCopy', house: 'houseCopy' };
-  const copy = copies[S.material] ? t('material', { copy: C[copies[S.material]] }) : C.noMaterial;
-  text(ui.news, [C[promise], copy, S.material !== 'house' && S.index > 7 ? C[S.credit ? 'creditOk' : 'creditMissing'] : '']
-    .filter(Boolean).join(' · '));
   if (result !== 'playing') {
     text($('#end h2'), C[S.ending]);
     const causes = { feature: 'reasonFeature', alternate: 'reasonAlternate', house: 'reasonHouse',
       rights: 'reasonRights', attribution: 'reasonAttribution', late: 'reasonLate', quiet: 'reasonQuiet', hold: 'reasonHold' };
     const cause = $('#end [data-ga-cause]');
-    cause.dataset.gaCause = S.ending === 'late' ? 'time' : S.ending === 'quiet' ? 'reach' : 'permission';
+    cause.dataset.gaCause = { late: 'time', quiet: 'reach', rights: 'permission', attribution: 'credit', hold: 'hold' }[S.ending] ?? S.ending;
     text(cause, t(causes[S.ending], S));
     text($('#end .recap'), C[promise]);
     $('#tally').replaceChildren();
@@ -198,16 +241,7 @@ function showLife(S, elapsed, age) {
     text(bubble.lastElementChild, message);
     const c = portrait.getContext('2d');
     c.setTransform(portrait.width / 28, 0, 0, portrait.height / 28, 0, 0);
-    c.fillStyle = actor.id === 'creator' ? palette.accent : palette.success;
-    c.fillRect(0, 0, 28, 28);
-    c.fillStyle = palette.surface;
-    c.beginPath();
-    c.ellipse(14, 14, 8, 9, 0, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = palette.ink;
-    c.fillRect(11, 13, 2, 2);
-    c.fillRect(17, 13, 2, 2);
-    c.fillRect(12, 18, 5, 1);
+    scene.paintPortrait(c, actor.id);
     Object.assign(bubble.dataset, {
       gaLifeSpeech: opening ? 'arrival-' + dialog : 'reply-' + S.index,
       speaker: actor.id, recipient: opening ? actors[1 - dialog]?.id ?? '' : '',
@@ -220,24 +254,46 @@ function showLife(S, elapsed, age) {
   bubble.style.setProperty('--tail', Math.round(actor.x - x) + 'px');
   position(bubble, x, actor.y);
 }
-function draw(now) {
+function draw() {
+  // rAF timestamps are not guaranteed to advance under automation clocks; read the play clock directly.
+  const now = clock();
   if (size()) renderDOM();
   const frameTime = paused ? stoppedAt : now;
   const age = frameTime - actionAt;
   const elapsed = Math.max(0, (frameTime - startedAt) / 1000);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  actors = scene.paint(ctx, layout, palette, presentation.art.room, kernel.S, {
-    motion: !reduced.matches, idle: reduced.matches ? 0 : elapsed, age, status: G.status(),
+  actors = scene.paint(ctx, layout, presentation.art, kernel.S, {
+    motion: !reduced.matches, idle: elapsed, age, status: G.status(), legal: G.legalActions(), cue: actionCue,
   });
   showLife(kernel.S, elapsed, age);
   requestAnimationFrame(draw);
 }
 
+function syncAudio() {
+  const flow = document.documentElement.dataset.gaState;
+  const quiet = paused || document.hidden || flow === 'paused';
+  if (quiet !== audiblePause) {
+    audiblePause = quiet;
+    if (quiet) audio.pause();
+    else void audio.resume();
+  }
+  const index = kernel.S?.index ?? 0;
+  audio.setVolume(index >= 14 ? .79 : index >= 7 ? .70 : .60);
+  audio.setBed(!quiet && flow === 'playing' && G.status() === 'playing' && ![7, 14].includes(index));
+}
+document.addEventListener('visibilitychange', syncAudio);
+window.addEventListener('ga:run-state', syncAudio);
+window.addEventListener('pagehide', ({ persisted }) => { if (!persisted) void audio.dispose(); });
+
 kernel.on((event, action) => {
   if (event === 'reset' || event === 'restore') {
-    startedAt = performance.now();
+    startedAt = clock();
     actionAt = -10000;
-  } else actionAt = performance.now();
+    actionCue = undefined;
+    audio.reset();
+    audiblePause = false;
+    if (event === 'reset') pauseFocus.show(false);
+  } else actionAt = clock();
   renderDOM();
   if (event === 'reset' || event === 'restore') {
     tutorial?.start();
@@ -246,22 +302,35 @@ kernel.on((event, action) => {
   }
   if (event === 'step') {
     if (!tutorial?.actionApplied(action.id) && kernel.S.index <= 2) tutorial?.skip();
-    if (sound) playCue(G.status() === 'won' ? 'won' : kernel.S.ok ? 'good' : 'miss',
-      presentation.art.room === 'cinema' ? 'square' : 'triangle');
+    const S = kernel.S, status = G.status();
+    const occurrence = 'decision-' + S.index;
+    actionCue = scene.actionFeedback(layout, action.id, S, status, previous);
+    audio.emit({ role: 'ack', occurrence });
+    const terminal = { won: 'win', lost: 'loss', draw: 'draw' }[status];
+    const success = S.reach > previous.reach || S.permission && !previous.permission || S.delivered && !previous.delivered;
+    const role = terminal ?? (action.id === 'wait' ? 'mistake' :
+      ['open', 'read'].includes(action.id) ? 'contact' : success ? 'success' : undefined);
+    if (role) audio.emit({ role, occurrence });
+    const pressure = S.time <= 2 || S.index >= 18 && S.reach < S.target;
+    if (!terminal && pressure && !previous.pressure) audio.emit({ role: 'pressure', occurrence });
   }
+  const { index, reach, time, target, material, permission, delivered } = kernel.S;
+  previous = { reach, material, permission, delivered, pressure: time <= 2 || index >= 18 && reach < target };
+  syncAudio();
 });
 
 function togglePause(next) {
   if (G.status() !== 'playing') return;
-  const now = performance.now();
-  if (next) stoppedAt = now;
+  const now = clock();
+  if (next) { stoppedAt = now; pauseFocus.remember(); }
   else {
     startedAt += now - stoppedAt;
     actionAt += now - stoppedAt;
   }
   paused = next;
   renderDOM();
-  (paused ? ui.resume : ui.pause).focus();
+  pauseFocus.show(next, !next);
+  syncAudio();
 }
 function restart() {
   paused = false;
@@ -273,7 +342,8 @@ ui.resume.onclick = () => togglePause(false);
 ui.restart.onclick = ui.reset.onclick = restart;
 ui.sound.onclick = () => {
   sound = !sound;
-  if (sound) playCue('good', 'triangle');
+  void audio.setEnabled(sound);
+  syncAudio();
   renderDOM();
 };
 ui.locale.onclick = () => {
@@ -294,10 +364,13 @@ try {
     dictionary[locale] = await response.json();
   }));
   G.reset(seed);
+  await document.fonts.ready;
+  renderDOM();
   tutorial = createTutorial({ script: presentation.tutorial, strings: local(), onReplay: restart });
   requestAnimationFrame(draw);
   window.__GA_READY__ = true;
 } catch (error) {
+  ui.news.hidden = false;
   text(ui.news, error.message);
   throw error;
 }

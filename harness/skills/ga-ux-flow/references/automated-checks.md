@@ -42,7 +42,7 @@ with `t` in ms since the first interactive frame, into `window.__GA_LOG__`; neve
 | ID | Check | Threshold | How |
 |----|-------|-----------|-----|
 | G1 | meaningful non-idle action at t0 | ≥ 1 | after `reset(seed)` and first frame: `legalActions().some(a => !a.idle)` **and** that action's element is visible, in viewport, enabled (`!el.disabled && el.getAttribute('aria-disabled') !== 'true'`), unobstructed, on every viewport. The DOM part matters: an action in the API but under a modal fails |
-| G2 | actions visible at start | ≤ 4 | count visible, in-viewport `[data-ga-action]` plus visible `button[disabled]` (disabled options are still read) at t0, per viewport; include the idle action |
+| G2 | kinds of action at start | ≤ 4 | count distinct `type` values (default: ID minus a trailing `-number`) of the non-idle `legalActions()` after `reset(1)`; many targets of one verb are one kind |
 | G3 | blind time to first purposeful action | median ≤ 30 s; any > 60 s = P1 | from `playtest.json` `firstPurposefulActionSeconds`, cross-checked with `__GA_LOG__` first non-idle click; definition in onboarding.md |
 | G4 | text overlap | 0 | `frameMetrics` in `harness/cli/lib/art.mjs`, run on every sampled state × viewport (today: art shots only) and at text scale 2 (U14) |
 | G5 | readability | text ≥ 18 px @1080p, contrast ≥ 4.5:1, nothing off screen | `readability` suite; extend to `phoneP` with ≥ 16 CSS px and to sampled states, not only the first 6 steps |
@@ -53,7 +53,7 @@ for `firstlook`. Repeat the first-minute path in both locales. Keep readable lab
 the sampled action controls in normal play and check the scene, response and endings
 again with text concealed in `notext`.
 
-## 3. Proposed checks (U1–U27)
+## 3. Proposed checks (U1–U28)
 
 ### Flow and onboarding
 
@@ -88,6 +88,11 @@ Click `[data-ga-ui=start]`: `data-ga-state` becomes `playing`. Click `[data-ga-u
 `[data-ga-ui=reset]`: the game returns to `ready` with its starting values. Keyboard: Enter or
 Space from `ready` starts, Escape toggles pause, R from `paused` resets. Report which control or
 key failed; a game with no state attribute reports NOT_RUN.
+
+**U28 Play is not a choice menu** (FAIL). At the layout sizes, a sampled decision is a choice
+menu when two or more enabled moves are all worded buttons (≥ 4 CJK characters or ≥ 8 letters,
+no picture inside) stacked in one column or one row of equal boxes. Cards and pictured targets
+are objects. FAIL when ≥ 4 decisions were sampled and ≥ 75 % are choice menus.
 
 ### Consequences, risk, limits
 
@@ -214,7 +219,7 @@ tiles. Use the tile check as a proxy for visual grouping, then confirm by eye.
 | ID | Threshold | Severity | Source |
 |----|-----------|----------|--------|
 | G1 | ≥ 1 non-idle action visible, enabled, unobstructed at t0 | FAIL | baseline check |
-| G2 | ≤ 4 visible actions at t0 | FAIL | baseline check; Cowan 2001 (~4 chunks) |
+| G2 | ≤ 4 kinds of non-idle action at t0 | FAIL | baseline check; Cowan 2001 (~4 chunks) |
 | G3 | median TTFPA ≤ 30 s | FAIL | baseline check; ga-game-design |
 | G4 | 0 overlaps | FAIL | baseline check |
 | G5 | ≥ 18 px @1080p, ≥ 4.5:1 | FAIL | harness; web accessibility criterion 1.4.3; platform criterion 101 |
@@ -242,6 +247,7 @@ tiles. Use the tile check as a proxy for visual grouping, then confirm by eye.
 | U25 | primary in top-10 % salient tiles | WARN | heuristic |
 | U26 | every legal action reachable, ≤ 1 UI click deep | FAIL | player-flow §2 |
 | U27 | start pauses the clock; pause freezes it; reset returns to ready | FAIL | ux-contract.md; house rule |
+| U28 | < 75 % of sampled decisions are a worded choice menu | FAIL | product rule 5 |
 
 ## 5. Where they fit
 

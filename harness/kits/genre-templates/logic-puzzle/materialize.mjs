@@ -1,8 +1,60 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { runInNewContext } from 'node:vm';
-import { advice } from './rules/solver.mjs';
+import { advice } from './game/data/solver.mjs';
 import { expectedRules } from './build-rules.mjs';
+import { stagePackAudio } from '../../style-packs/_shared/audio/stage.mjs';
+
+const looks = ['cozy-pixel', 'ink-and-paper', 'bold-comic'];
+const packRead = (file) => readFileSync(new URL('../../style-packs/' + file, import.meta.url), 'utf8');
+
+function lookFiles(pack, locales, facade) {
+  const legacy = !looks.includes(pack?.id);
+  const adapter = legacy ? 'ink-and-paper' : pack.id;
+  const paths = ['_shared/draw.mjs', '_shared/recipes.mjs', '_shared/look/index.mjs',
+    '_shared/look/geometry.mjs', '_shared/look/content.mjs', '_shared/look/presentation.mjs',
+    '_shared/look/overlay.css', adapter + '/look.mjs', adapter + '/look.css', adapter + '/look/logic-puzzle.mjs'];
+  const names = (key) => Object.fromEntries(LANGS.map((locale) => [locale, locales[locale][key]]));
+  const content = { roles: {
+    'wire-connector': { noun: names('straight'), visual: { symbol: 'three-lane-plug' } },
+    'wire-probe': { noun: names('baysTitle'), visual: { symbol: 'lettered-socket' }, cues: {
+      contact: { text: names('confirm') }, rejected: { text: names('crossed') },
+      passed: { text: names('paperPass') }, spent: { text: names('held') },
+      won: { text: names('winReason') }, lost: { text: names('lossReason') },
+    } },
+  } };
+  return {
+    ...Object.fromEntries(paths.map((file) => ['game/look-packs/' + file, packRead(file)])),
+    'game/data/content.json': json(content),
+    'game/art-look.js': `import { createLook, role } from './look-packs/_shared/look/index.mjs';
+import { createContentBindings } from './look-packs/_shared/look/content.mjs';
+import { createPresentation } from './look-packs/_shared/look/presentation.mjs';
+import topic from './data/content.json' with { type: 'json' };
+import { pack as base } from './look-packs/${adapter}/look.mjs';
+import { style as adapter } from './look-packs/${adapter}/look/logic-puzzle.mjs';
+import { requirements, wireRoles, connectorIcon, vectorStyle } from './look-roles.mjs';
+
+const style = ${legacy ? 'vectorStyle(adapter)' : 'adapter'};
+const painters = wireRoles(style);
+const pack = { ...base, resolution: 1 }; // Pixel hardware uses stepped geometry; keep the pin letters at full resolution.
+for (const [method, entries] of Object.entries(requirements)) {
+  const roles = { ...base[method].roles };
+  for (const [name, states] of Object.entries(entries)) {
+    if (typeof painters[name] !== 'function') throw new Error('Missing logic puzzle look role: ' + name);
+    roles[name] = role(painters[name], states);
+  }
+  pack[method] = { ...base[method], roles };
+}
+const content = createContentBindings(topic, { required: ['wire-connector', 'wire-probe'] });
+export const look = createLook(pack, { content });
+export const presentation = createPresentation(content, { motion: ${JSON.stringify(pack?.motion)} }, {
+  default: { treatment: style.treatment, durationMs: 1080 },
+});
+export const variant = ${JSON.stringify(facade)};
+export const plugIcon = (piece) => connectorIcon(piece, style.icon);
+`,
+  };
+}
 
 export const logicTemplates = ['logic-puzzle'];
 const json = (value) => JSON.stringify(value, null, 2) + '\n';
@@ -11,10 +63,15 @@ const array = (items) => ({ type: 'array', items });
 const object = (properties) => ({ type: 'object', properties });
 const LANGS = ['zh-CN', 'en'];
 const MOVES = ['straight', 'cross-top', 'cross-bottom', 'undo', 'wait', 'test'];
+// Interface copy shared by every theme: the move price and the fresh moves a board change brings.
+const UI_COPY = {
+  en: { stepCost: '−1 per move', nextBoard: 'Next board {n} moves' },
+  'zh-CN': { stepCost: '每步 −1', nextBoard: '换板 {n} 步' },
+};
 const GOAL = 'Compose adjacent wire swaps while keeping every visible probe connected to its marked input.';
+// One taught click. After it the goal line names the next goal ('next'); the player picks the plug.
 const STEPS = [
   { action: 'cross-top', prompt: 'first', confirm: 'confirm' },
-  { action: 'cross-bottom', prompt: 'next', confirm: 'secondConfirm' },
 ];
 const KNOWLEDGE = {
   version: 1,
@@ -83,10 +140,11 @@ export function logicFiles(family, root, config, theme, options, styleFiles, { c
   if (!logicTemplates.includes(family)) throw new Error('Unrecognized wire-map template');
   const files = (name) => readFileSync(path.join(root, name), 'utf8');
   validateTheme(theme, JSON.parse(files('theme.json')));
-  const locales = structuredClone(theme.locales);
+  const locales = Object.fromEntries(LANGS.map((lang) => [lang, { ...UI_COPY[lang], ...structuredClone(theme.locales[lang]) }]));
   if (options.title) locales.en.title = options.title;
   if (options.titleZh) locales['zh-CN'].title = options.titleZh;
-  const { css, pack, look } = styleFiles(theme, {
+  if (options.pack !== undefined && !looks.includes(options.pack)) throw new Error('Logic puzzle looks: ' + looks.join(', '));
+  const { css, pack, look } = styleFiles({ ...theme, pack: options.pack ?? theme.pack }, {
     title: 'Wire map', style: 'motion-graphics', dimension: '2d',
     camera: 'Straight-on continuity bench with an open window over the light fixtures',
     palette: ['#fbf4da', '#fff8e2', '#163346', '#3a6357', '#fff7dc', '#ad402c', '#387664', '#5699ac', '#173449', '#d0dfb3'],
@@ -101,12 +159,19 @@ export function logicFiles(family, root, config, theme, options, styleFiles, { c
     look, art: { line: 'code', staging: { cases: cases
       .filter(({ id }) => ['opening-cross-top', 'opening-straight', 'transfer-cross-bottom', 'dispatch-test'].includes(id))
       .map((item) => ({ ...item, actor: 'tester' })) } },
+    ...(LANGS.every((lang) => locales[lang].title === 'XXX') && { material: { version: 1, kind: 'template' } }),
     ...(pack && { templateStyle: { pack: pack.id, version: pack.version, status: 'preview' } }),
+    // One bench tester stands in the lamp window and reacts to every plug and test; nobody else is on stage.
+    life: { cast: 'solo' },
+    // Moves are spent from one per-board budget; no action has its own per-turn use limit. A shift is lost
+    // when a board fails (a wrong wire at a mark, or an open bay when its moves run out), named on the result.
+    ux: { turnLimits: false, loss: 'event' },
     onboarding: { firstAction: STEPS[0].action },
     firstlook: Object.fromEntries(LANGS.map((lang) => {
       const copy = locales[lang];
-      return [lang, { about: [copy.title, copy.subtitle], goal: [copy.goal],
-        firstAction: [copy['cross-top']], confirmed: [copy.confirm], nextAction: [copy['cross-bottom']] }];
+      const intent = theme.firstlook?.[lang]?.about ?? copy.goal;
+      return [lang, { about: [...new Set([intent, copy.title, copy.subtitle].filter((text) => text !== 'XXX'))], goal: [copy.goal],
+        firstAction: [copy['cross-top']], confirmed: [copy.confirm], nextAction: [copy.next] }];
     })),
     anim: { cases },
     perf: { firstFrameMark: true, actions: ['cross-top', 'cross-bottom'] },
@@ -141,28 +206,32 @@ export function logicFiles(family, root, config, theme, options, styleFiles, { c
       { turn: 0, intendedDifficulty: 1 }, { turn: 5, intendedDifficulty: 2 }, { turn: 13, intendedDifficulty: 4 },
     ] },
   };
-  return {
-    ...Object.fromEntries(['materialize.mjs', 'build-rules.mjs', 'env-card.md', 'rules/solver.mjs', 'rules/domain.js',
-      'agents/informed.mjs', 'design/art.md', 'design/design.md', 'design/references.md',
-      'design/wire-map-v1.md', 'game/scene.js', 'game/scene.css', 'game/shell.js'].map((file) => [file, files(file)])),
-    'agents/solver.mjs': files('rules/solver.mjs'),
-    'agents/policy.mjs': files('agents/policy.mjs').replace('../rules/solver.mjs', './solver.mjs'),
+  const audioPack = pack?.audio?.semantic ? pack : JSON.parse(packRead('flat-vector/pack.json'));
+  const adapter = looks.includes(pack?.id) ? pack.id : 'ink-and-paper';
+  return stagePackAudio(audioPack, {
+    ...lookFiles(pack, locales, theme.art.facade),
+    ...Object.fromEntries(['build-rules.mjs', 'env-card.md', 'game/data/solver.mjs', 'game/data/domain.js',
+      'agents/informed.mjs', 'agents/policy.mjs', 'design/art.md', 'design/design.md', 'design/references.md',
+      'design/wire-map-v1.md', 'game/scene.js', 'game/scene.css', 'game/shell.js', 'game/look-roles.mjs'].map((file) => [file, files(file)])),
     'ga.json': json(manifest), 'requirements.json': json(requirements), 'theme.json': json({ ...theme, locales }),
     'design/knowledge.json': json(KNOWLEDGE), 'design/levels.json': json(levels),
     'game/graybox.css': css,
     'game/index.html': files('game/index.html').replace(/data-facade="[^"]*"/, 'data-facade="' + theme.art.facade + '"')
+      .replace('</head>', '  <link rel="stylesheet" href="look-packs/_shared/look/overlay.css">\n' +
+        '  <link rel="stylesheet" href="look-packs/' + adapter + '/look.css">\n</head>')
       .replace(/data-pack="[^"]*"/, 'data-pack="' + (pack?.id || 'template-default') + '"'),
     'game/tutorial.mjs': files('game/tutorial.mjs'),
     'game/shell.css': readShared('shell.css'), 'game/tutorial.css': readShared('tutorial.css'),
-    'game/ga-kernel.js': kernel, 'game/sound.js': readShared('sound.js'),
+    'game/ga-kernel.js': kernel,
     'game/presentation.js': 'export default ' + JSON.stringify({ tutorial: { version: 1, goal: 'goal', steps: STEPS } }) + ';\n',
     'game/data/rules.json': json(config), 'game/rules.js': rules,
     'game/assets/manifest.json': json({ assets: [], provenance: [
-      { source: 'Game-Anything template', files: ['game/scene.js', 'game/scene.css'], use: 'Original code-drawn workbench and scenery' },
-      { source: 'Game-Anything shared template', files: ['game/ga-kernel.js', 'game/shell.css', 'game/sound.js', 'game/tutorial.mjs'],
+      { source: 'Game-Anything template', files: ['game/scene.js', 'game/scene.css', 'game/look-roles.mjs',
+        'game/look-packs/' + adapter + '/look/logic-puzzle.mjs'], use: 'Original code-drawn workbench and scenery' },
+      { source: 'Game-Anything shared template', files: ['game/ga-kernel.js', 'game/shell.css', 'game/audio/mixer.mjs', 'game/audio/cues.mjs', 'game/tutorial.mjs'],
         use: 'In-repository runtime, control shell, synthesized audio and tutorial' },
       { source: 'Game-Anything style catalogue', files: ['game/graybox.css'], use: pack ? pack.id + ' preview tokens and component rules' : 'Template tokens' },
     ] }),
     ...Object.fromEntries(LANGS.map((lang) => ['game/i18n/' + lang + '.json', json(locales[lang])])),
-  };
+  });
 }

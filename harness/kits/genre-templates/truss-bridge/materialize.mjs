@@ -5,10 +5,13 @@ import { fileURLToPath } from 'node:url';
 import { pinnedStyleFiles } from '../balance-3d/pinned-style.mjs';
 import { compileRules, stockIds } from './build-rules.mjs';
 import { publishDirectory } from '../_shared/publish-dir.mjs';
+import { stagePackAudio } from '../../style-packs/_shared/audio/stage.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const repo = fileURLToPath(new URL('../../../..', import.meta.url));
 const shared = path.join(repo, 'harness/kits/genre-templates', '_shared');
+const styles = path.join(repo, 'harness/kits/style-packs');
+const looks = JSON.parse(readFileSync(path.join(root, 'template.json'), 'utf8')).looks;
 const langs = ['zh-CN', 'en'];
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const read = (name) => readFileSync(path.join(root, name), 'utf8');
@@ -35,18 +38,19 @@ const sections = [
 
 function localeFiles(theme, config, { title, titleZh }) {
   const sharedCopy = JSON.parse(read('copy.json'));
-  const required = ['title', 'goal', 'first', 'next', 'crewReply'];
+  const required = ['title', 'goal', 'about', 'first', 'next', 'crewReply'];
   return Object.fromEntries(langs.map((lang) => {
     const authored = theme.locales?.[lang];
     if (!authored || !required.every((key) => text(authored[key])) ||
-        !sameKeys(authored.materials, stockIds) || !sameKeys(authored.sites, config.sites.map(({ id }) => id)) ||
+        !sameKeys(authored.materials, stockIds) || !sameKeys(authored.short, stockIds) ||
+        !sameKeys(authored.sites, config.sites.map(({ id }) => id)) ||
         !sameKeys(authored.vehicles, Object.keys(config.trucks))) {
       throw new Error('Truss theme needs complete ' + lang + ' copy for the rule table');
     }
     return [lang, {
       ...sharedCopy[lang], ...authored,
       title: (lang === 'en' ? title : titleZh) ?? authored.title,
-      subtitle: authored.goal,
+      subtitle: authored.subtitle ?? 'XXX',
     }];
   }));
 }
@@ -81,23 +85,26 @@ function environment(config) {
 
 export function trussBridgeFiles(config, theme, options = {}) {
   const compiled = compileRules(config, read('rules/domain.js'));
-  if (!slug.test(theme.id ?? '') || !slug.test(theme.setting ?? '') || !slug.test(options.id ?? theme.id) ||
+  if (!slug.test(theme.id ?? '') || (theme.setting !== 'XXX' && !slug.test(theme.setting ?? '')) || !slug.test(options.id ?? theme.id) ||
       !text(theme.world) || ![options.title, options.titleZh].every((s) => s === undefined || text(s)) ||
       !['kiln', 'canopy', 'relay'].includes(theme.art?.backdrop) || !['pots', 'seedlings', 'cells'].includes(theme.art?.cargo) ||
       !['highlight', 'roof', 'load', 'heat'].every((key) => /^#[a-f0-9]{6}$/i.test(theme.art?.swatches?.[key] ?? ''))) {
     throw new Error('Truss theme needs a slug, setting, world, art slots and four hex swatches');
   }
-  const packId = options.style ?? theme.pack;
+  if (options.pack !== undefined && !looks.includes(options.pack)) {
+    throw new Error('Choose a truss-bridge look: ' + looks.join(', '));
+  }
+  const packId = options.pack ?? options.style ?? theme.pack;
   if (!slug.test(packId ?? '')) throw new Error('Choose a 2D style pack for the truss bridge');
   const pack = JSON.parse(readFileSync(path.join(repo, 'harness/kits/style-packs', packId, 'pack.json'), 'utf8'));
-  if (pack.dimension !== '2d' || !pack.engines.includes('plain')) throw new Error('Choose a 2D Canvas-compatible pack');
+  if (!['2d', '2.5d'].includes(pack.dimension) || !pack.engines.includes('plain')) throw new Error('Choose a 2D Canvas-compatible pack');
   const { review, ...packDefinition } = pack;
   const pinned = pinnedStyleFiles(repo, packDefinition);
   const copies = localeFiles(theme, config, options);
   const id = options.id ?? theme.id;
   const firstlook = Object.fromEntries(langs.map((lang) => {
     const c = copies[lang];
-    return [lang, { about: [c.title, c.goal], goal: [c.goal], firstAction: [c.first],
+    return [lang, { about: [c.about], goal: [c.goal], firstAction: [c.first],
       confirmed: [c.confirm], nextAction: [c.next] }];
   }));
   const tutorial = {
@@ -107,6 +114,7 @@ export function trussBridgeFiles(config, theme, options = {}) {
   };
   const first = tutorial.steps[0].action;
   const manifest = {
+    ...(langs.every((lang) => copies[lang].title === 'XXX') && { material: { version: 1, kind: 'template' } }),
     id, title: copies.en.title, version: '0.1.0', pipeline: 2, template: 'truss-bridge',
     genre: 'Bridge-building physics puzzle', engine: 'plain', entry: 'game/index.html',
     domain: config.domain, knowledgeGoal: goal, minutes: 6,
@@ -117,7 +125,14 @@ export function trussBridgeFiles(config, theme, options = {}) {
       camera: 'Side-on cutaway with a working gantry, exposed joints and axle contacts.',
       palette: [...new Set([...Object.values(pack.tokens.palette), ...Object.values(theme.art.swatches)])],
       conceit: theme.world },
-    art: { line: 'code' }, style: { pack: pack.id }, onboarding: { firstAction: first }, firstlook,
+    // The crew lead on the approach answers every fit, stock choice and test in the painted frame.
+    art: { line: 'code', staging: { cases: tutorial.steps.map(({ action }, i, steps) =>
+      ({ id: 'crew-' + action, actor: 'crew', seed: 1, action, prefix: steps.slice(0, i).map((step) => step.action) })) } },
+    // One crew lead works the span; nobody else is on screen or speaks after the opening line.
+    life: { cast: 'solo' },
+    // Every edit spends one move of the day's clock; no action has a per-turn use limit.
+    ux: { turnLimits: false },
+    style: { pack: pack.id }, onboarding: { firstAction: first }, firstlook,
     i18n: { default: 'zh-CN', locales: langs, dir: 'game/i18n', viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
     anim: { cases: [first, tutorial.steps[1].action, 'slot-4'].map((action, i, actions) =>
       ({ id: 'fit-' + action, seed: 1, action, prefix: actions.slice(0, i) })) },
@@ -147,7 +162,8 @@ export function trussBridgeFiles(config, theme, options = {}) {
         kind: first ? 'teach' : climax ? 'climax' : 'practise',
         intendedDifficulty: Math.min(5, i + 1),
         newConcepts: [...concepts, ...(i === pierIntro ? ['Read forces near an interior pier'] : [])],
-        rules: first ? ['K1', 'K2', 'K5'] : ['K2', 'K4', 'K5',
+        // The practice span offers one stock, so sizing members (K5) starts with the second span.
+        rules: first ? ['K1', 'K2'] : ['K2', 'K4', 'K5',
           ...(site.tools.includes('cable') ? ['K3', ...(site.pier ? ['K6'] : [])] : [])],
         goal,
       };
@@ -167,7 +183,17 @@ export function trussBridgeFiles(config, theme, options = {}) {
           expect: 'st === "playing" && s.siteIndex === 1 && s.lastTest.pass && s.reward === 0.5 && s.score === s.results[0].left + 10' } },
     ],
   };
+  const adapter = looks.includes(pack.id) ? pack.id : 'ink-and-paper';
+  const artAsset = (file) => readFileSync(path.join(styles, file), 'utf8');
   const chunks = {
+    ...Object.fromEntries([
+      '_shared/draw.mjs', '_shared/recipes.mjs', '_shared/look/index.mjs', '_shared/look/geometry.mjs',
+      '_shared/look/content.mjs', '_shared/look/presentation.mjs', '_shared/look/overlay.css',
+      adapter + '/look.mjs', adapter + '/look.css', adapter + '/look/truss-bridge.mjs',
+    ].map((file) => ['game/look-packs/' + file, artAsset(file)])),
+    'game/data/content.json': json(topicContent(theme, config, copies)),
+    'game/art-look.js': lookModule(adapter, pack.motion),
+    'game/look-roles.mjs': read('game/look-roles.mjs'),
     ...pinned.files,
     'ga.json': json(manifest), 'requirements.json': json(requirements), 'theme.json': json({ ...theme, id, pack: pack.id, locales: theme.locales }),
     'design/knowledge.json': json(knowledge), 'design/levels.json': json(levels), 'design/references.md': read('design/references.md'),
@@ -176,19 +202,53 @@ export function trussBridgeFiles(config, theme, options = {}) {
     'game/assets/manifest.json': json({ assets: pinned.assets }),
     'game/index.html': readFileSync(path.join(shared, 'index.html'), 'utf8')
       .replace('href="graybox.css" data-ga-graybox', 'href="style-pack/entry.css" data-ga-style')
-      .replace('data-ga-goal>', 'data-ga-goal data-ga-copy="subtitle">')
+      .replaceAll('data-ga-goal>', 'data-ga-goal data-ga-copy="goal">')
+      .replace('</head>', '  <link rel="stylesheet" href="look-packs/_shared/look/overlay.css">\n' +
+        '  <link rel="stylesheet" href="look-packs/' + adapter + '/look.css">\n</head>')
       .replace('  <meta charset="utf-8">', '  <meta charset="utf-8">\n  <meta name="theme-color" content="' + pack.tokens.palette.sky + '">'),
     'game/ga-kernel.js': readFileSync(path.join(shared, 'ga-kernel.js'), 'utf8'),
-    ...Object.fromEntries(['sound.js', 'shell.css', 'tutorial.css'].map((file) => [
+    ...Object.fromEntries(['shell.css', 'tutorial.css'].map((file) => [
       'game/' + file, readFileSync(path.join(shared, file), 'utf8'),
     ])),
     'game/tutorial.mjs': readFileSync(path.join(repo, 'harness/skills/ga-ux-flow/kit/tutorial.mjs'), 'utf8'),
     ...Object.fromEntries(['scene.js', 'scene.css', 'shell.js'].map((file) => ['game/' + file, read('game/' + file)])),
-    'game/presentation.js': 'export default ' + json({ tutorial, art: theme.art, pack: pack.id }),
+    'game/presentation.js': 'export default ' + json({ tutorial, pack: pack.id }),
     'game/data/domain.source.txt': read('rules/domain.js'), 'game/data/rules.json': json(config), 'game/rules.js': compiled,
     ...Object.fromEntries(langs.map((lang) => ['game/i18n/' + lang + '.json', json(copies[lang])])),
   };
-  return chunks;
+  return stagePackAudio(pack, chunks, { materials: [] });
+}
+
+function topicContent(theme, config, copies) {
+  const names = (field, key) => Object.fromEntries(langs.map((lang) => [lang, copies[lang][field][key]]));
+  const roles = {
+    'bridge-valley': { noun: names('sites', config.sites[0].id), visual: { symbol: theme.art.backdrop } },
+    'bridge-crew': { noun: { en: 'Crew lead', 'zh-CN': '工长' }, visual: { symbol: 'crew-lead' } },
+  };
+  for (const truck of Object.keys(config.trucks)) {
+    roles['cart-' + truck] = { noun: names('vehicles', truck), visual: { symbol: theme.art.cargo } };
+  }
+  for (const material of stockIds) {
+    roles['member-' + material] = { noun: names('materials', material), visual: { symbol: material } };
+  }
+  return { roles };
+}
+
+function lookModule(adapter, motion) {
+  return `import { createLook } from './look-packs/_shared/look/index.mjs';
+import { createContentBindings } from './look-packs/_shared/look/content.mjs';
+import { createPresentation } from './look-packs/_shared/look/presentation.mjs';
+import { withBridgeRoles } from './look-roles.mjs';
+import topic from './data/content.json' with { type: 'json' };
+import { pack as base } from './look-packs/${adapter}/look.mjs';
+import { painters } from './look-packs/${adapter}/look/truss-bridge.mjs';
+
+const pack = withBridgeRoles(base, painters);
+export const content = createContentBindings(topic, { required: Object.keys(topic.roles).concat(['bridge-valley', 'bridge-crew',
+  'member-timber', 'member-steel', 'member-cable']) });
+export const look = createLook(pack, { content });
+export const presentation = createPresentation(content, { motion: ${JSON.stringify(motion)} }, pack.presentation);
+`;
 }
 
 function envCard(config, copy) {

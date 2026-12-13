@@ -77,6 +77,18 @@ Game-Anything 把学知识变成互动的游戏挑战，涵盖：
 
 ## 📰 近况
 
+- **2026-12-12** 🛠️ **八位贡献者的十一个社区修复** — Street Band 点「再玩一次」不再留着上一局的结果，Twelve Months at the Bank 和 Auntie Chen's Pills 切换语言后每一行都换成新语言，病人名字也一样（[@XAE-A-Xii](https://github.com/XAE-A-Xii)，[#38](https://github.com/HKUDS/Game-Anything/pull/38)、[#39](https://github.com/HKUDS/Game-Anything/pull/39)、[#40](https://github.com/HKUDS/Game-Anything/pull/40)、[#41](https://github.com/HKUDS/Game-Anything/pull/41)；其中 [#41](https://github.com/HKUDS/Game-Anything/pull/41) 让 `ga init` 拒绝不是小写短名的游戏 id）。智能体在一批操作里跨进下一个工地时，Truss Me! 的画面照常绘制（[@StAr1e](https://github.com/StAr1e)，[#32](https://github.com/HKUDS/Game-Anything/pull/32)；[@Komorebi-GZM](https://github.com/Komorebi-GZM)，[#37](https://github.com/HKUDS/Game-Anything/pull/37)）；3D 起步模板里跑者的影子平贴在坡面上（[@HEOJUNFO](https://github.com/HEOJUNFO)，[#49](https://github.com/HKUDS/Game-Anything/pull/49)）。
+  智能体与检查方面：`VecEnv.step_selected` 先核对所有下标再推进（[@TAN-Yiyang](https://github.com/TAN-Yiyang)，[#50](https://github.com/HKUDS/Game-Anything/pull/50)），Verifiers 适配器报告已经拿到的奖励（[@hccccc01333](https://github.com/hccccc01333)，[#36](https://github.com/HKUDS/Game-Anything/pull/36)），`ga arena` 拒绝会把同一局开两次的固定种子（[@ZiyanZhuang](https://github.com/ZiyanZhuang)，[#43](https://github.com/HKUDS/Game-Anything/pull/43)），`ga verify` 不再把模板里的读数误报为被遮挡，回放录制的一局时也不再让游戏时钟走动（[@xblover](https://github.com/xblover)，[#35](https://github.com/HKUDS/Game-Anything/pull/35)）。
+
+- **2026-12-11** 🧱 **玩法、画风、学科分开挑，检查真的去玩一遍** — 类型模板现在是素材：怎么玩、长什么样、教什么，可以分开选；每个 2D 模板都带三套画风，换的是画法，不只是颜色。`ga verify` 现在会沿着真实的一局去听音效，用键盘和触屏各玩一遍，并检查每一关是否真的改变了玩家的决定。有存档的游戏刷新后可以选继续或重来；`ga export` 能把游戏变成一个文件，老师直接发给学生，交出前会先离线完整玩一遍。
+  智能体也在同样的游戏里训练：留出的任务和训练用的不一样，只背开局的策略现在过不了。
+
+- **2026-12-10** 🎨 **先设计再套模板、默认生成美术、又多三个编程 agent** — 一句话需求现在先得到一份体验设计，再进入模板：由独立的评审按八项标准给候选概念打分，凡是带着玩家一步步走学科流程、或在屏幕上标出下一步的设计一律否决。每个类型模板新建出来就能通过 `ga verify`；每款新游戏会先写自己的美术设定，先出主视觉，再从中派生背景、角色和道具（`ga art`）。Gemini CLI、Antigravity CLI 和 DeepSeek Harness 加入评审宿主；Gemini 和 Antigravity 还能评判截图、在竞技场里出招。
+  `ga assets gen --provider meshy` 用你自己的 Meshy 密钥生成带贴图的 3D 模型（[@ChenZiHong-Gavin](https://github.com/ChenZiHong-Gavin)，[#5](https://github.com/HKUDS/Game-Anything/pull/5)）；每个生成服务现在都是一个文件，你可以加上自己的（`ga assets providers`）。另有几项社区贡献：Piece by Piece、Street Band 和 Truss Me! 把空格和回车留给当前聚焦的按钮，Space Courier 切换语言时不再重开这一局，Not One Atom 的天平只在每种元素都配平时才放平，Node 路径带空格时模型调用测试照常运行（[@XAE-A-Xii](https://github.com/XAE-A-Xii)，[#23](https://github.com/HKUDS/Game-Anything/pull/23)、[#24](https://github.com/HKUDS/Game-Anything/pull/24)、[#25](https://github.com/HKUDS/Game-Anything/pull/25)、[#26](https://github.com/HKUDS/Game-Anything/pull/26)）；GameHub 里的 GLB 模型保留贴图（[@HEOJUNFO](https://github.com/HEOJUNFO)，[#27](https://github.com/HKUDS/Game-Anything/pull/27)），最近五局面板也保持排版（[@ameya-amg](https://github.com/ameya-amg)，[#20](https://github.com/HKUDS/Game-Anything/pull/20)）。根据玩家反馈（[#21](https://github.com/HKUDS/Game-Anything/issues/21)、[#4](https://github.com/HKUDS/Game-Anything/issues/4)），Truss Me! 和 Big-O Warehouse 的结算画面写明了每个数字指什么，两款游戏在手机上的点按区域也更大了。
+
+<details>
+<summary>更早的近况</summary>
+
 - **2026-12-09** 🧩 **GameHub 能下载 Mod、游戏记住最近五局、agent 能看见自己做的东西** — GameHub 为五款你已经拥有的游戏提供持续生效的增强 Mod，每个都把一条真实规则加进你自己存档里的日常游玩。有人在游戏里完整玩过之前，每个下载都标着「未实测」；`ga mod release --preview` 可以在实测前先发布。
   新游戏会在结算画面显示最近五局，`ga serve` 让每款游戏重启后用同一个本地地址，这些记录因此不会丢（[@TAN-Yiyang](https://github.com/TAN-Yiyang)，[#16](https://github.com/HKUDS/Game-Anything/pull/16)）。`install.sh` 也会装一个浏览器，agent 可以给自己做的东西截图；设置 `GA_SKIP_BROWSER=1` 可以跳过。另有几项社区贡献：GameHub 里的开始和暂停面板保持居中（[@HEOJUNFO](https://github.com/HEOJUNFO)，[#18](https://github.com/HKUDS/Game-Anything/pull/18)）；带风格包的 `ga init` 能在 Windows 上运行（[@Ryo1996-04](https://github.com/Ryo1996-04)，[#17](https://github.com/HKUDS/Game-Anything/pull/17)）；Cozy Pixel 的面包房多了一个 CC0 授权的纸杯蛋糕（[@Abdeltoto](https://github.com/Abdeltoto)，[#12](https://github.com/HKUDS/Game-Anything/pull/12)）；README 写明了在 GameHub 和 AGX 竞技场里分别是谁在玩（[@Edson-Edwin](https://github.com/Edson-Edwin)，[#15](https://github.com/HKUDS/Game-Anything/pull/15)）。
 
@@ -85,9 +97,6 @@ Game-Anything 把学知识变成互动的游戏挑战，涵盖：
 
 - **2026-12-07** 🌠 **第一个社区贡献、一次安装全部编程 agent、`ga mod`** — 用 Bold Comic 风格包做太空游戏，可以直接用这张 CC0 授权的陨石贴图，它用校验和锁定并附离线副本，由 [@Yasas-Sri](https://github.com/Yasas-Sri) 贡献，见 [#2](https://github.com/HKUDS/Game-Anything/pull/2)。`install.sh <workspace>` 不再需要指定 agent：一次安装就给每个支持的编程 agent 放好各自的技能副本，`ga doctor` 会检查每个 agent 读取的目录，`ga init` 和模板构建现在也能在 Windows 上运行（[#1](https://github.com/HKUDS/Game-Anything/issues/1)）。
   `ga mod` 为六款游戏生成持续生效的增强 Mod。装进自己的存档或世界，就能在日常游玩中看到现实规则带来的变化。PR 的检查现在基于最新的 main 运行，main 上的修复不用 rebase 就能作用到已开的 PR。
-
-<details>
-<summary>更早的近况</summary>
 
 - **2026-12-06** 🚀 **首次发布** — `ga` 工具链、智能体接口和 GameHub 上的 16 款首发游戏。
 
@@ -165,6 +174,10 @@ Game-Anything 是一个简单的学习循环：
 
 [![16 款首发游戏的封面和实机画面](assets/readme/cover-wall.webp)][gamehub]
 
+### 给你已经在玩的游戏装模组
+
+模组给你已经在玩的游戏加一条真实规则，直接作用在你自己的存档或世界里。GameHub 上的每个下载，在有人进游戏实际玩通之前都标为"未测试"。[怎么做、怎么装](harness/skills/ga-mod/SKILL.md)
+
 ## 做一款自己的游戏
 
 Game-Anything 装在你的 AI 编程助手里，[快速上手](#快速上手)列了支持哪些助手和怎么安装。装好以后，用一句话说出想学什么，比如：
@@ -232,7 +245,7 @@ node harness/cli/ga.mjs --help
 
 ### 装进你的工作区
 
-在仓库根目录运行安装脚本。装一次，Codex、Claude Code、WorkBuddy、Gemini CLI、Cursor、OpenCode、GitHub Copilot 和 nanobot 都能用。要装进已有工作区，把 `$(mktemp -d)` 换成工作区路径。
+在仓库根目录运行安装脚本。装一次，Codex、Claude Code、WorkBuddy、Gemini CLI、Antigravity CLI、Cursor、OpenCode、DeepSeek Harness、GitHub Copilot 和 nanobot 都能用。要装进已有工作区，把 `$(mktemp -d)` 换成工作区路径。
 
 ```sh
 workspace=$(mktemp -d)
@@ -246,9 +259,11 @@ cd "$workspace"
 | Codex | ✓ | ✓ |
 | Claude Code | ✓ | ✓ |
 | WorkBuddy | ✓ | — |
-| Gemini CLI | — | — |
+| Gemini CLI | ✓ | ✓ |
+| Antigravity CLI | ✓ | ✓ |
 | Cursor | — | — |
 | OpenCode | — | — |
+| DeepSeek Harness | ✓ | — |
 | GitHub Copilot | — | — |
 | nanobot | — | — |
 <!-- /hosts:readme -->
@@ -320,7 +335,7 @@ Game-Anything 是装进 AI 编程工具里用的一套制作框架，分五层�
 | --- | --- |
 | 智能体环境 | `ga env`、`ga arena`、`ga window`、`ga runcard`、`ga wrap`、`ga evolve` |
 | 试玩和评审 | `ga validate`、`ga playtest`、`ga playtest-summary`、`ga session`、`ga blind-pack`、`ga blind-import`、`ga spec-check`、`ga build-id`、`ga record`、`ga shots`、`ga judge`、`ga judge calibrate` |
-| 构建和美术 | `ga edit`、`ga content check`、`ga style refresh`、`ga art-check`、`ga art-shots`、`ga art-board`、`ga assets lines`、`ga assets fetch`、`ga assets import`、`ga assets check`、`ga assets gen`、`ga team` |
+| 构建和美术 | `ga edit`、`ga content check`、`ga style refresh`、`ga art-check`、`ga art-shots`、`ga art-board`、`ga assets lines`、`ga assets fetch`、`ga assets import`、`ga assets check`、`ga assets gen`、`ga assets providers`、`ga team` |
 | 目录和安装 | `ga showcase`、`ga registry check`、`ga doctor`、`ga where` |
 
 </details>
@@ -449,7 +464,11 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 
 - **AI、编程和数据科学的游戏。** 现在讲计算机的只有大O仓库一款。接下来做机器学习（过拟合、梯度下降的学习率）、数据科学（A/B 测试的显著性、抽样偏差）和更多编程主题。
 - **更专业的游戏制作流程。** 让做游戏更像一个真正的工作室：策划、美术、音频、测试和制作各有明确的分工，各自交接、各自把关。
+- **每款游戏都有专业的画面。** 每款游戏按自己的风格生成美术，3D 模型、音效、配音和配乐来自主流生成服务，并优先查找开源素材、自动署名。
+- **创作画布。** 一款游戏的策划、美术、音频、代码和试玩截图摆在一起，一处就能看清、调整整个游戏。
+- **MOD 和插件市场。** 给已有游戏做的 MOD，以及教智能体新技能、新工具的插件，都在 GameHub 上分享和评分。
 - **更多领域知识变成人机共用的游戏。** 把更多领域的知识做成人玩得上头、智能体也能训练的游戏，既有我们做的，也有社区投稿。现在的游戏偏理工医（16 款里占 12 款），还没覆盖的有：历史、地理、文学、哲学、数学本身（概率、几何）。
+- **联机多人。** 和朋友在线一起玩。优先级较低，排在以上各项之后。
 
 ## 致谢
 
@@ -460,7 +479,7 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 <details>
 <summary>工具和编程助手</summary>
 
-Codex、Claude Code、WorkBuddy、CodeBuddy、Gemini CLI、Cursor、OpenCode、GitHub Copilot、nanobot、Blender、Node.js、npm、npx、Python、Gitleaks、Docker、GitHub、GitHub Actions、Playwright、Chromium、Chrome、Firefox、WebKit、Safari、FFmpeg、Sharp、Pillow、NumPy、glTF Transform
+Codex、Claude Code、WorkBuddy、CodeBuddy、Gemini CLI、Antigravity CLI、Cursor、OpenCode、DeepSeek Harness、GitHub Copilot、nanobot、Blender、Node.js、npm、npx、Python、Gitleaks、Docker、GitHub、GitHub Actions、Playwright、Chromium、Chrome、Firefox、WebKit、Safari、FFmpeg、Sharp、Pillow、NumPy、glTF Transform
 
 </details>
 
@@ -521,13 +540,13 @@ AGX、Cloudflare、OpenAI、GPT Image、ImageGen、VideoGen、ElevenLabs、Tence
 
 ## 微信群
 
-欢迎加入 **AGX 平台交流群 5**，交流游戏创作、使用体验和建议。用微信扫描下方二维码，或点击图片查看原图。
+欢迎加入 **AGX 平台交流群 6**，交流游戏创作、使用体验和建议。用微信扫描下方二维码，或点击图片查看原图。
 
 <p align="center">
-<a href="https://github.com/HKUDS/Game-Anything/blob/main/assets/readme/wechat-group.png"><img src="assets/readme/wechat-group.png" width="360" alt="AGX 平台交流群 5 微信群二维码"></a>
+<a href="https://github.com/HKUDS/Game-Anything/blob/main/assets/readme/wechat-group.png"><img src="assets/readme/wechat-group.png" width="360" alt="AGX 平台交流群 6 微信群二维码"></a>
 </p>
 
-二维码有效期：**2026 年 12 月 14 日前**。
+二维码有效期：**2026 年 12 月 17 日前**。
 
 ## 参与贡献
 

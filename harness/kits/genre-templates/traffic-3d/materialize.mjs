@@ -1,3 +1,4 @@
+import { stageThreeLook } from '../../style-packs/_shared/look/three/stage.mjs';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -109,31 +110,40 @@ export function trafficFiles(data, theme, options = {}) {
   const selected = styleFiles(theme);
   const base = JSON.parse(read('game/copy.json'));
   const locales = Object.fromEntries(languages.map((lang) => [lang, { ...base[lang], ...theme.locales[lang] }]));
-  locales.en.title = options.title ?? locales.en.title;
-  locales['zh-CN'].title = options.titleZh ?? locales['zh-CN'].title;
+  locales.en.title = options.title ?? 'XXX';
+  locales['zh-CN'].title = options.titleZh ?? 'XXX';
+  for (const copy of Object.values(locales)) copy.subtitle = 'XXX';
   const tutorial = { version: 1, goal: 'goal', steps: [
     { action: firstAction, prompt: 'intro', confirm: 'confirm' },
-    { action: 'run', prompt: 'next', confirm: 'nextConfirm' },
+    { action: 'cycle-down', prompt: 'next', confirm: 'nextConfirm' },
   ] };
   const initialShare = data.split.initial + data.split.step;
   const firstlook = Object.fromEntries(languages.map((lang) => {
     const copy = locales[lang];
+    const step = copy.step.replace('{sign}', '−').replace('{value}', data.cycle.step);
     return [lang, { about: [copy.title, copy.subtitle], goal: [copy.goal.replace('{limit}', data.delayLimit)],
       firstAction: [copy.intro, copy.main], confirmed: [copy.confirm.replace('{route}', copy.main).replace('{share}', initialShare)],
-      nextAction: [copy.next, copy.run] }];
+      nextAction: [copy.next, step] }];
   }));
   const manifest = {
+    ...(options.pack && { templateStyle: { pack: selected.id, version: 1, status: 'preview' } }),
+    material: { version: 1, kind: 'template' },
     id: options.id ?? theme.id, title: locales.en.title, version: '0.1.0', template: family, engine: '3d',
     genre: '3D traffic management sim', workflow: 'management-sim', entry: 'game/index.html',
     domain: theme.domain, knowledgeGoal: goal, minutes: 5, platforms: ['desktop', 'phone'],
-    viewport: { width: 1280, height: 800 }, i18n: { default: 'en', locales: languages, dir: 'game/i18n',
+    viewport: { width: 1280, height: 800 }, i18n: { default: 'en', locales: languages, dir: 'game/i18n', switchKeys: ['lang'],
       viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
     look: { dimension: '3d', ...selected.look, camera, conceit: theme.world },
-    style: selected.style, art: { line: theme.pack ? 'open' : 'code' },
+    style: selected.style, art: { line: theme.pack ? 'open' : 'code',
+      // Each gate's marshal stands on the kerb and answers the moves made at that gate.
+      staging: { cases: [firstAction, 'cross-0'].map((action) => ({ id: 'opening-' + action, actor: 'marshal-0', seed: 1, prefix: [], action }))
+        .concat({ id: 'opening-cycle-down', actor: 'marshal-2', seed: 1, prefix: [], action: 'cycle-down' }) } },
+    // Three marshals share the yard and wave flags; nobody speaks, and the board is an orthographic diorama.
+    life: { cast: 'ensemble', dialogue: 'none', depth: 'spatial' },
     catalogue: { setting: theme.setting, era: theme.era, coreVerb: 'retime-release-windows',
       layout: 'orthographic-three-gate-transfer-yard', paletteFamily: selected.id },
     onboarding: { firstAction }, firstlook, baselines: { informed: 'agents/informed.mjs' },
-    anim: { cases: [firstAction, 'cross-0', 'cycle-down', 'run'].map((action) => ({ id: 'opening-' + action, seed: 1, prefix: [], action })) },
+    anim: { cases: [firstAction, 'cross-0', 'cycle-down'].map((action) => ({ id: 'opening-' + action, seed: 1, prefix: [], action })) },
     playtest: { episodes: 12, randomEpisodes: 40, idleEpisodes: 6, maxSteps: data.periods * (data.edits + 1),
       minWinSteps: data.periods, rollouts: 4, rolloutDepth: 24 },
     env: environment(data),
@@ -143,8 +153,8 @@ export function trafficFiles(data, theme, options = {}) {
     `st === "playing" && s.turn === 1 && s.junctions[0].share === ${initialShare} && s.changes === ${data.edits - 1}`;
   const levels = { version: 1, sessionMinutes: manifest.minutes, beats: phases.map((id, i) => ({
     id, kind: ['teach', 'practise', 'climax'][i], intendedDifficulty: i + 1, goal,
-    newConcepts: [['Window length and phase share'], ['Downstream offset'], ['Staging spillback']][i],
-    rules: [['K1', 'K2'], ['K1', 'K2', 'K3'], ['K1', 'K2', 'K3', 'K4']][i],
+    newConcepts: [['Window length and phase share'], ['Downstream offset', 'Staging spillback'], ['Three-gate rush']][i],
+    rules: [['K1', 'K2'], ['K1', 'K2', 'K3', 'K4'], ['K1', 'K2', 'K3', 'K4']][i],
   })) };
   const source = { kind: 'reuse', author: 'three.js authors', license: 'MIT',
     url: 'https://github.com/mrdoob/three.js', version: 'r187' };
@@ -154,13 +164,13 @@ export function trafficFiles(data, theme, options = {}) {
     licenseFile: 'assets/three/LICENSE', version: 'r187', source,
     sha256: createHash('sha256').update(vendor[file]).digest('hex') }));
   const { saturation, lanes, lostPerPhase, cycle, split, offsetStep } = data;
-  return {
+  return stageThreeLook({
     ...selected.files,
     ...Object.fromEntries(Object.entries(vendor).map(([file, bytes]) => ['game/assets/three/' + file, bytes])),
     'ga.json': json(manifest), 'requirements.json': json(requirements),
     'env-card.md': read('env-card.md').replace('{title}', manifest.title),
     'theme.json': json({ ...theme, locales: Object.fromEntries(languages.map((lang) =>
-      [lang, { ...theme.locales[lang], title: locales[lang].title }])) }),
+      [lang, { ...theme.locales[lang], title: locales[lang].title, subtitle: 'XXX' }])) }),
     'design/knowledge.json': read('design/knowledge.json'), 'design/levels.json': json(levels),
     'build-rules.mjs': read('build-rules.mjs'),
     'game/assets/manifest.json': json({ assets: [...selected.assets, ...reuse.map(({ path: file, source }) =>
@@ -168,16 +178,17 @@ export function trafficFiles(data, theme, options = {}) {
       { path: 'three/LICENSE', kind: 'reference', source }], reuse }),
     'game/THIRD-PARTY-NOTICES.md': read('vendor/NOTICES.md'),
     'game/data/rules.json': json(data), 'game/data/domain.source.txt': read('rules/domain.js'), 'game/rules.js': rules,
-    'game/presentation.js': 'export default ' + json({ art: theme.art, tutorial }),
+    'game/presentation.js': 'export default ' + json({ art: { ...theme.art, native: Boolean(options.pack) }, tutorial }),
     'game/ga-kernel.js': read('../_shared/ga-kernel.js'), 'game/shell.css': read('../_shared/shell.css'),
-    'game/sound.js': read('../_shared/sound.js'),
     'game/tutorial.mjs': read('../../../skills/ga-ux-flow/kit/tutorial.mjs'),
     'game/tutorial.css': read('../_shared/tutorial.css'),
     'agents/informed.mjs': read('agents/informed.mjs'),
     'agents/timing.mjs': 'export const timing = ' + json({ saturation, lanes, lostPerPhase, cycle, split, offsetStep }),
     ...Object.fromEntries(languages.map((lang) => ['game/i18n/' + lang + '.json', json(locales[lang])])),
     ...Object.fromEntries(['index.html', 'shell.js', 'scene.js', 'scene.css'].map((file) => ['game/' + file, read('game/' + file)])),
-  };
+  }, theme.pack, 'clay-stopmotion', [
+    ['hint', 'signal', 'Signal', '信号灯'], ['entity', 'vehicle', 'Vehicle', '车辆'], ['link', 'track', 'Lane', '车道'],
+  ]);
 }
 
 export function trafficPackageFiles(name = 'default', options = {}) {
@@ -185,7 +196,7 @@ export function trafficPackageFiles(name = 'default', options = {}) {
   if (options.id !== undefined && !slug.test(options.id)) throw new Error('Game id must be a lowercase slug');
   if ([options.title, options.titleZh].some((value) => value !== undefined && !text(value))) throw new Error('Title must be nonempty');
   const theme = JSON.parse(read(name === 'default' ? 'theme.json' : 'themes/' + name + '/theme.json'));
-  if (options.style !== undefined) theme.pack = options.style || null;
+  if (options.pack !== undefined || options.style !== undefined) theme.pack = (options.pack ?? options.style) || null;
   return trafficFiles(JSON.parse(read('rules/' + name + '.json')), theme, options);
 }
 

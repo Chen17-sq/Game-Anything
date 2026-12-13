@@ -1,32 +1,38 @@
 {
-  "id": "bell-loft",
-  "world": "Clocktower strike-train service",
+  "id": "action-rpg-ink-and-paper",
   "pack": "ink-and-paper",
-  "art": "clock",
   "locales": {
     "en": {
-      "title": "Bell Loft",
-      "subtitle": "Clocktower watch before dawn",
-      "goal": "Release all four bell drives.",
-      "first": "Tap Strike on the stuck bell drive.",
-      "confirm": "The first stop lifted.",
-      "next": "Dodge the weight’s marked sweep.",
-      "openingDone": "You stepped clear of the weight.",
-      "win": "The bell can ring",
-      "loss": "The bell stays still",
-      "rooms": ["Weight Room", "Gear Gallery", "Strike Loft", "Bell Crown"]
+      "title": "XXX",
+      "subtitle": "XXX",
+      "rooms": [
+        "Contact bay",
+        "Aim gallery",
+        "Rehearsal floor",
+        "Load chamber",
+        "Shutter hall",
+        "Fitting station",
+        "Service bridge",
+        "Rotating table",
+        "Return passage",
+        "Final relay"
+      ]
     },
     "zh-CN": {
-      "title": "钟楼守夜",
-      "subtitle": "黎明前的报时检修",
-      "goal": "解锁四台报时装置。",
-      "first": "点卡住的装置，击打锁扣。",
-      "confirm": "第一个止动扣抬起来了。",
-      "next": "闪开重锤扫过的标记区域。",
-      "openingDone": "你避开了重锤。",
-      "win": "钟声可以响了",
-      "loss": "钟还没有响",
-      "rooms": ["重锤间", "齿轮廊", "击锤阁", "顶钟室"]
+      "title": "XXX",
+      "subtitle": "XXX",
+      "rooms": [
+        "接触工位",
+        "瞄准走廊",
+        "练习台",
+        "负载舱",
+        "闸门厅",
+        "装配站",
+        "检修桥",
+        "转台",
+        "回流通道",
+        "终点中继"
+      ]
     }
   }
 }

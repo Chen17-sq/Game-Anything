@@ -1,7 +1,7 @@
 {
   "en": {
     "wave": "Surge {round}/{total}",
-    "deadline": " {good}/{target}",
+    "deadline": " {good}/{target} by surge {round}",
     "dryCrossings": "Dry",
     "supplies": "Parts {n}",
     "surgeIn": "Surge in {time}s",
@@ -47,11 +47,11 @@
     "signalCopy": "I see it!",
     "signalDispatch": "On my way.",
     "seconds": "Surge in {time}s",
-    "subtitle": "Gather parts. Deploy the crew.",
+    "subtitle": "XXX",
     "names": [
-      "Lin",
-      "Mo",
-      "Jin"
+      "Hauler driver",
+      "Light pump operator",
+      "Heavy pump operator"
     ],
     "eta": "{cost} ◆ · {time} steps",
     "etaOne": "{cost} ◆ · 1 step",
@@ -61,13 +61,13 @@
   },
   "zh-CN": {
     "wave": "洪峰 {round}/{total}",
-    "deadline": " {good}/{target}",
+    "deadline": " {good}/{target} · {round}峰",
     "dryCrossings": "保住",
     "supplies": "零件 {n}",
-    "surgeIn": "{time}秒后水到",
+    "surgeIn": "水到 {time}秒",
     "flow": "排量 {available}/{needed}",
-    "left": "西侧",
-    "right": "东侧",
+    "left": "西",
+    "right": "东",
     "near": "近料堆",
     "far": "远料堆",
     "build": "修涵 +{n}",
@@ -77,7 +77,7 @@
     "idleCrew": "料车待命",
     "crewMoving": "运料 · {n}",
     "crewBuilding": "施工 · {n}",
-    "builtMarker": "涵洞完工",
+    "builtMarker": "完工",
     "gatherOrdered": "料车出发。",
     "buildOrdered": "涵洞开工。",
     "pumpOrdered": "泵车出发。",
@@ -88,7 +88,7 @@
     "oneSpill": "一边漫水了。",
     "bothSpill": "两边都漫水了。",
     "overflowReason": "来水超过了一处路口的排量。",
-    "first": "点近料堆，派车取料。",
+    "first": "点近料堆取料。",
     "confirm": "零件到了。",
     "next": "修好西侧涵洞。",
     "openingDone": "工班出发。",
@@ -106,12 +106,12 @@
     "signalHeadsUp": "水涨了！",
     "signalCopy": "看到了！",
     "signalDispatch": "马上到。",
-    "seconds": "{time}秒后水到",
-    "subtitle": "收零件，派车队。",
+    "seconds": "水到 {time}秒",
+    "subtitle": "XXX",
     "names": [
-      "小林",
-      "阿莫",
-      "小金"
+      "料车司机",
+      "轻泵操作员",
+      "重泵操作员"
     ],
     "eta": "{cost} ◆ · {time} 步",
     "etaOne": "{cost} ◆ · {time} 步",

@@ -77,6 +77,18 @@ Game-Anything turns knowledge learning into interactive game challenges across:
 
 ## 📰 News
 
+- **2026-12-12** 🛠️ **Eleven community fixes from eight contributors** — Street Band's Play again starts with no leftover result, and Twelve Months at the Bank and Auntie Chen's Pills now switch every line to the new language, patient names included ([@XAE-A-Xii](https://github.com/XAE-A-Xii), [#38](https://github.com/HKUDS/Game-Anything/pull/38), [#39](https://github.com/HKUDS/Game-Anything/pull/39), [#40](https://github.com/HKUDS/Game-Anything/pull/40), [#41](https://github.com/HKUDS/Game-Anything/pull/41), which also makes `ga init` refuse game ids that are not lowercase slugs). Truss Me! keeps drawing when an agent crosses into the next site within one move batch ([@StAr1e](https://github.com/StAr1e), [#32](https://github.com/HKUDS/Game-Anything/pull/32); [@Komorebi-GZM](https://github.com/Komorebi-GZM), [#37](https://github.com/HKUDS/Game-Anything/pull/37)), and the runner's shadow in the 3D starter lies flat on the ramp ([@HEOJUNFO](https://github.com/HEOJUNFO), [#49](https://github.com/HKUDS/Game-Anything/pull/49)).
+  For agents and checks: `VecEnv.step_selected` checks every index before stepping ([@TAN-Yiyang](https://github.com/TAN-Yiyang), [#50](https://github.com/HKUDS/Game-Anything/pull/50)), the Verifiers adapter reports the reward collected so far ([@hccccc01333](https://github.com/hccccc01333), [#36](https://github.com/HKUDS/Game-Anything/pull/36)), `ga arena` refuses fixed seeds that start the same game twice ([@ZiyanZhuang](https://github.com/ZiyanZhuang), [#43](https://github.com/HKUDS/Game-Anything/pull/43)), and `ga verify` no longer reports a template's readouts as covered or runs the game clock while replaying a recorded run ([@xblover](https://github.com/xblover), [#35](https://github.com/HKUDS/Game-Anything/pull/35)).
+
+- **2026-12-11** 🧱 **Pick the game, the look and the topic separately, and checks that play the game** — Each genre template is now a material: you choose how it plays, how it looks and what it teaches on their own, and every 2D template comes with three art styles that change how things are drawn, not just their colours. `ga verify` now listens to the sound along a real play-through, plays the game by keyboard and by touch, and checks that each level changes what the player decides. Games that keep a save offer Continue or Restart after a refresh, and `ga export` turns a game into one file a teacher can send to students, played through offline once before it is handed over.
+  Agents train on the same games: held-out tasks now differ from the training ones, so a policy that only memorizes the opening no longer passes.
+
+- **2026-12-10** 🎨 **Design before templates, generated art by default, and three more coding agents** — A one-line request now gets a designed experience before any template: a separate reviewer scores the concepts on an eight-part rubric, and a design that walks the player through the topic's procedure, or marks the next move on screen, is vetoed. Every genre template passes `ga verify` as created, and each new game writes its own art bible, makes key art first and derives backdrops, cast and props from it (`ga art`). Gemini CLI, Antigravity CLI and DeepSeek Harness join as review hosts; Gemini and Antigravity also judge screenshots and play arena turns.
+  `ga assets gen --provider meshy` makes textured 3D models with your own Meshy key ([@ChenZiHong-Gavin](https://github.com/ChenZiHong-Gavin), [#5](https://github.com/HKUDS/Game-Anything/pull/5)), and every generation provider is now one file, so you can add your own (`ga assets providers`). More from the community: Piece by Piece, Street Band and Truss Me! leave Space and Enter to a focused button, Space Courier keeps the run when you switch language, Not One Atom's balance sits level only when every element balances, and model-call tests run when Node's path has a space ([@XAE-A-Xii](https://github.com/XAE-A-Xii), [#23](https://github.com/HKUDS/Game-Anything/pull/23), [#24](https://github.com/HKUDS/Game-Anything/pull/24), [#25](https://github.com/HKUDS/Game-Anything/pull/25), [#26](https://github.com/HKUDS/Game-Anything/pull/26)); GLB models keep their textures in GameHub ([@HEOJUNFO](https://github.com/HEOJUNFO), [#27](https://github.com/HKUDS/Game-Anything/pull/27)), and the last-five-results panel keeps its layout there ([@ameya-amg](https://github.com/ameya-amg), [#20](https://github.com/HKUDS/Game-Anything/pull/20)). From player reports ([#21](https://github.com/HKUDS/Game-Anything/issues/21), [#4](https://github.com/HKUDS/Game-Anything/issues/4)), Truss Me! and Big-O Warehouse now say which number is which on the settlement screen, and both get larger touch targets on phones.
+
+<details>
+<summary>Earlier news</summary>
+
 - **2026-12-09** 🧩 **Mod downloads on GameHub, your last five results, and agents that see what they build** — GameHub offers always-on mods for five games you already own, each adding a real rule to everyday play in your own save. Every download is marked untested until someone plays it through in the game; `ga mod release --preview` publishes one before that run.
   New games show their last five results on the settlement screen, and `ga serve` keeps each game on the same local address so that history survives ([@TAN-Yiyang](https://github.com/TAN-Yiyang), [#16](https://github.com/HKUDS/Game-Anything/pull/16)). `install.sh` also installs a browser so agents can take screenshots of their work; `GA_SKIP_BROWSER=1` skips it. More from the community: Start and Pause panels stay centred on GameHub ([@HEOJUNFO](https://github.com/HEOJUNFO), [#18](https://github.com/HKUDS/Game-Anything/pull/18)), `ga init` with a style pack works on Windows ([@Ryo1996-04](https://github.com/Ryo1996-04), [#17](https://github.com/HKUDS/Game-Anything/pull/17)), the Cozy Pixel bakery gets a CC0 cupcake ([@Abdeltoto](https://github.com/Abdeltoto), [#12](https://github.com/HKUDS/Game-Anything/pull/12)), and the README says who plays in GameHub and who plays in an AGX arena ([@Edson-Edwin](https://github.com/Edson-Edwin), [#15](https://github.com/HKUDS/Game-Anything/pull/15)).
 
@@ -85,9 +97,6 @@ Game-Anything turns knowledge learning into interactive game challenges across:
 
 - **2026-12-07** 🌠 **First community contribution, one install for every coding agent, and `ga mod`** — Space games built on the Bold Comic style pack get a ready-made CC0 meteor sprite, pinned by checksum with an offline copy, contributed by [@Yasas-Sri](https://github.com/Yasas-Sri) in [#2](https://github.com/HKUDS/Game-Anything/pull/2). `install.sh <workspace>` no longer takes a host flag: one run gives every supported coding agent its own copy of the skills, `ga doctor` checks the folders each agent reads, and `ga init` and template builds now work on Windows too ([#1](https://github.com/HKUDS/Game-Anything/issues/1)).
   `ga mod` builds always-on enhancements for six games you already play. Install one in your own save or world to see how real rules change everyday play. Checks on pull requests now run against the current main, so a fix on main reaches open pull requests without a rebase.
-
-<details>
-<summary>Earlier news</summary>
 
 - **2026-12-06** 🚀 **Initial release** — the `ga` harness, agent API and 16 launch games on GameHub.
 
@@ -165,6 +174,10 @@ Explore **16 launch games on GameHub across ten fields**.
 
 [![The 16 launch games](assets/readme/cover-wall.webp)][gamehub]
 
+### Mods for Games You Already Own
+
+Mods add one real rule to a game you already play, in your own save or world. Each GameHub download is marked untested until someone plays it through in the game. [Build and install one](harness/skills/ga-mod/SKILL.md)
+
 ## Make Your Own Game
 
 Game-Anything works inside your AI coding assistant. [Quick start](#quick-start) lists the supported assistants and how to install it. Then say what you want to learn in one sentence, for example:
@@ -232,7 +245,7 @@ From this checkout, substitute `node harness/cli/ga.mjs` for `ga` to use the CLI
 
 ### Install into Your Coding Workspace
 
-From the checkout root, run the installer. One install works in Codex, Claude Code, WorkBuddy, Gemini CLI, Cursor, OpenCode, GitHub Copilot and nanobot. To reuse a workspace, set `workspace` to its path in place of `$(mktemp -d)`.
+From the checkout root, run the installer. One install works in Codex, Claude Code, WorkBuddy, Gemini CLI, Antigravity CLI, Cursor, OpenCode, DeepSeek Harness, GitHub Copilot and nanobot. To reuse a workspace, set `workspace` to its path in place of `$(mktemp -d)`.
 
 ```sh
 workspace=$(mktemp -d)
@@ -246,9 +259,11 @@ cd "$workspace"
 | Codex | ✓ | ✓ |
 | Claude Code | ✓ | ✓ |
 | WorkBuddy | ✓ | — |
-| Gemini CLI | — | — |
+| Gemini CLI | ✓ | ✓ |
+| Antigravity CLI | ✓ | ✓ |
 | Cursor | — | — |
 | OpenCode | — | — |
+| DeepSeek Harness | ✓ | — |
 | GitHub Copilot | — | — |
 | nanobot | — | — |
 <!-- /hosts:readme -->
@@ -320,7 +335,7 @@ Run `ga help --all` for arguments and diagnostic options.
 | --- | --- |
 | Agent environments | `ga env`, `ga arena`, `ga window`, `ga runcard`, `ga wrap`, `ga evolve` |
 | Play and review | `ga validate`, `ga playtest`, `ga playtest-summary`, `ga session`, `ga blind-pack`, `ga blind-import`, `ga spec-check`, `ga build-id`, `ga record`, `ga shots`, `ga judge`, `ga judge calibrate` |
-| Build and art | `ga edit`, `ga content check`, `ga style refresh`, `ga art-check`, `ga art-shots`, `ga art-board`, `ga assets lines`, `ga assets fetch`, `ga assets import`, `ga assets check`, `ga assets gen`, `ga team` |
+| Build and art | `ga edit`, `ga content check`, `ga style refresh`, `ga art-check`, `ga art-shots`, `ga art-board`, `ga assets lines`, `ga assets fetch`, `ga assets import`, `ga assets check`, `ga assets gen`, `ga assets providers`, `ga team` |
 | Catalogue and setup | `ga showcase`, `ga registry check`, `ga doctor`, `ga where` |
 
 </details>
@@ -449,7 +464,11 @@ The 16 launch games cover 10 fields. Most teach knowledge you can use: dosing, t
 
 - **Games for AI, coding and data science.** Today Big-O Warehouse is the only game on computing. Next: machine learning (overfitting, the learning rate in gradient descent), data science (A/B test significance, sampling bias) and more programming topics.
 - **A more professional production pipeline.** Game making that works like a real studio: clearer roles for design, art, audio, QA and production, each with its own hand-offs and reviews.
+- **A professional look for every game.** Art made for each game in its own style, with 3D models, sound effects, voice and music from mainstream generation services, and open-licence assets found and credited first.
+- **A creation canvas.** The design, art, audio, code and playtest screenshots of one game side by side, so a person can see and steer the whole game in one place.
+- **A mod and plugin marketplace.** Mods for games people already own and plugins that teach agents new skills or tools, shared and rated on GameHub.
 - **More domains, more games for people and agents.** Turn more bodies of knowledge into games that people enjoy playing and agents can train on, from our team and from community submissions. Today’s games lean towards science, engineering and medicine (12 of 16). Not yet covered: history, geography, literature, philosophy and mathematics itself (probability, geometry).
+- **Online multiplayer.** Play together with friends online. Lower priority, after the items above.
 
 ## Acknowledgements
 
@@ -460,7 +479,7 @@ Here are the tools, components and sources credited in the project. See [Third-p
 <details>
 <summary>Tools and hosts</summary>
 
-Codex · Claude Code · WorkBuddy · CodeBuddy · Gemini CLI · Cursor · OpenCode · GitHub Copilot · nanobot · Blender · Node.js · npm · npx · Python · Gitleaks · Docker · GitHub · GitHub Actions · Playwright · Chromium · Chrome · Firefox · WebKit · Safari · FFmpeg · Sharp · Pillow · NumPy · glTF Transform
+Codex · Claude Code · WorkBuddy · CodeBuddy · Gemini CLI · Antigravity CLI · Cursor · OpenCode · DeepSeek Harness · GitHub Copilot · nanobot · Blender · Node.js · npm · npx · Python · Gitleaks · Docker · GitHub · GitHub Actions · Playwright · Chromium · Chrome · Firefox · WebKit · Safari · FFmpeg · Sharp · Pillow · NumPy · glTF Transform
 
 </details>
 
@@ -521,13 +540,13 @@ AGX · Cloudflare · OpenAI · GPT Image · ImageGen · VideoGen · ElevenLabs �
 
 ## WeChat Group
 
-Join **AGX 平台交流群 5** to discuss game creation, share your experience and suggest improvements. Scan the QR code with WeChat, or click the image to view it at full size.
+Join **AGX 平台交流群 6** to discuss game creation, share your experience and suggest improvements. Scan the QR code with WeChat, or click the image to view it at full size.
 
 <p align="center">
-<a href="https://github.com/HKUDS/Game-Anything/blob/main/assets/readme/wechat-group.png"><img src="assets/readme/wechat-group.png" width="360" alt="WeChat QR code for AGX community group 5"></a>
+<a href="https://github.com/HKUDS/Game-Anything/blob/main/assets/readme/wechat-group.png"><img src="assets/readme/wechat-group.png" width="360" alt="WeChat QR code for AGX community group 6"></a>
 </p>
 
-QR code valid **before December 14, 2026**.
+QR code valid **before December 17, 2026**.
 
 ## Contributing
 

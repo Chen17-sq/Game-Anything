@@ -128,6 +128,13 @@
     };
   }
 
+  function adoptStyle(css) {
+    // A constructed sheet still applies where a host's content policy refuses inline <style>, as GameHub's does.
+    const style = new CSSStyleSheet();
+    style.replaceSync(css);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
+  }
+
   function createRunHistory() {
     const store = runHistoryStore();
     let list = document.querySelector('[data-ga-history]');
@@ -152,8 +159,7 @@
       label.dataset.gaHistoryLabel = '';
       list.before(label);
     }
-    const style = document.createElement('style');
-    style.textContent = `
+    adoptStyle(`
       :is([data-ga-run-history], [data-ga-history-container]) {
         width: min(16rem, calc(100vw - 1.5rem)); box-sizing: border-box; padding: .5rem .75rem;
         max-height: 34dvh; overflow: auto; border: 1px solid; pointer-events: auto;
@@ -167,8 +173,7 @@
       [data-ga-history] li { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: baseline; }
       [data-ga-history] time { margin-inline-start: auto; }
       :is([data-ga-run-history], [data-ga-history-container], [data-ga-history-label], [data-ga-history])[hidden] { display: none !important; }
-    `;
-    document.head.append(style);
+    `);
 
     let showing = false;
     let renderedLanguage;
@@ -223,6 +228,36 @@
 
   window.GAKernel = makeKernel;
   if (typeof document !== 'undefined' && document.documentElement) watchForGame();
+
+  function pauseFocus(menu, resume, fallback) {
+    let previous;
+    let open = false;
+    const usable = (el) => el?.getClientRects().length && !el.closest('[inert]') && !el.matches(':disabled');
+    const focus = (el) => el?.focus({ preventScroll: true });
+    window.addEventListener('focusin', (event) => {
+      if (open && !menu.contains(event.target)) focus(resume);
+    }, true);
+    window.addEventListener('keydown', (event) => {
+      if (!open || event.key !== 'Tab') return;
+      const items = [...menu.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')]
+        .filter((el) => el.tabIndex >= 0 && usable(el));
+      const current = items.indexOf(document.activeElement);
+      const next = current === -1 ? (event.shiftKey ? items.length - 1 : 0) :
+        (current + (event.shiftKey ? -1 : 1) + items.length) % items.length;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      focus(items[next] ?? resume);
+    }, true);
+    return {
+      remember() { previous = document.activeElement; },
+      show(next, restore) {
+        if (open === next) return;
+        open = next;
+        if (open) focus(resume);
+        else if (restore) focus(usable(previous) ? previous : fallback(previous));
+      },
+    };
+  }
 
   function watchForGame() {
     const root = document.documentElement;
@@ -372,14 +407,14 @@
     const root = document.documentElement;
     const host = document.createElement('div');
     host.dataset.gaFlowControls = '';
-    // A constructed sheet still applies where a host's content policy refuses inline <style>, as GameHub's does.
-    const style = new CSSStyleSheet();
-    style.replaceSync(`
-      [data-ga-flow-controls] { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; }
-      [data-ga-flow-controls]::before { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,0.01); }
+    adoptStyle(`
+      [data-ga-flow-controls] { display: contents; }
+      /* An open run panel is modal: a near-clear backdrop marks the scene behind it as inert. In play the host has no box. */
+      [data-ga-flow-controls]:has(> .ga-panel:not([hidden])) { display: block; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; background: rgba(0,0,0,0.01); }
+      [data-ga-flow-controls] > :is(.ga-panel, button) { z-index: 2147483647; }
       [data-ga-flow-controls] [hidden] { display: none !important; }
       [data-ga-flow-controls] .ga-panel {
-        position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+        position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
         box-sizing: border-box; margin: 0; width: min(24rem, 92vw); max-height: 86dvh; overflow: auto;
         padding: var(--ga-space-lg, 1rem); background: var(--ga-surface, revert); color: var(--ga-ink, revert);
         pointer-events: auto; overflow-wrap: anywhere;
@@ -388,9 +423,8 @@
       [data-ga-run-ready][hidden], #pause[hidden], #end-reset[hidden] { display: none !important; }
       [data-ga-flow-controls] button { min-height: 44px; min-width: 44px; pointer-events: auto; }
       [data-ga-flow-controls] button + button { margin-inline-start: var(--ga-space-sm, .5rem); }
-      [data-ga-flow-controls] > button { position: absolute; inset-inline-end: var(--ga-space-sm, .5rem); top: 25%; }
+      [data-ga-flow-controls] > button { position: fixed; inset-inline-end: var(--ga-space-sm, .5rem); top: 25%; }
     `);
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
 
     function element(tag, parent) {
       const el = document.createElement(tag);
@@ -428,6 +462,7 @@
     const resume = button(menu, 'resume', play, menu.querySelector('[data-ga-ui="resume"]'));
     const reset = button(menu, 'reset', restart, menu.querySelector('[data-ga-ui="reset"]'));
     const endReset = button(host, 'reset', restart, authoredReady && document.querySelector('#end-reset'));
+    const focus = pauseFocus(menu, resume, () => pause);
     for (const dialog of [ready, menu]) {
       dialog.setAttribute('role', 'dialog');
       dialog.setAttribute('aria-modal', 'true');
@@ -436,10 +471,10 @@
 
     const strings = {
       en: { title: 'Ready to play', goal: 'Follow the prompts in the game.',
-        first: 'Start with Enter or Space.', second: 'Press Esc to pause or resume.',
+        first: 'Choose Start to begin.',
         start: 'Start', pause: 'Pause', heading: 'Paused', resume: 'Resume', reset: 'Restart', endReset: 'Back to start' },
       zh: { title: '准备开始', goal: '跟随游戏提示完成目标。',
-        first: '按回车键或空格键开始。', second: '按 Esc 暂停或继续。',
+        first: '选择「开始」进入游戏。',
         start: '开始', pause: '暂停', heading: '已暂停', resume: '继续', reset: '重来', endReset: '返回开始' },
     };
     const sourceTitle = [...document.querySelectorAll('[data-ga-copy="title"]')].find((el) => !ready.contains(el));
@@ -448,7 +483,7 @@
       const copy = /^zh/i.test(root.lang) ? strings.zh : strings.en;
       title.textContent = sourceTitle?.textContent.trim() || document.title || copy.title;
       goal.textContent = sourceGoal?.textContent.trim() || copy.goal;
-      rules.textContent = `${copy.first} ${copy.second}`;
+      rules.textContent = copy.first;
       for (const [key, el] of Object.entries({ start, pause, heading, resume, reset })) {
         if (el.textContent !== copy[key]) el.textContent = copy[key];
       }
@@ -493,6 +528,7 @@
 
     return {
       show(state) {
+        if (state === 'paused') focus.remember();
         if (state === 'playing' && (ready.contains(document.activeElement) || menu.contains(document.activeElement))) {
           document.activeElement.blur();
         }
@@ -500,8 +536,8 @@
         menu.hidden = state !== 'paused';
         pause.hidden = state !== 'playing';
         endReset.hidden = state !== 'ended';
+        focus.show(state === 'paused', state === 'playing');
         if (state === 'ready') start.focus({ preventScroll: true });
-        if (state === 'paused') resume.focus({ preventScroll: true });
       },
     };
   }

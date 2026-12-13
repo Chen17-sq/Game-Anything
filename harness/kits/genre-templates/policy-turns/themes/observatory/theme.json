@@ -11,15 +11,16 @@
   },
   "locales": {
     "en": {
-      "title": "Observatory Hush",
+      "title": "XXX",
       "site": "High dome",
+      "about": "Running a star dome's sound baffles to keep the echo on target while orders take shifts to arrive.",
       "goal": "Bring dome echo into its target band by handover. Keep the array working and the crew on side.",
       "reading": "Dome echo",
       "strain": "Array strain",
       "instrument": "Baffle setting",
       "first": "Raise the baffles by +0.25.",
       "confirm": "Baffle order queued. The echo will fade in stages.",
-      "next": "Flash “Increase next” to the crew.",
+      "next": "Flash “Raise next” to the crew.",
       "openingDone": "Signal seen. The crew is expecting an increase.",
       "news": {
         "open": "The dome is carrying a long echo.",
@@ -33,8 +34,9 @@
       }
     },
     "zh-CN": {
-      "title": "观星台静音班",
+      "title": "XXX",
       "site": "高山听音穹顶",
+      "about": "调节天文台的消声板，指令要隔几班才生效，把回声稳在目标区间。",
       "goal": "交班时把穹顶回声压进目标区间，同时控制阵列负荷，守住班组信任。",
       "reading": "穹顶回声",
       "strain": "阵列负荷",

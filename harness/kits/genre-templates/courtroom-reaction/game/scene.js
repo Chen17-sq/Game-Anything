@@ -1,169 +1,95 @@
-const paletteNames = ['sky', 'surface', 'ink', 'accent', 'on-accent', 'danger', 'success', 'mid', 'night', 'ground'];
+import { look, effects, effectDuration, palette } from './art-look.js';
 
-export function makeScene(canvas, machine) {
+const HOLD_MS = 900;
+const BLEND_MS = 260;
+
+function rectangle(el) {
+  const { left: x, top: y, width, height, bottom, right } = el.getBoundingClientRect();
+  return { x, y, width, height, bottom, right };
+}
+
+// Keep the live objects and cast anchors in the same coordinate space as the DOM hit regions.
+export function makeScene(canvas, { band, slip }) {
   const ctx = canvas.getContext('2d', { alpha: false });
-  const css = getComputedStyle(document.documentElement);
-  const p = Object.fromEntries(paletteNames.map((key) => [key, css.getPropertyValue('--ga-' + key).trim()]));
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let last = -100;
   let invalidated = true;
-  let size;
-  const resize = new ResizeObserver(([{ contentRect }]) => {
-    size = contentRect;
-    invalidated = true;
-  });
-  resize.observe(canvas);
+  let published;
+  let previousCue;
+  motion.addEventListener('change', () => { invalidated = true; });
+  window.__GA_LIFE__ = () => published?.life ?? null;
+  window.__GA_ART_STAGE__ = () => published?.stage ?? null;
 
-  function paint(now, { live, age, ok, stopped, paused }) {
-    if (!size || (!invalidated && (motion.matches || paused || now - last < 32))) return;
+  function paint(now, view) {
+    const reducedMotion = motion.matches;
+    const age = now - view.feedbackAt;
+    const cueVisible = Boolean(view.feedback && age < effectDuration);
+    if (!invalidated && cueVisible === previousCue && (reducedMotion || view.paused || now - last < 32)) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    previousCue = cueVisible;
     invalidated = false;
     last = now;
-    const { width, height } = size;
-    if (!width || !height) return;
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+    const dpr = Math.min(3, devicePixelRatio || 1);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = p.night;
-    ctx.fillRect(0, 0, width, height);
-    ctx.save();
-    ctx.translate(width / 2, height / 2);
-    const zoom = Math.min(width / 540, height / (width < 460 ? 280 : 385));
-    ctx.scale(zoom, zoom);
-    ctx.translate(-300, -200);
 
-    function box(x, y, w, h, fill, border = false) {
-      ctx.fillStyle = fill;
-      ctx.fillRect(x, y, w, h);
-      if (border) {
-        ctx.strokeStyle = p.ink;
-        ctx.lineWidth = 3;
-        ctx.strokeRect(x, y, w, h);
-      }
-    }
-    function path(points, fill, edge, weight = 3) {
-      ctx.beginPath();
-      ctx.moveTo(...points[0]);
-      for (const point of points.slice(1)) ctx.lineTo(...point);
-      if (fill) {
-        ctx.closePath();
-        ctx.fillStyle = fill;
-        ctx.fill();
-      }
-      if (edge) {
-        ctx.strokeStyle = edge;
-        ctx.lineWidth = weight;
-        ctx.stroke();
-      }
-    }
-    function ring(x, y, r, fill, edge = p.ink, weight = 3) {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fillStyle = fill;
-      ctx.fill();
-      if (edge) {
-        ctx.strokeStyle = edge;
-        ctx.lineWidth = weight;
-        ctx.stroke();
-      }
-    }
-    function dotField(x, y, w, h, spacing) {
-      ctx.save();
-      ctx.globalAlpha = .30;
-      ctx.fillStyle = p.ink;
-      for (let row = y; row < y + h; row += spacing) {
-        for (let column = x + ((row - y) / spacing % 2) * spacing * .5; column < x + w; column += spacing) {
-          ctx.fillRect(column, row, 1.5, 1.5);
+    const stage = rectangle(band);
+    const record = slip.hidden || getComputedStyle(slip).visibility === 'hidden' ? null : rectangle(slip);
+    const floor = Math.round(stage.bottom);
+    const size = Math.max(36, Math.min(stage.height * .57, stage.width * .35, 215));
+    const bayWidth = stage.width * .68;
+    const bayHeight = Math.min(stage.height * .9, bayWidth * .88);
+    const setback = Math.min(52, (stage.height - bayHeight) * .3);
+    const bay = { x: stage.x, y: floor - bayHeight - setback, width: bayWidth, height: bayHeight };
+    const focus = { x: bay.x + bay.width * .53, y: bay.y + bay.height * .49 };
+    const key = [floor, record && [record.x, record.y, record.width, record.height].map(Math.round)];
+    const t = reducedMotion ? 0 : now;
+    const clockR = Math.min(31, (bay.y - stage.y) * .34);
+    const lamp = { x: stage.x + stage.width * .82, y: stage.y + Math.max(18, stage.height * .16) };
+    const phone = { x: stage.x + stage.width * .69, y: floor - size * .8 };
+    const subjects = [];
+    const actors = [];
+    look.frame(ctx, { viewport: { w, h }, time: t / 1000, reducedMotion, locale: view.locale, palette }, key, () => {
+      look.background({ role: 'dispatch-room', bounds: { x: 0, y: 0, width: w, height: h }, horizon: floor, seed: 27 });
+      if (record) look.surface({ role: 'record-backing', box: record });
+    }, () => {
+      look.entity({ role: 'dispatch-machine', box: bay, at: focus, phase: Math.max(0, 1 - view.age / 450),
+        state: view.status !== 'playing' ? view.status : view.stopped ? 'held' : view.ok ? 'clear' : 'working' });
+      if (clockR >= 15) look.meter({ role: 'shift-dial', kind: 'dial', value: (t / 60000) % 1, range: [0, 1],
+        box: { x: focus.x - clockR, y: (stage.y + bay.y) / 2 - clockR, width: clockR * 2, height: clockR * 2 } });
+      look.effect({ role: 'pendant-light', at: lamp, anchors: { from: { x: lamp.x, y: stage.y } }, floor, size });
+      look.hint({ role: 'wall-receiver', at: phone, size: size * .17, state: view.ringing ? 'ringing' : 'idle' });
+      for (const [id, x, role] of [['caller', stage.x + stage.width * .76, 'npc'], ['clerk', stage.x + stage.width * .92, 'player']]) {
+        const a = view.cast[id];
+        const age = now - a.at;
+        const enter = a.hold || age < HOLD_MS;
+        const from = reducedMotion || a.hold ? a.state : enter ? a.prev : a.state;
+        const pose = reducedMotion || enter ? a.state : 'idle';
+        const phase = reducedMotion || a.hold ? 1 : Math.max(0, Math.min(1, (enter ? age : age - HOLD_MS) / BLEND_MS));
+        const at = { x, y: floor };
+        const drawn = look.entity({ role: id, at, size, pose, from, phase, facing: id === 'caller' ? 1 : -1,
+          state: pose, talking: id === 'caller' && view.talking });
+        if (id === 'caller' && (view.talking || pose === 'work')) {
+          look.link({ role: 'receiver-wire', points: [[phone.x, phone.y], [drawn.hand.x, drawn.hand.y]] });
         }
+        actors.push({ id, role, x, y: drawn.bounds.y, height: drawn.bounds.height, revision: a.revision,
+          state: phase < .5 ? from : pose, action: a.action });
+        subjects.push({ id, kind: 'actor', layer: canvas, bounds: drawn.bounds, face: drawn.face,
+          root: at, contact: { point: at, surface: at }, height: drawn.bounds.height });
       }
-      ctx.restore();
-    }
-
-    const slide = motion.matches ? 0 : Math.max(0, 1 - age / 450);
-    const hum = motion.matches ? 0 : Math.sin(now / 370) * 2;
-    if (machine === 'press') {
-      box(-80, -20, 760, 258, p.night);
-      for (let x = -100; x < 690; x += 55) path([[x, 0], [x, 296]], p.night, p.mid, 1);
-      for (let y = 16; y < 277; y += 29) path([[-90, y], [690, y]], p.night, p.mid, 1);
-      path([[8, 300], [173, 93], [398, 93], [591, 300]], p.ground);
-      ctx.globalAlpha = .53;
-      path([[88, 298], [227, 93], [345, 93], [522, 298]], p.sky);
-      ctx.globalAlpha = 1;
-      path([[286, 0], [286, 71]], null, p.ink, 6);
-      path([[268, 64], [304, 64], [330, 98], [242, 98]], p.surface, p.ink);
-      ring(285, 98, 11, p['on-accent']);
-      box(-80, 316, 760, 140, p.ink);
-      box(-80, 305, 760, 20, p.mid);
-      path([[141, 293], [161, 154], [170, 144], [311, 144], [364, 208], [386, 292]], p.ink);
-      path([[162, 298], [189, 176], [300, 176], [339, 216], [350, 298]], p.mid, p.ink);
-      box(127, 289, 290, 19, p.accent, true);
-      box(214, 260, 158, 14, p.night, true);
-      path([[267, 246], [390, 246], [465, 287], [333, 287]], p.ground, p.ink);
-      const page = (stopped ? -18 : 38) * slide;
-      path([[299 + page, 244], [374 + page, 244], [410 + page, 268], [333 + page, 268]], p.surface, p.ink, 2);
-      path([[323 + page, 250], [374 + page, 250], [389 + page, 261], [339 + page, 261]], p.mid);
-      const theta = now / 850 * (motion.matches ? 0 : 1);
-      ring(223, 221, 53, p.ink); ring(223, 221, 46, p.ground); ring(223, 221, 36, p.night);
-      for (let i = 0; i < 6; i++) {
-        const at = theta + i * Math.PI / 3;
-        path([[223, 221], [223 + Math.cos(at) * 38, 221 + Math.sin(at) * 38]], null, p.ground, 6);
+      if (cueVisible) {
+        const cue = effects.sample(effects.event({ ...view.feedback, at: focus, objectRole: 'dispatch-machine' }), age, reducedMotion);
+        if (cue) look.effect(cue);
       }
-      ring(223, 221, 10, p.accent);
-      for (let i = 0; i < 8; i++) box(30, 290 - i * 3, 69, 2, i % 2 ? p.surface : p.ground);
-      for (let i = 0; i < 6; i++) box(468, 297 - i * 4, 73, 2, p.surface);
-    } else if (machine === 'rail') {
-      box(-80, -20, 760, 345, p.sky);
-      path([[-80, 220], [86, 83], [172, 170], [308, 60], [497, 212], [555, 112], [675, 221], [675, 420], [-80, 420]], p.ground, p.ink, 4);
-      path([[-80, 281], [65, 227], [146, 274], [279, 170], [414, 230], [500, 180], [670, 254], [670, 420], [-80, 420]], p.mid, p.ink, 4);
-      dotField(-7, 200, 625, 135, 7);
-      path([[-80, 384], [675, 162]], null, p.ink, 24);
-      path([[-80, 415], [675, 194]], null, p.ink, 24);
-      for (let i = -60; i < 670; i += 27) path([[i, 401 - i * .294], [i - 6, 369 - i * .294]], null, p.surface, 5);
-      path([[63, 197], [547, 68]], null, p.ink, 5);
-      path([[62, 198], [62, 347]], null, p.ink, 8);
-      path([[550, 64], [550, 198]], null, p.ink, 8);
-      ctx.save();
-      ctx.translate((stopped ? -24 : 100) * slide, (stopped ? 7 : -29) * slide + hum);
-      path([[173, 277], [190, 219], [319, 184], [355, 244], [359, 270], [197, 316]], p.accent, p.ink, 6);
-      path([[182, 225], [190, 207], [319, 172], [336, 180]], p.surface, p.ink, 5);
-      path([[207, 227], [246, 216], [249, 256], [206, 267]], p.surface, p.ink, 3);
-      path([[258, 212], [295, 202], [314, 237], [263, 252]], p.surface, p.ink, 3);
-      path([[191, 278], [350, 234]], null, p.surface, 5);
-      ring(223, 307, 13, p.night); ring(325, 278, 13, p.night);
-      ring(342, 254, 7, ok ? p.success : p.surface);
-      ctx.restore();
-    } else {
-      box(-80, -20, 760, 420, p.night);
-      path([[112, 333], [182, 107], [420, 107], [494, 333]], p.mid);
-      dotField(0, 95, 600, 256, 4);
-      for (const x of [44, 436]) {
-        box(x, 126, 119, 180, p.ink, true);
-        for (let i = 0; i < 6; i++) {
-          box(x + 9, 137 + 26 * i, 101, 20, p.ground, true);
-          box(x + 51, 144 + 26 * i, 18, 5, p.ink);
-        }
-      }
-      ring(302, 206, 112, p.ink, p.surface, 6);
-      ring(302, 206, 95, p.mid, p.ground, 3);
-      ring(302, 206, 73, p.night, p.ink, 3);
-      for (let i = 0; i < 8; i++) {
-        const a = i * Math.PI / 4 + slide * .32;
-        ring(302 + Math.cos(a) * 83, 206 + Math.sin(a) * 83, 4, p.surface, null);
-      }
-      ring(302, 206, 29, p.ink, p.surface, 4);
-      ring(302, 206, 8, p.ground);
-      path([[300, 207], [300, 145 - slide * 8]], null, p.surface, 5);
-      box(-80, 318, 760, 12, p.ground);
-      path([[170, 318], [215, 264], [374, 264], [420, 319]], p.ground, p.ink);
-      path([[223, 274], [370, 274], [396, 310], [193, 310]], p.ink);
-      for (let i = 0; i < 5; i++) box(217 + 32 * i, 286 - 8 * slide, 22, 13, p.surface, true);
-    }
-    const lamp = !live ? p.mid : age < 450 ? (ok ? p.success : p.danger) : p.surface;
-    ring(520, 83, 12, p.ink, p.surface);
-    ring(520, 83, 5, lamp, null);
-    ctx.restore();
+    });
+    const visible = (box) => ({ x: Math.round(box.x), y: Math.round(box.y),
+      width: Math.round(box.width), height: Math.round(box.height) });
+    published = { life: { actors, depth: null }, stage: { scene: 'dispatch-room', subjects,
+      objects: { machine: visible(bay), record: record && visible(record) } } };
   }
 
   return { paint, invalidate() { invalidated = true; } };
