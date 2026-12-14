@@ -33,7 +33,8 @@ let lang = query.get('lang') === 'en' ? 'en' : 'zh-CN';
 let mode = 'ready';
 let lastChange = -1;
 let frozenAt = performance.now();
-let frozenDuration = 0;
+// Start the presentation clock at zero, independent of asset loading time.
+let frozenDuration = frozenAt;
 let sound = false;
 let dirty = true;
 let lastRival = [];
@@ -61,7 +62,10 @@ window.__GA_LIFE__ = () => ({ actors: [...hall.subjects(), gauge.subject()].filt
 
 function setMode(next) {
   const now = performance.now();
-  if (next === 'ready' || next === 'paused') frozenAt ??= now;
+  if (next === 'ready') {
+    frozenAt = now;
+    frozenDuration = now;
+  } else if (next === 'paused') frozenAt ??= now;
   else if (frozenAt !== null) {
     frozenDuration += now - frozenAt;
     frozenAt = null;
