@@ -59,10 +59,10 @@ Identify <strong>hearsay, leading questions, and relevance</strong> through cour
 
 ## What You Can Learn with Game-Anything
 
-Game-Anything turns knowledge learning into interactive game challenges across:
+Explore these subjects in [21 browser games](#games-already-on-gamehub).
 <table>
 <tr>
-<td>🤖 <strong>AI and Computer Science</strong></td>
+<td>🤖 <strong>Mathematics, AI and Computer Science</strong></td>
 <td>🚆 <strong>Transport and Urban Planning</strong></td>
 <td>⚛️ <strong>Physics and Engineering</strong></td>
 <td>🧬 <strong>Life Science and Medicine</strong></td>
@@ -79,7 +79,9 @@ Game-Anything turns knowledge learning into interactive game challenges across:
 
 ## 📰 News
 
-- **2026-12-14** 🚀 **[v0.1.3 is on npm](https://www.npmjs.com/package/game-anything) — One command, two ways to build a game.** Run `npx --yes game-anything@latest init` in a new folder, then open it in your coding assistant. The installer sets up Chromium, an isolated Python environment, audio checks and FFmpeg while preserving your workspace instructions. [Quick start](#quick-start) · [v0.1.3 release notes](https://github.com/HKUDS/Game-Anything/releases/tag/v0.1.3)
+- **2026-12-14** 🎮 **[Five new games on GameHub](#games-already-on-gamehub)** bring the collection to **21**. Fly through twelve paintings to music by Grieg and Satie in [A Flight Through Van Gogh][play-brushwalk], or make up a tune in [Pip Sings][play-reef] and catch the note the octopus changes.
+
+  **[v0.1.3 is on npm](https://www.npmjs.com/package/game-anything) — One command, two ways to build a game.** Run `npx --yes game-anything@latest init` in a new folder, then open it in your coding assistant. The installer sets up Chromium, an isolated Python environment, audio checks and FFmpeg while preserving your workspace instructions. [Quick start](#quick-start) · [v0.1.3 release notes](https://github.com/HKUDS/Game-Anything/releases/tag/v0.1.3)
 
   **Try both modes introduced in [v0.1.2](https://github.com/HKUDS/Game-Anything/releases/tag/v0.1.2).** Give your agent the same brief twice — “Get the ferry home before low tide.” In [Native](modes/native/workflow.md), the agent designs how players read the water, steer and hear a warning. In [Guided](modes/guided/SKILL.md), you choose the mechanics, review the art direction and play the first scene before the full build.
 
@@ -170,7 +172,7 @@ Every game is also an environment where AI agents train under the same rules. Se
 
 ## GameHub: Build a Game. Submit a PR. Share It with Everyone
 
-[GameHub](https://agx.cool/#/gamehub) is the community hub for Game-Anything games. You can:
+[GameHub][gamehub] is the community hub for Game-Anything games. You can:
 
 - 🎮 Browse and play games created by the community;
 - 💡 Turn a topic or concept into an interactive game;
@@ -183,7 +185,13 @@ Every game is also an environment where AI agents train under the same rules. Se
 
 ### Games Already on GameHub
 
-Explore **16 launch games on GameHub across ten fields**.
+Pick a cover to play one of the five new games in your browser. Turn on sound for **Pip Sings**.
+
+| [<img src="games/brushwalk/store/keyart-3x4.webp" width="156" alt="A Flight Through Van Gogh">][play-brushwalk] | [<img src="games/reef/store/keyart-3x4.jpg" width="156" alt="Pip Sings">][play-reef] | [<img src="games/sky/store/keyart-3x4.jpg" width="156" alt="Air Mail">][play-sky] | [<img src="games/garden/store/keyart-3x4.jpg" width="156" alt="Three Glass Jars">][play-garden] | [<img src="games/relay/store/keyart-3x4.jpg" width="156" alt="Relay 09">][play-relay] |
+| :---: | :---: | :---: | :---: | :---: |
+| [A Flight Through Van Gogh][play-brushwalk]<br>5 min | [Pip Sings][play-reef]<br>3 min | [Air Mail][play-sky]<br>3 min | [Three Glass Jars][play-garden]<br>5 min | [Relay 09][play-relay]<br>5 min |
+
+The original 16 games are also available for [agent training](#agent-training).
 
 [![The 16 launch games](assets/readme/cover-wall.webp)][gamehub]
 
@@ -464,16 +472,19 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 
 ## What You Can Learn
 
-The 16 launch games cover 10 fields. Most teach knowledge you can use: dosing, triage, signal timing, limiting reagents, when to raise rates.
+How far should you aim into a crosswind? How can you split water evenly without measuring marks? Here’s what you can try in each of the [21 games][gamehub].
 
 <table>
 <tr><th>Field</th><th>Game</th><th>What you learn</th></tr>
-<tr><td valign="top"><b>AI and Computer Science</b> (1)</td><td>Big-O Warehouse</td><td>Sorting and search: comparison counts, best and worst cases, the n log n lower bound, counting sort, binary search</td></tr>
+<tr><td rowspan="2" valign="top"><b>Mathematics, AI and Computer Science</b> (2)</td><td>Big-O Warehouse</td><td>Sorting and search: comparison counts, best and worst cases, the n log n lower bound, counting sort, binary search</td></tr>
+<tr><td>Three Glass Jars</td><td>Use the capacities of three jars to measure out equal shares of water.</td></tr>
 <tr><td valign="top"><b>Transport and Urban Planning</b> (1)</td><td>Green Wave</td><td>Signal timing: minimum-delay cycle length, saturation flow, green split, offsets, queue length</td></tr>
-<tr><td rowspan="4" valign="top"><b>Physics and Engineering</b> (4)</td><td>Truss Me!</td><td>Planar truss statics: method of joints, cables in tension only, Euler buckling</td></tr>
+<tr><td rowspan="6" valign="top"><b>Physics and Engineering</b> (6)</td><td>Truss Me!</td><td>Planar truss statics: method of joints, cables in tension only, Euler buckling</td></tr>
 <tr><td>Light the Town</td><td>Voltage and current, series and parallel circuits, conservation laws, fuse sizing</td></tr>
 <tr><td>Space Courier</td><td>Orbital mechanics</td></tr>
 <tr><td>Glide Home</td><td>Thermal soaring and speed to fly</td></tr>
+<tr><td>Air Mail</td><td>Compare two flight paths to see how a crosswind shifts the landing point.</td></tr>
+<tr><td>Relay 09</td><td>Recognise short and long signals and decode a boat’s call sign in Morse code.</td></tr>
 <tr><td rowspan="4" valign="top"><b>Life Science and Medicine</b> (4)</td><td>Ten Winters</td><td>Lotka–Volterra predator–prey model, the 10% trophic rule, carrying capacity</td></tr>
 <tr><td>What Will Bloom</td><td>Mendelian inheritance, independent assortment, incomplete dominance, test crosses, linkage and recombination</td></tr>
 <tr><td>Auntie Chen's Pills</td><td>Pharmacokinetics: half-life, accumulation and steady state, loading doses, renal dose adjustment</td></tr>
@@ -482,15 +493,22 @@ The 16 launch games cover 10 fields. Most teach knowledge you can use: dosing, t
 <tr><td valign="top"><b>Earth Science and Environmental Studies</b> (1)</td><td>Tomorrow's Sky</td><td>Meteorology: fronts, pressure tendency, cloud genera, wind shifts, radiation fog</td></tr>
 <tr><td valign="top"><b>Social Science and Psychology</b> (1)</td><td>Objection!</td><td>US Federal Rules of Evidence</td></tr>
 <tr><td valign="top"><b>Language and Linguistics</b> (1)</td><td>Piece by Piece</td><td>Chinese character structure: semantic and phonetic components; pictographs, ideographs and phono-semantic compounds (2013 Table of General Standard Chinese Characters)</td></tr>
-<tr><td valign="top"><b>Design and Arts</b> (1)</td><td>Street Band</td><td>Functional harmony: chord tones, tonic–predominant–dominant flow, independent outer voices, resolving tendency tones, cadences</td></tr>
+<tr><td rowspan="3" valign="top"><b>Design and Arts</b> (3)</td><td>Street Band</td><td>Functional harmony: chord tones, tonic–predominant–dominant flow, independent outer voices, resolving tendency tones, cadences</td></tr>
+<tr><td>A Flight Through Van Gogh</td><td>Follow the changing colours and brushstrokes from the sunflower field to the Rhône at night.</td></tr>
+<tr><td>Pip Sings</td><td>Remember a short melody and tell whether a note changed on the repeat.</td></tr>
 <tr><td valign="top"><b>Business and Economics</b> (1)</td><td>Twelve Months at the Bank</td><td>Monetary policy: interest-rate rules, the expectations-augmented Phillips curve, policy lags, forward guidance</td></tr>
 </table>
 
 <details>
-<summary>See all 16 games</summary>
+<summary>See all 21 games</summary>
 
 | Cover | Game and domain |
 | --- | --- |
+| [<img src="games/brushwalk/store/keyart-3x4.webp" width="78" alt="A Flight Through Van Gogh">][play-brushwalk] | **A Flight Through Van Gogh** · [Play][play-brushwalk]<br>*Art · Colour and brushwork* · Guide a swallow through twelve paintings and take home a postcard. |
+| [<img src="games/reef/store/keyart-3x4.jpg" width="78" alt="Pip Sings">][play-reef] | **Pip Sings** · [Play][play-reef]<br>*Pitch and melodic memory* · Echo Pip on the harp, then play a tune for Pip to sing back. |
+| [<img src="games/sky/store/keyart-3x4.jpg" width="78" alt="Air Mail">][play-sky] | **Air Mail** · [Play][play-sky]<br>*Crosswind and trajectory* · Send a paper plane into a hot-air balloon basket. Can you pick up a golden feather on the way? |
+| [<img src="games/garden/store/keyart-3x4.jpg" width="78" alt="Three Glass Jars">][play-garden] | **Three Glass Jars** · [Play][play-garden]<br>*Volume and capacity* · Stop only when one jar is empty or the other is full. How few pours will water the flowers? |
+| [<img src="games/relay/store/keyart-3x4.jpg" width="78" alt="Relay 09">][play-relay] | **Relay 09** · [Play][play-relay]<br>*Morse code and communication* · Walk the pier and light the buoys to guide a fishing boat through the fog. |
 | [<img src="assets/readme/covers/bridge.en.webp" width="78" alt="Truss Me! store cover">][play-bridge] | **Truss Me!** · [Play][play-bridge]<br>*Truss statics* · Brace the span and pick members that can carry a truck. |
 | [<img src="assets/readme/covers/circuits.en.webp" width="78" alt="Light the Town store cover">][play-circuits] | **Light the Town** · [Play][play-circuits]<br>*Electric circuits* · Wire the shops and keep the fuses intact at peak demand. |
 | [<img src="assets/readme/covers/ecology.en.webp" width="78" alt="Ten Winters store cover">][play-ecology] | **Ten Winters** · [Play][play-ecology]<br>*Population ecology* · Time wolf releases, deer culls and habitat work across ten winters. |
@@ -517,7 +535,7 @@ The 16 launch games cover 10 fields. Most teach knowledge you can use: dosing, t
 - **A professional look for every game.** Art made for each game in its own style, with 3D models, sound effects, voice and music from mainstream generation services, and open-licence assets found and credited first.
 - **A creation canvas.** The design, art, audio, code and playtest screenshots of one game side by side, so a person can see and steer the whole game in one place.
 - **A mod and plugin marketplace.** Mods for games people already own and plugins that teach agents new skills or tools, shared and rated on GameHub.
-- **More domains, more games for people and agents.** Turn more bodies of knowledge into games that people enjoy playing and agents can train on, from our team and from community submissions. Today’s games lean towards science, engineering and medicine (12 of 16). Not yet covered: history, geography, literature, philosophy and mathematics itself (probability, geometry).
+- **More subjects for players and agents.** Build on the volume puzzles in [Three Glass Jars][play-garden] with games about probability and geometry. We also welcome community games about history, geography, literature and philosophy.
 - **Online multiplayer.** Play together with friends online. Lower priority, after the items above.
 
 ## Acknowledgements
@@ -618,8 +636,10 @@ The project uses the [`MIT` License](LICENSE). Bundled components carry their ow
 [ci-workflow]: https://github.com/HKUDS/Game-Anything/actions/workflows/test.yml
 [gamehub]: https://agx.cool/#/gamehub
 [play-bridge]: https://bridge.gameanything.cc/game/index.html?lang=en
+[play-brushwalk]: https://brushwalk.gameanything.cc/game/index.html?lang=en
 [play-circuits]: https://circuits.gameanything.cc/game/index.html?lang=en
 [play-ecology]: https://ecology.gameanything.cc/game/index.html?lang=en
+[play-garden]: https://garden.gameanything.cc/game/index.html?lang=en
 [play-genetics]: https://genetics.gameanything.cc/game/index.html?lang=en
 [play-glider]: https://glider.gameanything.cc/game/index.html?lang=en
 [play-hanzi]: https://hanzi.gameanything.cc/game/index.html?lang=en
@@ -629,6 +649,9 @@ The project uses the [`MIT` License](LICENSE). Bundled components carry their ow
 [play-orbit]: https://orbit.gameanything.cc/game/index.html?lang=en
 [play-pharma]: https://pharma.gameanything.cc/game/index.html?lang=en
 [play-reaction]: https://reaction.gameanything.cc/game/index.html?lang=en
+[play-reef]: https://reef.gameanything.cc/game/index.html?lang=en
+[play-relay]: https://relay.gameanything.cc/game/index.html?lang=en
+[play-sky]: https://sky.gameanything.cc/game/index.html?lang=en
 [play-sorter]: https://sorter.gameanything.cc/game/index.html?lang=en
 [play-traffic]: https://traffic.gameanything.cc/game/index.html?lang=en
 [play-triage]: https://triage.gameanything.cc/game/index.html?lang=en

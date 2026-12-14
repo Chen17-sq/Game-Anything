@@ -59,10 +59,10 @@
 
 ## 用 Game-Anything 能学什么
 
-Game-Anything 把学知识变成互动的游戏挑战，涵盖：
+从 [21 款网页游戏](#gamehub-上已有的游戏)里挑一款，试试下面这些学科。
 <table>
 <tr>
-<td>🤖 <strong>AI 与计算机科学</strong></td>
+<td>🤖 <strong>数学、AI 与计算机科学</strong></td>
 <td>🚆 <strong>交通与城市规划</strong></td>
 <td>⚛️ <strong>物理与工程</strong></td>
 <td>🧬 <strong>生命科学与医学</strong></td>
@@ -79,7 +79,9 @@ Game-Anything 把学知识变成互动的游戏挑战，涵盖：
 
 ## 📰 近况
 
-- **2026-12-14** 🚀 **[v0.1.3 已上线 npm](https://www.npmjs.com/package/game-anything) — 一条命令，两种游戏创作方式。** 在新目录运行 `npx --yes game-anything@latest init`，再用编程助手打开这个目录。安装器会配好 Chromium、独立的 Python 环境、音频检查和 FFmpeg，并保留已有的工作区指令。[快速上手](#快速上手) · [v0.1.3 发布说明](https://github.com/HKUDS/Game-Anything/releases/tag/v0.1.3)
+- **2026-12-14** 🎮 **[GameHub 新增五款游戏](#gamehub-上已有的游戏)，现在有 21 款了。** 在[《飞进梵高的画》][play-brushwalk]里，跟着格里格和萨蒂的乐曲飞过十二幅画。想考考自己的耳朵？打开[《章鱼唱给你听》][play-reef]，弹一小段旋律，听听小章鱼唱回来时有没有改掉一个音。
+
+  **[v0.1.3 已上线 npm](https://www.npmjs.com/package/game-anything) — 一条命令，两种游戏创作方式。** 在新目录运行 `npx --yes game-anything@latest init`，再用编程助手打开这个目录。安装器会配好 Chromium、独立的 Python 环境、音频检查和 FFmpeg，并保留已有的工作区指令。[快速上手](#快速上手) · [v0.1.3 发布说明](https://github.com/HKUDS/Game-Anything/releases/tag/v0.1.3)
 
   **用同一句需求试试 [v0.1.2](https://github.com/HKUDS/Game-Anything/releases/tag/v0.1.2) 引入的两种模式。** 比如「赶在退潮前把渡轮开回港」。选 [Native 自主创作](modes/native/workflow.md)，AI 从零设计玩家怎么看水位、怎么掌舵、什么时候听到警报。选 [Guided 引导创作](modes/guided/SKILL.md)，你可以先和 AI 定玩法、挑画风，试玩第一幕，再决定后面怎么做。
 
@@ -170,7 +172,7 @@ Game-Anything 是一个简单的学习循环：
 
 ## GameHub：做一款游戏，提一个 PR，分享给所有人
 
-[GameHub](https://agx.cool/#/gamehub) 是 Game-Anything 游戏的社区中心。你可以：
+[GameHub][gamehub] 是 Game-Anything 游戏的社区中心。你可以：
 
 - 🎮 浏览、试玩社区做的游戏；
 - 💡 把一个主题或概念做成互动游戏；
@@ -179,11 +181,17 @@ Game-Anything 是一个简单的学习循环：
 - 🚀 游戏被接受后发布到 GameHub；
 - 🌍 用你的作品帮别人学习。
 
-[游戏大厅](gamehub/README.md) · [投稿说明](CONTRIBUTING.md#提交流程)
+[GameHub 指南](gamehub/README.md) · [投稿说明](CONTRIBUTING.md#提交流程)
 
 ### GameHub 上已有的游戏
 
-在 GameHub 上逛逛 **16 款首发游戏，覆盖 10 大领域**。
+点封面就能玩这五款新游戏。《章鱼唱给你听》要靠耳朵找出变化，记得打开声音。
+
+| [<img src="games/brushwalk/store/keyart-3x4.webp" width="156" alt="飞进梵高的画">][play-brushwalk] | [<img src="games/reef/store/keyart-3x4.jpg" width="156" alt="章鱼唱给你听">][play-reef] | [<img src="games/sky/store/keyart-3x4.jpg" width="156" alt="山谷邮差">][play-sky] | [<img src="games/garden/store/keyart-3x4.jpg" width="156" alt="三只玻璃瓶">][play-garden] | [<img src="games/relay/store/keyart-3x4.jpg" width="156" alt="09 号中继站">][play-relay] |
+| :---: | :---: | :---: | :---: | :---: |
+| [飞进梵高的画][play-brushwalk]<br>5 分钟 | [章鱼唱给你听][play-reef]<br>3 分钟 | [山谷邮差][play-sky]<br>3 分钟 | [三只玻璃瓶][play-garden]<br>5 分钟 | [09 号中继站][play-relay]<br>5 分钟 |
+
+下面这 16 款首发游戏还支持[智能体训练](#智能体训练)。
 
 [![16 款首发游戏的封面和实机画面](assets/readme/cover-wall.webp)][gamehub]
 
@@ -464,16 +472,19 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 
 ## 能学到什么
 
-16 款首发游戏覆盖 10 大领域，大多教的是能拿来做事的知识：给药、分诊、信号配时、限量试剂、什么时候加息。
+侧风把纸飞机吹偏了，下次该朝哪儿扔？瓶子上没有刻度，怎么把水分成三份？下面列出了 [21 款游戏][gamehub]里能动手试的问题。
 
 <table>
 <tr><th>领域</th><th>游戏</th><th>学什么</th></tr>
-<tr><td valign="top"><b>AI 与计算机科学</b> (1)</td><td>大O仓库</td><td>排序与查找：比较次数、最好/最坏情况、n log n 下界、计数排序、二分查找</td></tr>
+<tr><td rowspan="2" valign="top"><b>数学、AI 与计算机科学</b> (2)</td><td>大O仓库</td><td>排序与查找：比较次数、最好/最坏情况、n log n 下界、计数排序、二分查找</td></tr>
+<tr><td>三只玻璃瓶</td><td>利用三个瓶子的容量，把水分成等量的几份。</td></tr>
 <tr><td valign="top"><b>交通与城市规划</b> (1)</td><td>一路绿灯</td><td>信号配时：最小延误周期、饱和流率、绿信比、相位差、排队长度</td></tr>
-<tr><td rowspan="4" valign="top"><b>物理与工程</b> (4)</td><td>信我，桥能过</td><td>平面桁架静力平衡、节点法、索只受拉、欧拉屈曲</td></tr>
+<tr><td rowspan="6" valign="top"><b>物理与工程</b> (6)</td><td>信我，桥能过</td><td>平面桁架静力平衡、节点法、索只受拉、欧拉屈曲</td></tr>
 <tr><td>点亮小镇</td><td>电压电流关系、串并联、守恒定律、保险丝选型</td></tr>
 <tr><td>太空快递</td><td>轨道力学</td></tr>
 <tr><td>滑翔回家</td><td>热气流滑翔、最佳巡航速度（speed to fly）</td></tr>
+<tr><td>山谷邮差</td><td>对照两次飞行轨迹，观察横风怎样改变落点。</td></tr>
+<tr><td>09 号中继站</td><td>分辨信号的长短，用摩尔斯电码读出渔船的呼号。</td></tr>
 <tr><td rowspan="4" valign="top"><b>生命科学与医学</b> (4)</td><td>十个冬天</td><td>Lotka–Volterra 捕食模型、10% 营养级规则、环境容纳量</td></tr>
 <tr><td>开什么花</td><td>孟德尔遗传、自由组合、不完全显性、测交、连锁与重组</td></tr>
 <tr><td>陈阿姨的药</td><td>药代动力学：半衰期、蓄积与稳态、负荷剂量、肾功能调量</td></tr>
@@ -482,15 +493,22 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 <tr><td valign="top"><b>地球科学与环境</b> (1)</td><td>明日天空</td><td>天气学：锋面、气压趋势、云属、风向转变、辐射雾</td></tr>
 <tr><td valign="top"><b>社会科学与心理学</b> (1)</td><td>异议！</td><td>美国联邦证据规则</td></tr>
 <tr><td valign="top"><b>语言与语言学</b> (1)</td><td>拼出个字</td><td>汉字结构：形旁、声旁，六书里的象形、会意、形声（以 2013 年《通用规范汉字表》为准）</td></tr>
-<tr><td valign="top"><b>设计与艺术</b> (1)</td><td>街头乐队</td><td>功能和声：和弦音、主—下属—属的功能进行、外声部独立、倾向音解决、终止式</td></tr>
+<tr><td rowspan="3" valign="top"><b>设计与艺术</b> (3)</td><td>街头乐队</td><td>功能和声：和弦音、主—下属—属的功能进行、外声部独立、倾向音解决、终止式</td></tr>
+<tr><td>飞进梵高的画</td><td>从向日葵田飞到夜色中的罗讷河，看看梵高怎样用颜色和笔触画出光。</td></tr>
+<tr><td>章鱼唱给你听</td><td>记住一小段旋律，听辨第二遍的音高有没有变化。</td></tr>
 <tr><td valign="top"><b>商业与经济</b> (1)</td><td>央行十二月</td><td>货币政策：利率规则、附加预期的菲利普斯曲线、政策时滞、前瞻指引</td></tr>
 </table>
 
 <details>
-<summary>展开全部 16 款游戏</summary>
+<summary>展开全部 21 款游戏</summary>
 
 | 封面 | 游戏与领域 |
 | --- | --- |
+| [<img src="games/brushwalk/store/keyart-3x4.webp" width="78" alt="飞进梵高的画">][play-brushwalk] | **飞进梵高的画** · [试玩][play-brushwalk]<br>*美术 · 色彩与笔触* · 跟着燕子飞过十二幅画，带走一张自己的明信片。 |
+| [<img src="games/reef/store/keyart-3x4.jpg" width="78" alt="章鱼唱给你听">][play-reef] | **章鱼唱给你听** · [试玩][play-reef]<br>*音高与旋律记忆* · 用竖琴弹出小章鱼唱的旋律，再换你出题。 |
+| [<img src="games/sky/store/keyart-3x4.jpg" width="78" alt="山谷邮差">][play-sky] | **山谷邮差** · [试玩][play-sky]<br>*横风与飞行轨迹* · 把纸飞机送进热气球的吊篮，能顺路捎上一根金羽毛吗？ |
+| [<img src="games/garden/store/keyart-3x4.jpg" width="78" alt="三只玻璃瓶">][play-garden] | **三只玻璃瓶** · [试玩][play-garden]<br>*容积与水量* · 每次都得倒空一瓶或装满另一瓶。最少倒几次，才能给花分好水？ |
+| [<img src="games/relay/store/keyart-3x4.jpg" width="78" alt="09 号中继站">][play-relay] | **09 号中继站** · [试玩][play-relay]<br>*摩尔斯电码与通信* · 沿栈桥走，点亮浮标，带渔船穿过海雾。 |
 | [<img src="assets/readme/covers/bridge.zh-CN.webp" width="78" alt="信我，桥能过的商店封面">][play-bridge] | **信我，桥能过** · [试玩][play-bridge]<br>*桁架静力学* · 把桥架撑稳，选能承重的杆件，再放卡车过去。 |
 | [<img src="assets/readme/covers/circuits.zh-CN.webp" width="78" alt="点亮小镇的商店封面">][play-circuits] | **点亮小镇** · [试玩][play-circuits]<br>*电路* · 给小店接线，撑过晚间用电高峰，别烧断保险丝。 |
 | [<img src="assets/readme/covers/ecology.zh-CN.webp" width="78" alt="十个冬天的商店封面">][play-ecology] | **十个冬天** · [试玩][play-ecology]<br>*种群生态* · 放狼、控鹿、修栖地，看看这片草甸能不能撑过十个冬天。 |
@@ -517,7 +535,7 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 - **每款游戏都有专业的画面。** 每款游戏按自己的风格生成美术，3D 模型、音效、配音和配乐来自主流生成服务，并优先查找开源素材、自动署名。
 - **创作画布。** 一款游戏的策划、美术、音频、代码和试玩截图摆在一起，一处就能看清、调整整个游戏。
 - **MOD 和插件市场。** 给已有游戏做的 MOD，以及教智能体新技能、新工具的插件，都在 GameHub 上分享和评分。
-- **更多领域知识变成人机共用的游戏。** 把更多领域的知识做成人玩得上头、智能体也能训练的游戏，既有我们做的，也有社区投稿。现在的游戏偏理工医（16 款里占 12 款），还没覆盖的有：历史、地理、文学、哲学、数学本身（概率、几何）。
+- **拓展学科。** [《三只玻璃瓶》][play-garden]从给花分水讲起。接下来想把概率和几何也做成游戏，同时支持智能体训练。也欢迎大家来做历史、地理、文学和哲学题材的游戏。
 - **联机多人。** 和朋友在线一起玩。优先级较低，排在以上各项之后。
 
 ## 致谢
@@ -618,8 +636,10 @@ AGX、Cloudflare、OpenAI、GPT Image、ImageGen、VideoGen、ElevenLabs、Tence
 [ci-workflow]: https://github.com/HKUDS/Game-Anything/actions/workflows/test.yml
 [gamehub]: https://agx.cool/#/gamehub
 [play-bridge]: https://bridge.gameanything.cc/game/index.html?lang=zh-CN
+[play-brushwalk]: https://brushwalk.gameanything.cc/game/index.html?lang=zh-CN
 [play-circuits]: https://circuits.gameanything.cc/game/index.html?lang=zh-CN
 [play-ecology]: https://ecology.gameanything.cc/game/index.html?lang=zh-CN
+[play-garden]: https://garden.gameanything.cc/game/index.html?lang=zh-CN
 [play-genetics]: https://genetics.gameanything.cc/game/index.html?lang=zh-CN
 [play-glider]: https://glider.gameanything.cc/game/index.html?lang=zh-CN
 [play-hanzi]: https://hanzi.gameanything.cc/game/index.html?lang=zh-CN
@@ -629,6 +649,9 @@ AGX、Cloudflare、OpenAI、GPT Image、ImageGen、VideoGen、ElevenLabs、Tence
 [play-orbit]: https://orbit.gameanything.cc/game/index.html?lang=zh-CN
 [play-pharma]: https://pharma.gameanything.cc/game/index.html?lang=zh-CN
 [play-reaction]: https://reaction.gameanything.cc/game/index.html?lang=zh-CN
+[play-reef]: https://reef.gameanything.cc/game/index.html?lang=zh-CN
+[play-relay]: https://relay.gameanything.cc/game/index.html?lang=zh-CN
+[play-sky]: https://sky.gameanything.cc/game/index.html?lang=zh-CN
 [play-sorter]: https://sorter.gameanything.cc/game/index.html?lang=zh-CN
 [play-traffic]: https://traffic.gameanything.cc/game/index.html?lang=zh-CN
 [play-triage]: https://triage.gameanything.cc/game/index.html?lang=zh-CN
