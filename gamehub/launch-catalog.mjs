@@ -129,6 +129,7 @@ export function catalogCard(manifest, table, languages, { entry = manifest, regi
     community: Boolean(registration),
     updated,
     genre: gameGenre(manifest, languages),
+    ...(Number.isFinite(manifest.minutes) && manifest.minutes > 0 && { minutes: manifest.minutes }),
   };
 }
 
