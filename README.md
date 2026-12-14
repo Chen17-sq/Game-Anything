@@ -77,6 +77,8 @@ Explore these subjects in [21 browser games](#games-already-on-gamehub).
 </tr>
 </table>
 
+In [Twelve Months at the Bank][play-monetary], you set interest rates. What if you bought stocks after each rate cut? Work with **[Vibe-Trading](https://github.com/HKUDS/Vibe-Trading)**, your personal trading agent, to define entry and exit rules, backtest the strategy, and track it in a paper trading account.
+
 ## 📰 News
 
 - **2026-12-14** 🎮 **[Five new games on GameHub](#games-already-on-gamehub)** bring the collection to **21**. Fly through twelve paintings to music by Grieg and Satie in [A Flight Through Van Gogh][play-brushwalk], or make up a tune in [Pip Sings][play-reef] and catch the note the octopus changes.
