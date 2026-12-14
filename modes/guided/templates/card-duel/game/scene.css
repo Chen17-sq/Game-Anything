@@ -53,7 +53,7 @@ details:not([open]) :is(.details-sheet, p, [data-ga-history]) { display: none; }
 #target-ticket { top: 49%; left: 50%; width: min(580px, 75%); transform: translate(-50%, -50%); text-align: center; }
 #meter-canvas { display: block; width: 100%; height: 50px; pointer-events: none; }
 #reading-values { display: flex; justify-content: center; width: fit-content; margin: auto; background: var(--stock); border-radius: 0 0 var(--radius) var(--radius); border: 1px solid var(--edge); }
-.value { min-width: clamp(70px, 10vw, 130px); padding: 4px clamp(5px, 1vw, 12px); line-height: 1.05; }
+.value { padding: 3px 7px; line-height: 1.05; }
 .value + .value { border-left: 1px solid var(--ga-mid); }
 .value span { display: block; font-size: 18px; font-weight: 680; }
 .value strong { display: block; font-size: clamp(22px, 3.1vw, 38px); white-space: nowrap; }
@@ -93,7 +93,7 @@ details:not([open]) :is(.details-sheet, p, [data-ga-history]) { display: none; }
   grid-template-rows: auto auto minmax(0, 1fr) auto auto;
 }
 .fitting[data-sources] .fitting-icon { max-height: 100%; object-fit: contain; }
-.part-sources { grid-area: sources; font-size: 14px; }
+.part-sources { grid-area: sources; font-size: 16px; }
 .part-preview { grid-area: preview; display: flex; justify-content: space-between; gap: 3px; font-size: 18px; font-weight: 780; white-space: nowrap; }
 #circuit-test button { min-height: 44px; padding-block: 5px; font-weight: 800; white-space: nowrap; }
 #lock, #continue { background: var(--edge); color: var(--stock); }
@@ -202,28 +202,28 @@ html[data-ga-state="paused"] #mast { pointer-events: none; }
 
 @media (max-width: 699px) {
   #mast { inset: 7px 8px auto; }
-  .nameplate p { font-size: 15px; }
+  .nameplate p { font-size: 16px; }
   .nameplate { flex-direction: column; gap: 0; padding: 4px 6px; }
   #mast h1 { font-size: 20px; }
   #settings { gap: 3px; }
-  #settings .setting { min-width: 34px; padding-inline: 6px; font-size: 15px; }
+  #settings .setting { min-width: 44px; min-height: 44px; padding-inline: 5px; font-size: 16px; }
   #arena { height: max(680px, 100dvh); }
-  #heat { left: 8px; top: 63px; font-size: 15px; }
+  #heat { left: 8px; top: 63px; font-size: 16px; }
   .seat { gap: 5px; }
   .socket { padding: 2px 3px; min-height: 52px; }
-  .score, #work, .socket > b { font-size: 15px; padding-inline: 5px; }
+  .score, #work, .socket > b { font-size: 16px; padding-inline: 5px; }
   #target-ticket { width: min(360px, 90%); }
   #meter-canvas { height: 42px; }
-  .value span, #win-marks { font-size: 15px; }
+  .value span, #win-marks { font-size: 16px; }
   #rack { bottom: 22px; gap: 9px; }
   #circuit-test { top: 69%; }
   [data-reveal]:not([data-reveal=""]) #circuit-test { top: 75%; }
   #hand { gap: 8px; }
   .fitting { box-sizing: border-box; width: calc((100vw - 36px) / 4); height: 138px; min-height: 0; padding: 5px; grid-template-rows: auto 1fr minmax(28px, auto) auto; }
-  .fitting strong { font-size: 14px; line-height: 1; }
-  .part-value, .part-limit { font-size: 14px; }
-  .part-preview { font-size: 15px; flex-wrap: wrap; }
-  #hint { font-size: 15px; padding-inline: 6px; margin-bottom: 5px; }
+  .fitting strong { font-size: 16px; line-height: 1; }
+  .part-value, .part-limit { font-size: 16px; }
+  .part-preview { font-size: 16px; flex-wrap: wrap; }
+  #hint { font-size: 16px; padding-inline: 6px; margin-bottom: 5px; }
   [data-finished="true"] #target-ticket { width: min(280px, 70%); }
   [data-finished="true"] #meter-canvas { height: 34px; }
   [data-cue="turn"] #target-ticket { width: min(370px, 95%); }

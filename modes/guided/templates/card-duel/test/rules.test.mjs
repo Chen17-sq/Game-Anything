@@ -367,18 +367,30 @@ test('both fills win with the scoped final plan and lose with a legal lock on it
   }
 });
 
-test('declared animation anchors use legal opening and terminal routes in each fill', () => {
+test('animation routes cover every non-idle action seen on both campaigns in each fill', () => {
   for (const fill of fills) {
     const { api, files } = load(fill);
-    for (const scenario of JSON.parse(files['ga.json']).anim.cases.filter(({ target }) => target)) {
+    const seen = new Set(), covered = new Set();
+    for (const scenario of JSON.parse(files['ga.json']).anim.cases) {
       api.reset(scenario.seed);
-      for (const id of [...scenario.prefix, scenario.action]) assert.ok(api.step(id), scenario.id + '/' + id);
+      const observe = () => {
+        for (const move of api.legalActions()) if (!move.idle) seen.add(api.phase() + '/' + move.id);
+      };
+      for (const id of scenario.prefix) {
+        observe();
+        assert.ok(api.step(id), scenario.id + '/' + id);
+      }
+      observe();
+      covered.add(api.phase() + '/' + scenario.action);
+      assert.ok(api.step(scenario.action), scenario.id);
+      if (api.status() === 'playing') observe();
       assert.equal(api.status(), scenario.terminal ?? 'playing', scenario.id);
       if (scenario.nextAction) {
         assert.ok(api.legalActions().some(({ id, idle }) => id === scenario.nextAction && !idle), scenario.id);
         assert.ok(api.step(scenario.nextAction), scenario.id);
       }
     }
+    assert.deepEqual([...seen].filter(key => !covered.has(key)), []);
   }
 });
 

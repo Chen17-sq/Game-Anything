@@ -159,3 +159,27 @@ export function campaignWitness(manifest, knowledge, levels, kernelSource, rules
   }
   return { version: 1, structure: levels.structure, fill: knowledge.source.id, routes };
 }
+
+// Replay both endings so every playable slot, including optional undo, has
+// a real prefix for its phase. The audio probe clicks these same routes.
+export function presentationRoutes(manifest, kernelSource, rulesSource) {
+  const { GAME_RULES: rules, GAKernel } = runInNewContext(kernelSource + '\n' + rulesSource + '\n;window', { window: {} });
+  const { api } = createDuel(manifest, { id: manifest.id, version: manifest.version, digest: 'presentation' }, GAKernel, rules);
+  const covered = new Set();
+  for (const { seed, prefix, action, terminal } of manifest.anim.cases.filter(row => row.terminal)) {
+    api.reset(seed);
+    const moves = [...prefix, action];
+    for (const [i, id] of moves.entries()) {
+      const phase = api.phase();
+      for (const move of api.legalActions()) {
+        const key = phase + '-' + move.id;
+        if (move.idle || covered.has(key)) continue;
+        covered.add(key);
+        if (i === 0 && manifest.anim.cases.some(row => !row.prefix.length && row.action === move.id)) continue;
+        manifest.anim.cases.push({ id: key, seed, prefix: moves.slice(0, i), synchronousPrefix: true, action: move.id });
+      }
+      if (!api.step(id)) throw new Error('Unavailable presentation move ' + id);
+    }
+    if (api.status() !== terminal) throw new Error('Incorrect presentation ending ' + terminal);
+  }
+}

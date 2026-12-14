@@ -23,3 +23,13 @@ node --test modes/guided/templates/card-duel/test/*.test.mjs
 ```
 
 The package stores the input as `game/data/knowledge-input.json` and generates `design/knowledge.json` and `design/rulebook.md`. Run `node build-rules.mjs --check` from the package to check the generated rules and evidence. Materialize edited inputs again to refresh the rules, labels, requirements, presentation bindings and playable campaign witness together. The package contains `env-card.md` for its two-seat API and seed splits. [Tournament rules](design/trials-v1.md)
+
+## Verify the default composition
+
+Run `node scripts/check-template-verify.mjs card-duel --pack cozy-pixel` with Chromium
+and the Python audio meter installed. The runner builds a fresh game and keeps the
+audio route and verification reports outside the package. It plays both endings
+with sound enabled and muted, including a scored lock, a limited undo and Retry.
+The animation cases cover each non-idle action encountered on the two routes.
+Independent newcomer, play experience and requirements reviews and policy trust
+remain separate from these automated checks.

@@ -122,9 +122,13 @@ test('no cue, remote cue and unrelated prompt cannot satisfy the declared target
 });
 
 test('replay rejects the wrong terminal outcome and an unavailable legal prefix', async (t) => {
-  const rows = await run(t, 'good', probes, [{ ...win, terminal: 'lost' }, { ...win, prefix: ['raise'] }]);
+  const rows = await run(t, 'good', probes, [
+    { ...win, terminal: 'lost' }, { ...win, prefix: ['raise'] },
+    { ...win, synchronousPrefix: true, prefix: ['lower', 'lower'] },
+  ]);
   assert.match(rows[0].problems.join(' '), /expected "lost".*got "won"/);
   assert.match(rows[1].problems.join(' '), /prefix action "raise" is unavailable/);
+  assert.match(rows[2].problems.join(' '), /prefix action "lower" is unavailable/);
 });
 
 test('the reduced alternative must remain visible, allow another input, and work after a live toggle', async (t) => {

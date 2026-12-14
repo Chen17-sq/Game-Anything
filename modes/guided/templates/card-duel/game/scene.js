@@ -7,7 +7,7 @@ function canvasHost(canvas, measure = () => canvas.getBoundingClientRect()) {
   let last;
   return (time, reduced, signature, key, fixed, dynamic) => {
     const { width, height } = measure();
-    const ratio = Math.min(devicePixelRatio || 1, 2);
+    const ratio = devicePixelRatio || 1;
     if (width <= 0 || height <= 0) return;
     const pw = Math.round(width * ratio), ph = Math.round(height * ratio);
     if (canvas.width !== pw || canvas.height !== ph) {
@@ -22,10 +22,25 @@ function canvasHost(canvas, measure = () => canvas.getBoundingClientRect()) {
     look.frame(ctx, { viewport: { w: width, h: height }, time: time / 1000,
       locale: document.documentElement.lang, reducedMotion: reduced },
     key, () => fixed(look, box), () => dynamic?.(look, box));
+    return true;
   };
 }
 
+const glyphs = new Map();
 export function paintGlyph(canvas, rule) {
+  const key = rule + '/' + devicePixelRatio;
+  if (!glyphs.has(key)) {
+    const source = document.createElement('canvas');
+    drawGlyph(source, rule);
+    glyphs.set(key, source);
+  }
+  const source = glyphs.get(key);
+  canvas.width = source.width;
+  canvas.height = source.height;
+  canvas.getContext('2d').drawImage(source, 0, 0);
+}
+
+function drawGlyph(canvas, rule) {
   const frame = canvasHost(canvas, () => ({ width: 112, height: 56 }));
   const contentRole = cardRole(rule);
   const estimate = content.require(contentRole).visual.symbol.startsWith('estimate-');
@@ -50,25 +65,51 @@ export function paintGlyph(canvas, rule) {
   });
 }
 
+// A clockwork scorekeeper watches the table and lights up on each move.
+function scorekeeper(canvas, x, y, size, time, active) {
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.setTransform(canvas.width / canvas.clientWidth, 0, 0, canvas.height / canvas.clientHeight, 0, 0);
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  const box = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+  const edge = '#302333', brass = '#d29852', lamp = active ? '#ffed86' : '#95d7d2';
+  box(-32, -18, 64, 36, edge);
+  box(-28, -24, 56, 48, edge);
+  box(-25, -21, 50, 42, brass);
+  box(-21, -16, 42, 27, edge);
+  const gaze = active ? 0 : Math.sin(time / 620) * 4;
+  for (const eye of [-10, 10]) box(eye + gaze - 4, active ? -11 : -8, 8, active ? 16 : 10, lamp);
+  box(-10, 14, 20, 4, edge);
+  box(-3, -34, 6, 12, edge);
+  box(-6, -40, 12, 10, lamp);
+  ctx.restore();
+}
+
 export function createHallPainter(canvas) {
   const frame = canvasHost(canvas);
   let actors = [];
-  function draw({ time, reduced, age, level, turn, cue, last, verdict, event }) {
+  function draw({ time, playerAction, reduced, age, level, turn, cue, last, verdict, event }) {
     const key = level + '/' + cue;
-    const reacting = age < 500 && last?.seat === 1;
-    const response = event && presentation.sample(event, age, reduced);
-    frame(time, reduced, [key, turn, verdict, reacting, response?.id, response?.phase, reduced ? 0 : Math.floor(time / 40)].join('/'), key,
-      (look, bounds) => look.background({ role: 'duel-hall', bounds, horizon: bounds.height * .31, seed: 79, level, cue }),
+    const reacting = !reduced && age < 500 && last?.seat === 1;
+    const response = event && presentation.sample(event, reduced ? 0 : age, reduced);
+    let assistant;
+    const painted = frame(time, reduced, [key, turn, verdict, reacting, response?.id, response?.phase, reduced ? 0 : Math.floor(time / 24)].join('/'), key,
+      (look, area) => {
+        const { width: w, height: h } = area;
+        const back = cue === 'final' ? .24 : .30;
+        const points = [[back, .307], [1 - back, .307], [.99, .96], [.01, .96]].map(([x, y]) => [w * x, h * y]);
+        look.background({ role: 'duel-hall', bounds: area, horizon: h * .31, seed: 79, level, cue });
+        look.surface({ role: 'duel-table', points, area, level, cue });
+      },
       (look, area) => {
         const { width: w, height: h } = area;
         const final = cue === 'final';
         const size = Math.min(w * .00365, h * .00191) * (final ? 1.13 : 1);
-        const at = { x: w * .5, y: h * .307 - size * 50 };
-        const position = (x, y) => [w * x, h * y];
+        const clock = reduced ? 0 : time;
+        const at = { x: w * .5 + size * 5 * Math.sin(clock / 470),
+          y: h * .307 - size * (50 + 4 * Math.sin(clock / 330)) };
         look.entity({ role: 'duel-rival', at, size, state: reacting ? 'react' : 'idle', level, cue });
-        const back = final ? .24 : .30;
-        const points = [position(back, .307), position(1 - back, .307), position(.99, .96), position(.01, .96)];
-        look.surface({ role: 'duel-table', points, area, level, cue });
         look.entity({ role: 'duel-hands', at: { x: at.x, y: h * .316 }, size, level, cue, state: reacting ? 'react' : 'idle' });
         if (verdict) look.surface({ role: 'duel-certificate', at: { x: w * .5, y: h * (h > 600 ? .79 : .74) },
           radius: Math.min(w * .104, h * .074), state: verdict });
@@ -78,8 +119,18 @@ export function createHallPainter(canvas) {
         const root = { x: at.x, y: h * .316 };
         actors = [{ id: 'rival', role: 'npc', kind: 'actor', face, bounds: face, root, ...root,
           contact: { point: root, surface: root }, height: size * 115, layer: canvas,
-          revision: turn, state: reacting ? 'react' : 'idle', action: last?.kind ?? '' }];
+          revision: turn, state: reacting ? 'react' : 'idle', action: playerAction ?? '' }];
+        const active = reduced ? Boolean(playerAction) : age < 460;
+        const jump = active && !reduced ? Math.sin(Math.PI * age / 460) * 15 : 0;
+        const x = w * .78, y = h * .21 + size * (Math.cos(clock / 370) * 5 - jump);
+        assistant = { x, y, size, clock, active };
+        const bounds = { x: x - size * 32, y: y - size * 24, width: size * 64, height: size * 48 };
+        actors.push({ id: 'scorekeeper', role: 'npc', kind: 'actor', face: bounds, bounds,
+          root: { x, y }, x, y, height: bounds.height, layer: canvas, revision: turn,
+          state: active ? 'react' : 'idle', action: playerAction ?? '' });
       });
+    // The pixel pack composites offscreen. Draw the scorekeeper after that blit.
+    if (painted) scorekeeper(canvas, assistant.x, assistant.y, assistant.size, assistant.clock, assistant.active);
   }
   return { draw, subjects() {
     const { left, top } = canvas.getBoundingClientRect();
@@ -93,7 +144,7 @@ export function createHallPainter(canvas) {
 export function createGauge(canvas) {
   const frame = canvasHost(canvas);
   let actor;
-  function draw({ time, reduced, age, reading, target, bands, points, rival, previous, cue, turn, last, result }) {
+  function draw({ time, playerAction, reduced, age, reading, target, bands, points, rival, previous, cue, turn, last, result }) {
     const range = target + Math.max(target * .4, Math.abs(reading - target), Math.abs((rival ?? target) - target),
       Math.abs((previous ?? target) - target), bands[0]) * 1.15;
     const start = Math.max(0, target * 2 - range);
@@ -105,7 +156,7 @@ export function createGauge(canvas) {
       (look, box) => {
         look.meter({ role: 'duel-scale', box, value: shown, target, rival, previous, range: [start, range], bands, points, cue, result });
         actor = { id: 'bench-meter', role: 'player', kind: 'actor', layer: canvas,
-          height: box.height, revision: turn, action: last?.kind ?? '', state: progress < 1 ? 'work' : 'idle' };
+          height: box.height, revision: turn, action: playerAction ?? '', state: progress < 1 ? 'work' : 'idle' };
       });
   }
   return { draw, subject() {

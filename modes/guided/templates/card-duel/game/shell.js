@@ -40,11 +40,13 @@ let lastRival = [];
 let settledTurn = -1;
 let tested;
 let placementOrigin;
-let tableEvent;
+let tableEvent, playerAction;
 const playTime = (now = performance.now()) => (frozenAt ?? now) - frozenDuration;
 const dictionaries = {};
 const t = (key, values = {}) => dictionaries[lang][key].replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
-const number = (value) => new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(value);
+const formats = new Map(manifest.i18n.locales.map(locale =>
+  [locale, new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })]));
+const number = (value) => formats.get(lang).format(value);
 const socket = (index) => index === 0 ? 'A' : 'B';
 const metric = (value) => [number(value), t('unit')].filter(Boolean).join(' ');
 const cueFor = (S) => S.level + 1 === config.beats.length ? 'final' :
@@ -55,7 +57,7 @@ const cardName = (rule) => content.require(cardRole(rule)).noun[lang];
 window.__GA__ = G;
 window.__GA_READY__ = false;
 window.__GA_ART_STAGE__ = () => ({ scene: 'duel-table', subjects: [gauge.subject(), ...hall.subjects()].filter(Boolean) });
-window.__GA_LIFE__ = () => ({ actors: hall.subjects() });
+window.__GA_LIFE__ = () => ({ actors: [...hall.subjects(), gauge.subject()].filter(Boolean) });
 
 function setMode(next) {
   const now = performance.now();
@@ -406,7 +408,11 @@ function act(id) {
     audioImpact('own-reading', occurrence);
     emit('contact', 'card-seat');
   }
-  else if (id === 'lock' && !config.beats[level].rest.active) {
+  else if (id === 'undo') {
+    // A practice undo consumes one of the limited retries.
+    audioImpact('own-reading', occurrence);
+    emit('mistake', 'card-miss');
+  } else if (id === 'lock' && !config.beats[level].rest.active) {
     audioImpact('lock-points', occurrence);
     if (S.record.at(-1).points[0] > 0) emit('success', 'card-score');
     else emit('mistake', 'card-miss');
@@ -415,11 +421,17 @@ function act(id) {
       S.events.includes('target-changed')) {
     emit('pressure', undefined, config.beats[S.level].tension);
   }
-  if (G.status() !== 'playing') byId('restart').focus();
+  if (G.status() !== 'playing') {
+    // Paint the result seal in the input frame, together with the result panel.
+    paint(performance.now());
+    byId('restart').focus();
+  }
   else if (keyboard) focusAction(isCard ? 'lock' : kernel.S.reveal ? 'continue' : null);
 }
 
-kernel.on((event) => {
+kernel.on((event, action) => {
+  if (event !== 'step') playerAction = undefined;
+  else if (action.id === 'continue' || kernel.S.last?.seat === 0) playerAction = action.id;
   dirty = true;
   lastChange = event === 'step' ? playTime() : -1;
   const S = kernel.S;
@@ -497,7 +509,7 @@ document.addEventListener('keydown', (event) => {
   event.preventDefault();
 });
 
-function frame(timestamp) {
+function paint(timestamp) {
   if (dirty) update();
   const time = playTime(timestamp), S = kernel.S;
   const age = lastChange < 0 ? Infinity : Math.max(0, time - lastChange);
@@ -506,10 +518,14 @@ function frame(timestamp) {
   const bands = rules.bandsFor(S);
   const revealed = S.reveal || status !== 'playing';
   const previous = S.events.includes('target-changed') ? S.record.at(-1).target : undefined;
-  const common = { time, reduced: reduced.matches, age, last: S.last, cue, turn: S.turn };
+  const common = { time, playerAction, reduced: reduced.matches, age, last: S.last, cue, turn: S.turn };
   hall.draw({ ...common, level: S.level + 1, verdict: status === 'playing' ? null : status, event: tableEvent });
   gauge.draw({ ...common, reading: own.reading, target: S.target, bands, previous,
     points: rules.grade(own.reading, S.target, bands), rival: revealed ? rival.reading : undefined, result: status });
+}
+
+function frame(timestamp) {
+  paint(timestamp);
   requestAnimationFrame(frame);
 }
 

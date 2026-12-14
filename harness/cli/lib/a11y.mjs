@@ -116,7 +116,8 @@ function installKeyboardProbe() {
     const modal = find('resume')?.closest('dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]');
     const status = api.status();
     const state = api.state();
-    const legal = new Set(status === 'playing' ? api.legalActions().filter((a) => !a.idle).map((a) => a.id) : []);
+    const actions = status === 'playing' ? api.legalActions() : [];
+    const legal = new Set(actions.filter((a) => !a.idle).map((a) => a.id));
     const phase = document.documentElement.dataset.gaState ||
       (find('resume') ? 'paused' : find('start') ? 'ready' : status === 'playing' ? 'playing' : 'ended');
     let focus = null;
@@ -137,6 +138,7 @@ function installKeyboardProbe() {
       status, phase, state: JSON.stringify(state), focus, trustedKey,
       controls: [...new Set(controls.filter(available).map(ui).filter(Boolean))],
       legalChoices: [...legal],
+      forcedAction: actions.length === 1 && actions[0].idle ? actions[0].id : null,
       hasMarkedActions: controls.some((el) => el.hasAttribute('data-ga-action')),
       pauseDialog: Boolean(modal), canvas: [...document.querySelectorAll('canvas')].some(visible),
     };
@@ -274,7 +276,12 @@ async function keyboardWitness(page, scope) {
     if (current.phase === 'playing') await pauseAndResume();
     phase = 'result';
     for (let n = choices; n < MAX_CHOICES && current.phase === 'playing'; n++) {
-      if (!await makeChoice()) break;
+      // After proving a non-idle choice, play through mandatory transitions
+      // (such as revealing the next hand) using the same trusted keyboard checks.
+      const forced = current.forcedAction;
+      const change = forced ? await makeChoice(focus => focus?.action === forced, 'mandatory action ' + forced)
+        : await makeChoice();
+      if (!change) break;
     }
     if (current.phase === 'ended') {
       await retry(['restart', 'retry', 'reset']);

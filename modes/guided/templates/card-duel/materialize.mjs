@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { compileFill, compileRules, publicRuleDescription } from './build-rules.mjs';
 import { publishDirectory } from '../_shared/publish-dir.mjs';
 import { stagePackAudio } from '../../style-packs/_shared/audio/stage.mjs';
-import { campaignWitness } from './witness.mjs';
+import { campaignWitness, presentationRoutes } from './witness.mjs';
 import { cardRole } from './game/look-roles.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -61,7 +61,7 @@ function manifestFor(theme, locales, knowledge, levels, config, pack, options) {
     templateStyle: { pack: pack.id, version: pack.version, status: 'preview' },
     onboarding: { firstAction: 'card-0' },
     firstlook: Object.fromEntries(Object.entries(locales).map(([lang, local]) => [lang, {
-      about: [local.rules], goal: [local.goal], firstAction: [local.first], confirmed: [local.confirm], nextAction: [local.next],
+      about: local.rules, goal: [local.goal], firstAction: [local.first], confirmed: [local.confirm], nextAction: [local.next],
     }])),
     anim: { cases: ['card-0', 'card-1', 'card-2'].map((action) => ({ id: action, seed: 1, prefix: [], action })) },
     life: { cast: 'ensemble', dialogue: 'none', depth: 'flat' },
@@ -191,12 +191,13 @@ export function cardDuelFiles(name = 'default', options = {}) {
   const finalDeal = cases.find(({ phase, id }) => phase === config.climax && id === 'K4');
   const settledTable = { selector: '#hall-canvas', region: [.29, .60, .42, .30] };
   manifest.anim.cases.push(
-    { id: 'practice-placement', seed, prefix: actions.slice(0, practiceUndo - 1), action: actions[practiceUndo - 1],
+    { id: 'practice-placement', seed, synchronousPrefix: true, prefix: actions.slice(0, practiceUndo - 1), action: actions[practiceUndo - 1],
       target: { selector: '#own-groups' }, nextAction: 'undo' },
-    { id: 'winning-table', seed, prefix: actions.slice(0, -1), action: 'continue', terminal: 'won', target: settledTable },
-    { id: 'losing-table', seed, prefix: [...actions.slice(0, finalDeal.at), ...finalDeal.control], action: 'continue',
+    { id: 'winning-table', seed, synchronousPrefix: true, prefix: actions.slice(0, -1), action: 'continue', terminal: 'won', target: settledTable },
+    { id: 'losing-table', seed, synchronousPrefix: true, prefix: [...actions.slice(0, finalDeal.at), ...finalDeal.control], action: 'continue',
       terminal: 'lost', target: settledTable },
   );
+  presentationRoutes(manifest, shared('ga-kernel.js'), rules);
   const shell = read('game/shell.js');
   return stagePackAudio(pack, {
     'ga.json': json(manifest),

@@ -39,7 +39,10 @@ missing, malformed or empty plan fails. Declare replay cases in `ga.json` using 
 ```
 
 Choose opening, later and busy rule states, and explicitly include the major outcome
-ceremonies. The prefix uses legal Game API steps with fixed time to settle between turns.
+ceremonies. By default each prefix step gets 1008 ms to settle. For turn-based rules where
+every step completes synchronously, a case can set `"synchronousPrefix": true` to settle
+once after the last prefix step. Every step still has to be legal. The measured action
+still uses live input with the same motion, timing and reduced-motion checks.
 At the target state the probe clicks a hit-tested `[data-ga-action]` on the actual page.
 For an ending triggered by the turn's idle action, set `"terminal": "won"` or `"terminal": "lost"`
 on that case. The visible action must trigger the named ending while the no-input run stays
