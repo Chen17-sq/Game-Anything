@@ -1,0 +1,8 @@
+{
+  "version": 1, "assets": [],
+  "reuse": [{
+    "path": "vendor/three.js", "version": "0.187.0", "licenseFile": "vendor/LICENSE",
+    "source": { "kind": "reuse", "author": "three.js authors", "license": "MIT",
+      "url": "https://registry.npmjs.org/three/-/three-0.187.0.tgz" }
+  }]
+}

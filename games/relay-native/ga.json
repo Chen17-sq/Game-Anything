@@ -1,0 +1,79 @@
+{
+  "id": "relay-native",
+  "title": "09 号中继站",
+  "version": "0.1.1",
+  "genre": "first-person signal puzzle",
+  "entry": "game/index.html",
+  "domain": "fictional relay synchronization",
+  "knowledgeGoal": "Read a changing signal and choose when to commit a pulse.",
+  "look": {
+    "dimension": "3d",
+    "camera": "first person",
+    "palette": "slate, ice, sodium",
+    "stylisation": "procedural maritime night",
+    "conceit": "a relay torn out of phase",
+    "style": "stormwatch"
+  },
+  "platforms": [
+    "desktop",
+    "phone"
+  ],
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "zh-CN",
+    "dir": "game/i18n"
+  },
+  "claims": {
+    "knowledge": false,
+    "agents": false
+  },
+  "art": {
+    "line": "code",
+    "staging": {
+      "grounding": "not-applicable",
+      "reason": "First-person operator is off camera. The instrument is held up, the survey drone hovers above the deck and neither character has ground contact."
+    }
+  },
+  "onboarding": {
+    "firstAction": "lock"
+  },
+  "firstlook": {
+    "zh-CN": {
+      "about": "在风暴中接管海上中继站",
+      "goal": "锁定巡逻机三次",
+      "firstAction": "点击锁定",
+      "confirmed": "已经锁定一次",
+      "nextAction": "等待白格移入橙框"
+    },
+    "en": {
+      "about": "Restore an offshore relay in a storm",
+      "goal": "Lock the drone three times",
+      "firstAction": "Press Lock",
+      "confirmed": "One lock registered",
+      "nextAction": "Wait for the white marker to reach the amber box"
+    }
+  },
+  "anim": {
+    "cases": [
+      {
+        "id": "drone-lock",
+        "action": "lock",
+        "prefix": [],
+        "seed": 1,
+        "target": {
+          "selector": "#world",
+          "region": [
+            0.26,
+            0.28,
+            0.48,
+            0.4
+          ]
+        },
+        "nextAction": "wait"
+      }
+    ]
+  }
+}

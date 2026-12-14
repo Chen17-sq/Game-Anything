@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "mode": "on-start",
+  "scenes": [
+    {
+      "seed": 1,
+      "steps": [
+        {
+          "selector": "#start",
+          "event": "start",
+          "cue": "start",
+          "role": "start",
+          "impact": "#objective"
+        },
+        {
+          "selector": "#commit",
+          "event": "success",
+          "cue": "success",
+          "role": "success",
+          "impact": "#info"
+        },
+        {
+          "selector": "#wait"
+        },
+        {
+          "selector": "#wait"
+        },
+        {
+          "selector": "#wait"
+        },
+        {
+          "selector": "#commit",
+          "event": "success",
+          "cue": "success",
+          "role": "success",
+          "impact": "#info"
+        },
+        {
+          "selector": "#wait"
+        },
+        {
+          "selector": "#commit",
+          "event": "success",
+          "cue": "success",
+          "role": "success",
+          "impact": "#info"
+        },
+        {
+          "selector": "#commit"
+        },
+        {
+          "selector": "#commit"
+        },
+        {
+          "selector": "#commit"
+        },
+        {
+          "selector": "#commit"
+        },
+        {
+          "selector": "#wait"
+        },
+        {
+          "selector": "#wait"
+        },
+        {
+          "selector": "#wait"
+        },
+        {
+          "selector": "#commit",
+          "event": "win",
+          "cue": "win",
+          "role": "win",
+          "impact": "#reason"
+        },
+        {
+          "selector": "#again",
+          "event": "retry",
+          "cue": "retry",
+          "role": "retry",
+          "impact": "#objective"
+        }
+      ]
+    },
+    {
+      "seed": 2,
+      "steps": [
+        {
+          "selector": "#start",
+          "event": "start",
+          "cue": "start",
+          "role": "start",
+          "impact": "#objective"
+        },
+        {
+          "selector": "#commit",
+          "event": "success",
+          "cue": "success",
+          "role": "success",
+          "impact": "#info"
+        },
+        {
+          "selector": "#commit",
+          "event": "costly",
+          "cue": "costly",
+          "role": "costly",
+          "impact": "#info"
+        },
+        {
+          "selector": "#wait"
+        },
+        {
+          "selector": "#commit",
+          "event": "costly",
+          "cue": "costly",
+          "role": "costly",
+          "impact": "#info"
+        },
+        {
+          "selector": "#commit",
+          "event": "loss",
+          "cue": "loss",
+          "role": "loss",
+          "impact": "#reason"
+        },
+        {
+          "selector": "#again",
+          "event": "retry",
+          "cue": "retry",
+          "role": "retry",
+          "impact": "#objective"
+        }
+      ]
+    }
+  ]
+}

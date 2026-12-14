@@ -1,0 +1,13 @@
+{
+  "version":1,
+  "goal":"Synchronize the receiver to the relay before committing limited charge.",
+  "player":"A first-time operator reading a fictional five-position scope.",
+  "rules":[{
+    "id":"K1","kind":"skill","role":"deciding","boundary":"fictionalised","dependsOn":[],
+    "statement":"A lock or pulse succeeds only when the receiver's white cursor is inside the amber window.",
+    "misconception":"Repeatedly committing will force a match even after charge is exhausted.",
+    "source":"Relay 09 operating rules, 0.1.1, RUN.md, Signal cycle.",
+    "mechanic":"Wait advances the cursor one slot. An unmatched lock or pulse also consumes one of three cells.",
+    "verification":"game/rules.js step and qa/audio-route.json, scenes 1 and 2."
+  }]
+}
