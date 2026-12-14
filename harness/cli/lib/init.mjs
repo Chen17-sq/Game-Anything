@@ -347,14 +347,7 @@ export function initGame(repo, dir, {
   }
   mkdirSync(path.dirname(target), { recursive: true });
   mkdirSync(target);
-  const useKit = engine === '3d' && style && style !== 'none';
-  if (useKit) delete manifest.style;
   copyStarter(source, target, manifest);
-  if (useKit) {
-    const entry = path.join(target, manifest.entry);
-    writeFileSync(entry, readFileSync(entry, 'utf8').replace(/^.*"flight\.(css|js)".*\n/gm, ''));
-    for (const name of ['flight.css', 'flight.js']) rmSync(path.join(target, 'game', name));
-  }
   if (engine === '3d') {
     for (const file of ['three.core.js', 'three.module.js']) {
       copyFileSync(path.join(source, 'renderer-min', file), path.join(target, 'game/assets/three', file));

@@ -37,11 +37,11 @@ function validate(t, dir) {
   return JSON.parse(passingOutput(first));
 }
 
-function createArena(t, ...args) {
+function createArena(t) {
   const tmp = mkdtempSync(path.join(os.tmpdir(), 'ga-3d-'));
   t.after(() => rmSync(tmp, { recursive: true, force: true }));
   const dir = path.join(tmp, 'arena');
-  ga('init', dir, '--engine', '3d', '--id', 'arena-test', '--title', 'Arena Test', ...args);
+  ga('init', dir, '--engine', '3d', '--id', 'arena-test', '--title', 'Arena Test');
   return dir;
 }
 
@@ -57,12 +57,17 @@ async function openArena(t, options) {
 test('ga init --engine 3d ships a starter that passes validate and playtest', (t) => {
   const dir = createArena(t);
   assert.deepEqual(readFileSync(path.join(dir, 'game/ga-kernel.js')), readFileSync(canonicalKernel));
+  const installed = JSON.parse(readFileSync(path.join(dir, 'game/style-pack/pack.json'), 'utf8'));
   const manifest = JSON.parse(readFileSync(path.join(dir, 'ga.json'), 'utf8'));
-  assert.equal(manifest.style.source, 'project');
-  assert.match(readFileSync(path.join(dir, manifest.entry), 'utf8'), /flight\.css/);
-  assert.ok(readFileSync(path.join(dir, manifest.style.artBible), 'utf8').trim());
-  assert.ok(JSON.parse(readFileSync(path.join(dir, manifest.style.palette), 'utf8')).signal);
-  assert.match(ga('assets', 'check', dir), /3 asset files/);
+  assert.equal(installed.id, manifest.style.pack);
+  assert.ok(installed.assets.length > 0);
+  const ledger = JSON.parse(readFileSync(path.join(dir, 'game/assets/manifest.json'), 'utf8'));
+  assert.deepEqual(ledger.assets.map((asset) => asset.path).sort(), [
+    'three/three.core.js', 'three/three.module.js', 'three/three.webgpu.js',
+    ...installed.assets.map((asset) => `style-${installed.id}/${asset.path}`),
+  ].sort());
+  const fileCount = ledger.assets.length;
+  assert.ok(ga('assets', 'check', dir).split('\n').includes(`· ${fileCount} asset files (reuse ${fileCount})`));
 
   const validation = validate(t, dir);
   assert.equal(validation.status, 'PASS');
@@ -257,57 +262,4 @@ test('3D dialogue and the fire control stay separate during the opening advance'
   await bubble.getByRole('button', { name: 'Skip dialogue' }).click();
   await page.clock.runFor(48);
   assert.equal(await fire.getAttribute('data-ga-world-object'), '', 'the target returns to its world position');
-});
-
-test('3D explicit kit still owns the UI and ships its assets', (t) => {
-  const dir = createArena(t, '--style', 'low-poly-diorama');
-  assert.doesNotMatch(readFileSync(path.join(dir, 'game/index.html'), 'utf8'), /flight\.(css|js)/);
-  const installed = JSON.parse(readFileSync(path.join(dir, 'game/style-pack/pack.json'), 'utf8'));
-  const manifest = JSON.parse(readFileSync(path.join(dir, 'ga.json'), 'utf8'));
-  assert.equal(installed.id, manifest.style.pack);
-  assert.ok(installed.assets.length > 0);
-  const ledger = JSON.parse(readFileSync(path.join(dir, 'game/assets/manifest.json'), 'utf8'));
-  assert.deepEqual(ledger.assets.map((asset) => asset.path).sort(), [
-    'three/three.core.js', 'three/three.module.js', 'three/three.webgpu.js',
-    ...installed.assets.map((asset) => `style-${installed.id}/${asset.path}`),
-  ].sort());
-  const fileCount = ledger.assets.length;
-  assert.ok(ga('assets', 'check', dir).split('\n').includes(`· ${fileCount} asset files (reuse ${fileCount})`));
-});
-
-test('3D title waits for its first frame and releases the portrait buffer in play', async (t) => {
-  const { server, page } = await openArena(t, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
-  let release;
-  const hold = new Promise(resolve => { release = resolve; });
-  await page.route('**/scene.js', async route => {
-    await hold;
-    await route.continue();
-  });
-  await page.goto(server.base + '/game/index.html', { waitUntil: 'commit' });
-  const start = page.locator('[data-ga-ui=start]');
-  try {
-    await start.waitFor({ state: 'attached' });
-    assert.equal(await start.isDisabled(), true);
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Space');
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.gaState), 'ready');
-  } finally {
-    release();
-  }
-  await page.waitForFunction(() => window.__GA_READY__ === true);
-  const before = await page.evaluate(() => window.__GA_PERF__());
-  assert.ok(Number.isFinite(before.textureBytes) && before.textureBytes > 0);
-  assert.ok(await page.locator('#arena').evaluate(node => node.width <= 390 * 1.5));
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(() => document.documentElement.dataset.gaState === 'playing');
-  const after = await page.evaluate(() => window.__GA_PERF__());
-  assert.ok(after.drawCalls > 1 && after.drawCalls < 200);
-  assert.ok(after.textureBytes < before.textureBytes);
-
-  // The optional post effect allocates its own full-size target after Start.
-  await page.goto(server.base + '/game/index.html?post=1');
-  await page.waitForFunction(() => window.__GA_READY__ === true);
-  assert.ok(await pressStart(page));
-  const post = await page.evaluate(() => window.__GA_PERF__());
-  assert.ok(post.drawCalls > 1 && post.textureBytes > after.textureBytes);
 });

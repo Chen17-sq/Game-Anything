@@ -1,7 +1,0 @@
-{
- "version":1,"beats":[
-  {"id":"lock","kind":"teach","intendedDifficulty":1,"rules":["K1"],"newConcepts":["Match the five-slot receiver before committing"]},
-  {"id":"walk","kind":"rest","intendedDifficulty":1,"rules":[],"newConcepts":[]},
-  {"id":"pulse","kind":"test","intendedDifficulty":2,"rules":["K1"],"newConcepts":[]}
- ]
-}
