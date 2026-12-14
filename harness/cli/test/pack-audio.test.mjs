@@ -115,7 +115,7 @@ test('the served mixer plays isolated pilot cues only after opt-in and clears pl
       <script type="module">
       import { createPackAudio } from './audio/mixer.mjs';
       import cues from './audio/cues.mjs';
-      window.audio = createPackAudio(cues);
+      window.audio = createPackAudio(cues, { sampleRate: 48000 });
       document.querySelector('#sound').onclick = async () => window.running = await audio.setEnabled(true);
       document.querySelector('#move').onclick = () => audio.emit({ role: 'contact', occurrence: 'move', material: 'card-seat' });
       </script>`;
@@ -133,6 +133,7 @@ test('the served mixer plays isolated pilot cues only after opt-in and clears pl
     assert.equal(await page.evaluate(() => window.__GA_AUDIO_PROBE__.contexts.length), 0);
     await page.click('#sound');
     await page.waitForFunction(() => window.running === true);
+    assert.deepEqual(await page.evaluate(() => window.__GA_AUDIO_PROBE__.contexts.map(c => c.sampleRate)), [48000]);
     await page.evaluate(() => { audio.reset(); audio.setBed(true); });
     await page.waitForFunction(() => window.__GA_AUDIO_PROBE__.musicCues[0]?.peakDb > -70);
     await page.click('#move');

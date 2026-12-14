@@ -20,7 +20,8 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const hall = createHallPainter(byId('hall-canvas'));
 const gauge = createGauge(byId('meter-canvas'));
 const look = newLook();
-const audio = createPackAudio(palette);
+// The true-peak meter consumes one 48 kHz master, regardless of the device default.
+const audio = createPackAudio(palette, { sampleRate: 48000 });
 for (const [method, role, selector] of [
   ['surface', 'duel-seal', '#target-ticket, #lock'],
   ['surface', 'duel-dialog', '#ready, #menu, #end'],

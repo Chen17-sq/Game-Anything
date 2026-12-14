@@ -49,7 +49,8 @@ its existing demos.
 import cues from './audio/cues.mjs';
 import { createPackAudio } from './audio/mixer.mjs';
 
-const audio = createPackAudio(cues);
+// Omit sampleRate for the device default. The true-peak meter expects 48 kHz.
+const audio = createPackAudio(cues, { sampleRate: 48000 });
 
 function onAcceptedInput(occurrence) {
   audio.emit({ role: 'ack', occurrence });

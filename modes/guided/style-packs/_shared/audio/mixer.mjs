@@ -16,7 +16,7 @@ function makeNoise(ctx) {
   return buffer;
 }
 
-export function createPackAudio(palette, { volume = 0.75 } = {}) {
+export function createPackAudio(palette, { volume = 0.75, sampleRate } = {}) {
   const voices = new Set();
   const seen = new Set();
   const clips = new Map();
@@ -153,7 +153,7 @@ export function createPackAudio(palette, { volume = 0.75 } = {}) {
       if (!ctx) {
         const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
         if (!Context) { enabled = false; return false; }
-        ctx = new Context();
+        ctx = sampleRate === undefined ? new Context() : new Context({ sampleRate });
         master = ctx.createGain();
         master.gain.value = level;
         compressor = ctx.createDynamicsCompressor();
