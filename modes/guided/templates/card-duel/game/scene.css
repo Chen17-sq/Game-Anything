@@ -144,7 +144,7 @@ details:not([open]) :is(.details-sheet, p, [data-ga-history]) { display: none; }
   border-image: repeating-linear-gradient(45deg, #ffdf93 0 5px, #ad733f 5px 10px) 1;
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-circuit="charged"] #test-lamp, [data-circuit="powered"] #test-lamp { animation: test-lamp 0.75s ease-in-out infinite alternate; }
+  [data-circuit="charged"]:not([data-reveal="final"]) #test-lamp { animation: test-lamp 0.75s ease-in-out infinite alternate; }
   @keyframes test-lamp { to { filter: brightness(1.32); } }
 }
 [data-circuit="stalled"] #circuit-test, [data-circuit="tripped"] #circuit-test {

@@ -92,7 +92,10 @@ export function createHallPainter(canvas) {
   function draw({ time, playerAction, reduced, age, level, turn, cue, last, verdict, event }) {
     const key = level + '/' + cue;
     const reacting = !reduced && age < 500 && last?.seat === 1;
-    const response = event && presentation.sample(event, reduced ? 0 : age, reduced);
+    // The verdict has a permanent lamp and seal. Switching preferences
+    // after the reveal must not bring the transient payoff back on screen.
+    const response = event && !(reduced && event.kind === 'terminal-payoff') &&
+      presentation.sample(event, reduced ? 0 : age, reduced);
     let assistant;
     const painted = frame(time, reduced, [key, turn, verdict, reacting, response?.id, response?.phase, reduced ? 0 : Math.floor(time / 24)].join('/'), key,
       (look, area) => {
