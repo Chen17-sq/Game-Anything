@@ -24,6 +24,8 @@ function ui(){
   label('#tag',home?'09   /   IN PORT':paused?'09   /   PAUSED':'09   /   FOG SIGNALS')
   label('h1',home?tr('渔船靠岸了','Safe in port'):paused?tr('已暂停','On hold'):tr('09 号中继站','Relay 09'))
   label('p',paused?tr('航线还在，随时可以接着走。','Your course is saved for this pause.'):home?tr(s.name+' 号来电：“灯看得很清楚。谢谢你！”',s.name+' is home. You read its name.')+'\n'+s.route.map(r=>letters[r.signal]+'  '+codes[r.signal]).join('     '):tr('“09 号，听得见吗？我们看不见岸了。”\n点亮三盏航标灯，接渔船回港。','A boat is lost in the fog.\nLight three buoys to guide it home.'))
+  if(home)$('#go').setAttribute('data-ga-ui','restart')
+  else $('#go').dataset.gaUi=paused?'resume':'start'
   label('#go',paused?tr('继续','Resume'):home?tr('再值一班','Another night'):tr('接班  →','Step outside  →'))
   return
  }

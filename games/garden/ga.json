@@ -55,5 +55,6 @@
         }
       }
     ]
-  }
+  },
+  "knowledgeGoal": "Use jar capacities and conserved total volume to reach a target distribution of water."
 }

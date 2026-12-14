@@ -49,5 +49,6 @@
         }
       }
     ]
-  }
+  },
+  "knowledgeGoal": "Decode short and long signals in Morse code and transmit each letter back in sequence."
 }

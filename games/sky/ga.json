@@ -49,5 +49,6 @@
         }
       }
     ]
-  }
+  },
+  "knowledgeGoal": "Predict sideways drift from the wind and adjust the launch direction using the previous flight path."
 }
