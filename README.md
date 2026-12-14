@@ -14,7 +14,7 @@ English · [简体中文](README_zh.md)
 
 <!-- BEGIN SITE BADGES -->
 
-[![Node.js 20.10 or later](https://img.shields.io/badge/Node.js-20.10%2B-339933?style=flat&logo=nodedotjs&logoColor=white)][node-requirement] [![Python 3.10 or later](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat&logo=python&logoColor=white)][python-requirement] [![CI workflow](https://img.shields.io/github/actions/workflow/status/HKUDS/Game-Anything/test.yml?style=flat&logo=githubactions&logoColor=white&label=CI)][ci-workflow] [![MIT License](https://img.shields.io/badge/License-MIT-yellow?style=flat)][project-license]
+[![Node.js 20.10 or later](https://img.shields.io/badge/Node.js-20.10%2B-339933?style=flat&logo=nodedotjs&logoColor=white)][node-requirement] [![Python 3.10 or later](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat&logo=python&logoColor=white)][python-requirement] [![CI workflow](https://img.shields.io/github/actions/workflow/status/HKUDS/Game-Anything/test.yml?style=flat&logo=githubactions&logoColor=white&label=CI)][ci-workflow] [![MIT License](https://img.shields.io/badge/License-MIT-yellow?style=flat)][project-license] [![npm version](https://img.shields.io/npm/v/game-anything?style=flat&logo=npm&logoColor=white)](https://www.npmjs.com/package/game-anything)
 
 <!-- END SITE BADGES -->
 
@@ -261,17 +261,17 @@ Run `ga verify my-game --details` for the individual results, including the sepa
 
 ## Quick Start
 
-### Set up a workspace in one command (local preview)
+### Set up a workspace in one command
 
-With Node.js 20.10+ and npm, run this from the root of this checkout. Pick a new folder for the workspace.
+With Node.js 20.10+ and npm, open a terminal in a new folder and run
 
 ```sh
-node scripts/game-anything.mjs setup ../my-game-studio
+npx --yes game-anything@latest init
 ```
 
-Open `my-game-studio` in your coding assistant and ask it to make a game in Native or Guided mode. Run `npx --no-install ga doctor --require-browser` there to inspect the installation. Use `ga init <dir>` to create a game from a starter.
+Open that folder in your coding assistant and ask it to make a game in Native or Guided mode. Run `npx --no-install ga doctor --require-browser` there to inspect the installation. Use `ga init <dir>` to create a game from a starter.
 
-Setup downloads the CLI dependencies, headless Chromium, Python 3.12 if needed, audio tools, Gymnasium and FFmpeg. It uses an existing `uv` or downloads a checksum-verified copy on supported systems. Keep `.ga-tmp/` and `node_modules/` local. Existing workspace instructions are preserved. If interrupted, rerun the same command. The one-command installer is available from this checkout ahead of the npm release.
+Setup downloads the CLI dependencies, headless Chromium, Python 3.12 if needed, audio tools, Gymnasium and FFmpeg. It uses an existing `uv` or downloads a checksum-verified copy on supported systems. Keep `.ga-tmp/` and `node_modules/` local. Existing workspace instructions are preserved. If interrupted, rerun the same command. To create a separate workspace, use `npx --yes game-anything@latest setup my-game-studio`.
 
 ### Install from Source
 
