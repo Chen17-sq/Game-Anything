@@ -77,6 +77,8 @@ Game-Anything turns knowledge learning into interactive game challenges across:
 
 ## 📰 News
 
+- **2026-12-14** 🚀 **[v0.1.2](https://github.com/HKUDS/Game-Anything/releases/tag/v0.1.2) · Choose how your agent builds a game.** Give [Native](modes/native/SKILL.md) a brief and let it design the mechanics, camera and sound from scratch. Choose [Guided](modes/guided/SKILL.md) to review a concept, pick a visual style and play a first scene before the full build. Both record play and use the same independent review. [Try both modes](#choose-a-creation-mode) · [Changelog](CHANGELOG.md)
+
 - **2026-12-13** 🎨 **84 offline assets for your first playable scene** — Browse 13 categories with [`ga art studio`](modes/guided/skills/game-anything/references/generated-art.md#offline-studio), from animated characters and 3D props to sound cues. Use `ga art plan` to list what the first move needs, then run `ga art assemble` to connect the assets to your game and review a screenshot of the scene.
   You can also export animation sheets with fixed frame positions, turn video clips into sprite sheets with FFmpeg, or use optional providers for images (Nano Banana 3), video (HappyWan and Seedance) and visual feedback (MiniMax M4).
 
@@ -183,14 +185,27 @@ Mods add one real rule to a game you already play, in your own save or world. Ea
 
 ## Make Your Own Game
 
-### v.0.1.1 creation modes
+### Choose a creation mode
 
-Start with `ga start my-game "your request" --mode native` for direct creation.
-[Native](modes/native/SKILL.md) leaves the engine, visuals, sound and interaction to the author.
-Use `--mode guided` for [Guided](modes/guided/SKILL.md) checkpoints and reference materials.
-Both use `ga next my-game`, recording, independent review and verification.
-Auto selects Native for `--model gpt-6.3-astra` and Guided for an unknown model.
-A saved project keeps its mode. The nine-step walkthrough below describes Guided.
+Suppose you want a game about tides. Should the player steer a ship through a narrow channel, or plan a ferry timetable? Choose how much of that decision you want to make up front.
+
+| Mode | What happens after you describe the game |
+| --- | --- |
+| [Native](modes/native/workflow.md) | The agent starts with your brief and an empty project. It chooses the rules, engine, controls, visuals and sound. |
+| [Guided](modes/guided/SKILL.md) | Review the design, style and first playable scene with the agent. It can draw on [templates](modes/guided/templates/) and [style packs](modes/guided/style-packs/). |
+
+After [installation](#quick-start), run these commands in your workspace. To try Guided instead, replace `native` with `guided`.
+
+```sh
+npx --no-install ga start harbor "Get the ferry home before low tide" --mode native
+npx --no-install ga next harbor
+```
+
+`start` records the brief. Give the next step to your coding agent to build the game. To compare both modes on the same brief, repeat the first command with a new directory and `--mode guided --again`.
+
+Both modes share [capture, review and verification](harness/README.md). Projects remember their mode across revisions. Older workflows default to Guided. With `--mode auto`, [routing](modes/routing.json) checks `--model`, then `GA_MODEL`, then `CODEX_MODEL`. The two Astra aliases select Native. Other models default to Guided.
+
+### A Guided walkthrough
 
 Game-Anything works inside your AI coding assistant. [Quick start](#quick-start) lists the supported assistants and how to install it. Then say what you want to learn in one sentence, for example:
 
@@ -306,7 +321,7 @@ The installer also downloads Chromium so the agent can screenshot and check what
 
 ## What's Inside
 
-Game-Anything is a harness for AI coding tools. It has five layers.
+[Native](modes/native/) and [Guided](modes/guided/) share the [runtime](harness/core/), [production tools](harness/tools/), [media feedback](harness/feedback/) and [evaluation](harness/evaluation/).
 
 | Layer | What it does |
 | --- | --- |
@@ -328,6 +343,7 @@ Game-Anything is a harness for AI coding tools. It has five layers.
 
 | Command | What you get |
 | --- | --- |
+| `ga start <dir> "<request>" --mode native` | Start a project in the chosen mode. Resume with `ga next <dir>`. |
 | `ga build <dir>` | Export a trusted Godot or Unity starter to the browser. Use `ga init --engine 3d` for editor-free Three.js. |
 | `ga assets blender <dir> <recipe> --author <name>` | Build and import an original GLB with review views. |
 | `ga init <dir>` | A game scaffold with the chosen template, style and manifest. Supply `--id` and `--title`. |

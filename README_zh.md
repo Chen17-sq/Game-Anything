@@ -77,6 +77,8 @@ Game-Anything 把学知识变成互动的游戏挑战，涵盖：
 
 ## 📰 近况
 
+- **2026-12-14** 🚀 **[v0.1.2](https://github.com/HKUDS/Game-Anything/releases/tag/v0.1.2) · 做游戏时，你可以决定让 AI 自己发挥到哪一步。** 选 [Native 自主创作](modes/native/SKILL.md)，给出一句需求，玩法、镜头和声音都由 AI 从零设计。选 [Guided 引导创作](modes/guided/SKILL.md)，先一起定玩法、挑画风、试玩第一幕，再做完整游戏。两种模式共用实机录制和独立评审。[用同一句话试两种模式](#选择创作模式) · [更新日志](CHANGELOG.md)
+
 - **2026-12-13** 🎨 **用 84 个离线素材搭出第一个可玩场景** — [`ga art studio`](modes/guided/skills/game-anything/references/generated-art.md#offline-studio) 可以浏览 13 类素材，包括角色动画、3D 道具和音效。用 `ga art plan` 列出玩家第一次操作需要的素材，再用 `ga art assemble` 把素材接进游戏，查看场景截图。
   还可以导出每帧位置固定的动画图集，或用 FFmpeg 把视频转成精灵图。可选服务包括用 Nano Banana 3 生成图片、用 HappyWan 和 Seedance 生成视频，以及用 MiniMax M4 评审画面。
 
@@ -183,14 +185,27 @@ Game-Anything 是一个简单的学习循环：
 
 ## 做一款自己的游戏
 
-### v.0.1.1 创作模式
+### 选择创作模式
 
-运行 `ga start my-game "你的需求" --mode native` 进入[自主创作](modes/native/SKILL.md)，
-由模型决定玩法、引擎、画面和声音。
-需要参考和分步确认时用 `--mode guided` 进入[引导创作](modes/guided/SKILL.md)。
-两种模式共用 `ga next my-game`、录制、独立评审和验收。
-自动模式识别到 `--model gpt-6.3-astra` 时走 Native，未知模型走 Guided。
-续作保留项目模式。下文九步流程适用于 Guided。
+比如，你想用一款游戏讲清楚潮汐。是让玩家在退潮前把船开进港，还是让玩家根据水位安排渡轮班次？你可以决定在哪一步参与设计。
+
+| 模式 | 说出需求后会发生什么 |
+| --- | --- |
+| [Native 自主创作](modes/native/workflow.md) | AI 从空项目开始，自行设计规则，选择引擎，制作画面、操作和声音。 |
+| [Guided 引导创作](modes/guided/SKILL.md) | 你和 AI 一起确认玩法、画风和第一段可玩场景，还能参考[类型模板](modes/guided/templates/)和[风格包](modes/guided/style-packs/)。 |
+
+[安装完成](#快速上手)后，在工作区运行下面两条命令。想从引导创作开始，把 `native` 换成 `guided`。
+
+```sh
+npx --no-install ga start harbor "赶在退潮前把渡轮开回港" --mode native
+npx --no-install ga next harbor
+```
+
+`start` 会保存原始需求。把 `next` 给出的下一步交给编程助手，它就可以开始制作。想用同一句话对比两种模式，再运行一次第一条命令，换一个目录名，并把末尾改成 `--mode guided --again`。
+
+两种模式共用[录制、独立评审和验收](harness/README.md)。修改游戏时会沿用原来的模式，旧工作流默认用 Guided。选择 `--mode auto` 时，[路由规则](modes/routing.json)依次读取 `--model`、`GA_MODEL`、`CODEX_MODEL`。两个 Astra 别名会进入 Native，其他模型默认进入 Guided。
+
+### Guided 制作流程
 
 Game-Anything 装在你的 AI 编程助手里，[快速上手](#快速上手)列了支持哪些助手和怎么安装。装好以后，用一句话说出想学什么，比如：
 
@@ -306,7 +321,7 @@ Windows 上请在 Git Bash 或 WSL 里运行。每个工具都能做游戏；有
 
 ## 项目构造
 
-Game-Anything 是装进 AI 编程工具里用的一套制作框架，分五层。
+[Native](modes/native/) 和 [Guided](modes/guided/) 共用[运行环境](harness/core/)、[制作工具](harness/tools/)、[影音反馈](harness/feedback/)和[验收工具](harness/evaluation/)。
 
 | 层 | 是什么 |
 | --- | --- |
@@ -328,6 +343,7 @@ Game-Anything 是装进 AI 编程工具里用的一套制作框架，分五层�
 
 | 命令 | 能得到什么 |
 | --- | --- |
+| `ga start <dir> "<request>" --mode native` | 指定创作模式并创建项目。用 `ga next <dir>` 继续。 |
 | `ga build <dir>` | 把可信的 Godot 或 Unity 工程导出到浏览器。纯代码 Three.js 项目用 `ga init --engine 3d`，无需编辑器。 |
 | `ga assets blender <dir> <recipe> --author <name>` | 用原创配方生成并导入 GLB，同时保存评审图。 |
 | `ga init <dir>` | 带模板、风格和清单的游戏目录。要给 `--id` 和 `--title`。 |

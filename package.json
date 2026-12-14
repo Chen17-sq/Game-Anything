@@ -1,6 +1,6 @@
 {
   "name": "game-anything",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Turn any knowledge into a game. Players and AI agents share the same rules, seeds and rewards.",
   "type": "module",
   "bin": {
