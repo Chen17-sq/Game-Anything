@@ -4,7 +4,8 @@
   "description": "Turn any knowledge into a game. Players and AI agents share the same rules, seeds and rewards.",
   "type": "module",
   "bin": {
-    "ga": "harness/cli/ga.mjs"
+    "ga": "harness/cli/ga.mjs",
+    "game-anything": "scripts/game-anything.mjs"
   },
   "files": [
     "npm-shrinkwrap.json",

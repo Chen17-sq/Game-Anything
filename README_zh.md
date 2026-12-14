@@ -261,6 +261,18 @@ Game-Anything 装在你的 AI 编程助手里，[快速上手](#快速上手)列
 
 ## 快速上手
 
+### 一行安装工作区（本地预览）
+
+准备好 Node.js 20.10 或以上版本和 npm，在这份源码的根目录运行下面的命令，建议选一个新目录。
+
+```sh
+node scripts/game-anything.mjs setup ../my-game-studio
+```
+
+在编程助手中打开 `my-game-studio`，直接说想用 Native 还是 Guided 做什么游戏。要查看安装状态，在工作区运行 `npx --no-install ga doctor --require-browser`。原有的 `ga init <目录>` 仍用于从模板创建游戏。
+
+安装器会下载 CLI 依赖、无头 Chromium、音频工具、Gymnasium 和 FFmpeg。它会优先使用现有的 `uv`，在支持的平台上也能下载并校验 `uv`，按需准备 Python 3.12。请将 `.ga-tmp/` 和 `node_modules/` 留在本机。已有的工作区指令会保留，安装中断后可重复运行同一条命令。这个入口目前只在本地源码中提供，还没发布到 npm。
+
 ### 从源码安装
 
 需要 Node.js 20.10 或更新版本。

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // ga: the Game-Anything gate CLI. Exit 0 = pass, 1 = a check failed, 2 = usage / setup error.
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { useManagedRuntime } from '../core/managed-runtime.mjs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -353,6 +354,7 @@ function changedPaths(before, after) {
 }
 
 async function main() {
+  useManagedRuntime();
   const argv = process.argv.slice(2);
   const parsed = readCommand(argv, STUDIO_ROSTER.map(({ id }) => id));
   if (parsed.help) {

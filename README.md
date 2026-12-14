@@ -261,6 +261,18 @@ Run `ga verify my-game --details` for the individual results, including the sepa
 
 ## Quick Start
 
+### Set up a workspace in one command (local preview)
+
+With Node.js 20.10+ and npm, run this from the root of this checkout. Pick a new folder for the workspace.
+
+```sh
+node scripts/game-anything.mjs setup ../my-game-studio
+```
+
+Open `my-game-studio` in your coding assistant and ask it to make a game in Native or Guided mode. Run `npx --no-install ga doctor --require-browser` there to inspect the installation. Use `ga init <dir>` to create a game from a starter.
+
+Setup downloads the CLI dependencies, headless Chromium, Python 3.12 if needed, audio tools, Gymnasium and FFmpeg. It uses an existing `uv` or downloads a checksum-verified copy on supported systems. Keep `.ga-tmp/` and `node_modules/` local. Existing workspace instructions are preserved. If interrupted, rerun the same command. The one-command installer is available from this checkout ahead of the npm release.
+
 ### Install from Source
 
 Use Node.js 20.10 or later.
