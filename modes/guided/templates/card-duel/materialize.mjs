@@ -210,7 +210,7 @@ export function cardDuelFiles(name = 'default', options = {}) {
       'build-rules.mjs', 'agents/informed.mjs', 'game/scene.js', 'game/scene.css',
       'game/look-roles.mjs', 'game/assets/manifest.json'].map((file) => [file, read(file)])),
     'game/shell.js': typed ? shell.replace("query.get('lang') === 'en'", "(query.get('lang') ?? root.lang) === 'en'") : shell,
-    'game/duel.mjs': read('game/duel.mjs').replace('../../../../agent-api/js/env-runtime.mjs', './env-runtime.mjs'),
+    'game/duel.mjs': read('game/duel.mjs').replace('../../../../../harness/agent-api/js/env-runtime.mjs', './env-runtime.mjs'),
     'game/policy.mjs': read('game/policy.mjs').replace('../rules/calibration.mjs', './calibration.mjs'),
     'game/structure-witness.json': json(witness),
     'game/data/content.json': json(typed ? { roles: typed.roles } : topicContent(knowledge, locales)),

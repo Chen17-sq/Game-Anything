@@ -17,7 +17,7 @@ for (const file of ['ga-kernel.js', 'clock.js', 'action-feel.js', 'i18n.js']) co
 for (const file of ['rules.js', 'draw.js', 'workshop.js', 'workshop.css', 'i18n']) copy(own, file, game);
 const html = readFileSync(new URL('index.html', own), 'utf8')
   .replaceAll('src="../game/', 'src="')
-  .replace(' data-locale-dir="./i18n/"', '')
+  .replace(' data-locale-dir="../feel-gallery/i18n/"', '')
   .replace('<body>', '<body data-standalone>');
 writeFileSync(join(game, 'index.html'), html);
 console.log(root);

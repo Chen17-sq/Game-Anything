@@ -27,8 +27,8 @@ function fixture(t, empty) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'ga-tutorial-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
   cpSync(path.join(repo, 'harness/cli/test/fixtures/tutorial-guided'), root, { recursive: true });
-  cpSync(path.join(repo, 'harness', kit), path.join(root, 'game', kit), { recursive: true });
-  const styles = path.join(root, 'game/kits/style-packs');
+  cpSync(path.join(repo, 'modes/guided', kit), path.join(root, 'game', kit), { recursive: true });
+  const styles = path.join(root, 'game/style-packs');
   for (const pack of [...packs, '_shared']) mkdirSync(path.join(styles, pack), { recursive: true });
   for (const pack of packs) {
     for (const file of ['pack.json', 'theme.css']) cpSync(path.join(repo, 'modes/guided/style-packs', pack, file), path.join(styles, pack, file));
@@ -120,7 +120,7 @@ test('HX2 rejects the same playable game when its only guidance steps are remove
 test('on a phone the spotlight passes through input, supports skip and replay, and respects reduced motion', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
   try {
-    await page.goto(`${demoServer.base}/harness/${entry}?pack=bold-comic&lang=zh-CN`);
+    await page.goto(`${demoServer.base}/modes/guided/${entry}?pack=bold-comic&lang=zh-CN`);
     const first = page.locator('[data-ga-action="pull-lever"]');
     const next = page.locator('[data-ga-action="clear-signal"]');
     const skip = page.locator('[data-tutorial-control="skip"]');
@@ -157,7 +157,7 @@ test('on a phone the spotlight passes through input, supports skip and replay, a
 test('keyboard activation applies the normal actions, then focuses the next control', async () => {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   try {
-    await page.goto(`${demoServer.base}/harness/${entry}?lang=en`);
+    await page.goto(`${demoServer.base}/modes/guided/${entry}?lang=en`);
     const first = page.locator('[data-ga-action="pull-lever"]');
     await first.waitFor();
     await page.keyboard.press('Tab');
