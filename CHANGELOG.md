@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.3 — 2026-12-14 (npm)
+## [0.1.3](https://github.com/HKUDS/Game-Anything/releases/tag/v0.1.3) — 2026-12-14
 
-- Run `npx --yes game-anything@latest init` in a new directory to install the CLI, Native and Guided workflows, coding assistant skills, headless Chromium, Python audio checks, Gymnasium and FFmpeg. Existing workspace instructions are preserved.
+- [Install from npm](https://www.npmjs.com/package/game-anything). Run `npx --yes game-anything@latest init` in a new directory to install the CLI, Native and Guided workflows, coding assistant skills, headless Chromium, Python audio checks, Gymnasium and FFmpeg. Existing workspace instructions are preserved.
 - Use `game-anything setup <folder>` to choose a workspace. The existing `ga init <dir>` command still creates a game.
 
 ## [0.1.2](https://github.com/HKUDS/Game-Anything/releases/tag/v0.1.2) — 2026-12-14
