@@ -77,7 +77,11 @@ Game-Anything 把学知识变成互动的游戏挑战，涵盖：
 
 ## 📰 近况
 
-- **2026-12-14** 🚀 **[v0.1.2](https://github.com/HKUDS/Game-Anything/releases/tag/v0.1.2) · 做游戏时，你可以决定让 AI 自己发挥到哪一步。** 选 [Native 自主创作](modes/native/SKILL.md)，给出一句需求，玩法、镜头和声音都由 AI 从零设计。选 [Guided 引导创作](modes/guided/SKILL.md)，先一起定玩法、挑画风、试玩第一幕，再做完整游戏。两种模式共用实机录制和独立评审。[用同一句话试两种模式](#选择创作模式) · [更新日志](CHANGELOG.md)
+- **2026-12-14** 🚀 **[v0.1.2 发布](https://github.com/HKUDS/Game-Anything/releases/tag/v0.1.2) — 同一句需求，两种做游戏的方式。** 比如「赶在退潮前把渡轮开回港」。选 [Native 自主创作](modes/native/workflow.md)，AI 从零设计玩家怎么看水位、怎么掌舵、什么时候听到警报。选 [Guided 引导创作](modes/guided/SKILL.md)，你可以先和 AI 定玩法、挑画风，试玩第一幕，再决定后面怎么做。
+
+  **两版可以直接对比。** 分别用 `--mode native` 和 `--mode guided` 建两个项目，用同一套工具录下失败的一局，检查键盘和触屏操作，再请新玩家独立试玩，看看画面和声音有没有把危险提示清楚。下次修改时，每个项目都会沿用原来的模式。[跟着渡轮示例试一遍](#选择创作模式)
+
+  **3D 制作和社区修复。** Three.js 起步项目新增程序化道具、灯光和物理工具，还可以从 Blender 导入模型，或把 Godot、Unity 工程导出到网页。本版汇集了 18 位贡献者的工作，合并了 30 个 PR，修复了 Windows 安装、GameHub 键盘焦点和游戏中途切换语言等问题。[完整更新日志](CHANGELOG.md)
 
 - **2026-12-13** 🎨 **用 84 个离线素材搭出第一个可玩场景** — [`ga art studio`](modes/guided/skills/game-anything/references/generated-art.md#offline-studio) 可以浏览 13 类素材，包括角色动画、3D 道具和音效。用 `ga art plan` 列出玩家第一次操作需要的素材，再用 `ga art assemble` 把素材接进游戏，查看场景截图。
   还可以导出每帧位置固定的动画图集，或用 FFmpeg 把视频转成精灵图。可选服务包括用 Nano Banana 3 生成图片、用 HappyWan 和 Seedance 生成视频，以及用 MiniMax M4 评审画面。
@@ -85,11 +89,11 @@ Game-Anything 把学知识变成互动的游戏挑战，涵盖：
 - **2026-12-12** 🛠️ **八位贡献者的十一个社区修复** — Street Band 点「再玩一次」不再留着上一局的结果，Twelve Months at the Bank 和 Auntie Chen's Pills 切换语言后每一行都换成新语言，病人名字也一样（[@XAE-A-Xii](https://github.com/XAE-A-Xii)，[#38](https://github.com/HKUDS/Game-Anything/pull/38)、[#39](https://github.com/HKUDS/Game-Anything/pull/39)、[#40](https://github.com/HKUDS/Game-Anything/pull/40)、[#41](https://github.com/HKUDS/Game-Anything/pull/41)；其中 [#41](https://github.com/HKUDS/Game-Anything/pull/41) 让 `ga init` 拒绝不是小写短名的游戏 id）。智能体在一批操作里跨进下一个工地时，Truss Me! 的画面照常绘制（[@StAr1e](https://github.com/StAr1e)，[#32](https://github.com/HKUDS/Game-Anything/pull/32)；[@Komorebi-GZM](https://github.com/Komorebi-GZM)，[#37](https://github.com/HKUDS/Game-Anything/pull/37)）；3D 起步模板里跑者的影子平贴在坡面上（[@HEOJUNFO](https://github.com/HEOJUNFO)，[#49](https://github.com/HKUDS/Game-Anything/pull/49)）。
   智能体与检查方面：`VecEnv.step_selected` 先核对所有下标再推进（[@TAN-Yiyang](https://github.com/TAN-Yiyang)，[#50](https://github.com/HKUDS/Game-Anything/pull/50)），Verifiers 适配器报告已经拿到的奖励（[@hccccc01333](https://github.com/hccccc01333)，[#36](https://github.com/HKUDS/Game-Anything/pull/36)），`ga arena` 拒绝会把同一局开两次的固定种子（[@ZiyanZhuang](https://github.com/ZiyanZhuang)，[#43](https://github.com/HKUDS/Game-Anything/pull/43)），`ga verify` 不再把模板里的读数误报为被遮挡，回放录制的一局时也不再让游戏时钟走动（[@xblover](https://github.com/xblover)，[#35](https://github.com/HKUDS/Game-Anything/pull/35)）。
 
-- **2026-12-11** 🧱 **玩法、画风、学科分开挑，检查真的去玩一遍** — 类型模板现在是素材：怎么玩、长什么样、教什么，可以分开选；每个 2D 模板都带三套画风，换的是画法，不只是颜色。`ga verify` 现在会沿着真实的一局去听音效，用键盘和触屏各玩一遍，并检查每一关是否真的改变了玩家的决定。有存档的游戏刷新后可以选继续或重来；`ga export` 能把游戏变成一个文件，老师直接发给学生，交出前会先离线完整玩一遍。
-  智能体也在同样的游戏里训练：留出的任务和训练用的不一样，只背开局的策略现在过不了。
-
 <details>
 <summary>更早的近况</summary>
+
+- **2026-12-11** 🧱 **玩法、画风、学科分开挑，检查真的去玩一遍** — 类型模板现在是素材：怎么玩、长什么样、教什么，可以分开选；每个 2D 模板都带三套画风，换的是画法，不只是颜色。`ga verify` 现在会沿着真实的一局去听音效，用键盘和触屏各玩一遍，并检查每一关是否真的改变了玩家的决定。有存档的游戏刷新后可以选继续或重来；`ga export` 能把游戏变成一个文件，老师直接发给学生，交出前会先离线完整玩一遍。
+  智能体也在同样的游戏里训练：留出的任务和训练用的不一样，只背开局的策略现在过不了。
 
 - **2026-12-10** 🎨 **先设计再套模板、默认生成美术、又多三个编程 agent** — 一句话需求现在先得到一份体验设计，再进入模板：由独立的评审按八项标准给候选概念打分，凡是带着玩家一步步走学科流程、或在屏幕上标出下一步的设计一律否决。每个类型模板新建出来就能通过 `ga verify`；每款新游戏会先写自己的美术设定，先出主视觉，再从中派生背景、角色和道具（`ga art`）。Gemini CLI、Antigravity CLI 和 DeepSeek Harness 加入评审宿主；Gemini 和 Antigravity 还能评判截图、在竞技场里出招。
   `ga assets gen --provider meshy` 用你自己的 Meshy 密钥生成带贴图的 3D 模型（[@ChenZiHong-Gavin](https://github.com/ChenZiHong-Gavin)，[#5](https://github.com/HKUDS/Game-Anything/pull/5)）；每个生成服务现在都是一个文件，你可以加上自己的（`ga assets providers`）。另有几项社区贡献：Piece by Piece、Street Band 和 Truss Me! 把空格和回车留给当前聚焦的按钮，Space Courier 切换语言时不再重开这一局，Not One Atom 的天平只在每种元素都配平时才放平，Node 路径带空格时模型调用测试照常运行（[@XAE-A-Xii](https://github.com/XAE-A-Xii)，[#23](https://github.com/HKUDS/Game-Anything/pull/23)、[#24](https://github.com/HKUDS/Game-Anything/pull/24)、[#25](https://github.com/HKUDS/Game-Anything/pull/25)、[#26](https://github.com/HKUDS/Game-Anything/pull/26)）；GameHub 里的 GLB 模型保留贴图（[@HEOJUNFO](https://github.com/HEOJUNFO)，[#27](https://github.com/HKUDS/Game-Anything/pull/27)），最近五局面板也保持排版（[@ameya-amg](https://github.com/ameya-amg)，[#20](https://github.com/HKUDS/Game-Anything/pull/20)）。根据玩家反馈（[#21](https://github.com/HKUDS/Game-Anything/issues/21)、[#4](https://github.com/HKUDS/Game-Anything/issues/4)），Truss Me! 和 Big-O Warehouse 的结算画面写明了每个数字指什么，两款游戏在手机上的点按区域也更大了。
