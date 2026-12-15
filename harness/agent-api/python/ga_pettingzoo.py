@@ -54,7 +54,7 @@ class _Seats:
 
     def _infos(self, view):
         active = view["active"]
-        return {
+        infos = {
             seat: self._spaces[seat].info(
                 view["legal"] if seat == view["seat"] else
                 self.client.request("legal", seat=seat) if seat in active else [],
@@ -62,6 +62,9 @@ class _Seats:
                 tick=view.get("tick"), outcome=view.get("outcomes", {}).get(seat),
             ) for seat in self.agents
         }
+        for seat, info in infos.items():
+            self._spaces[seat].ids.available = info["action_mask"].copy()
+        return infos
 
     def render(self):
         return None
@@ -108,12 +111,6 @@ class ParallelEnv(_Seats, PettingZooParallelEnv):
 
     mode = "simultaneous"
     metadata = {**_Seats.metadata, "is_parallelizable": True}
-
-    def _infos(self, view):
-        infos = super()._infos(view)
-        for seat, info in infos.items():
-            self._spaces[seat].ids.available = info["action_mask"].copy()
-        return infos
 
     def reset(self, seed=None, options=None):
         view = self._reset(seed, options)

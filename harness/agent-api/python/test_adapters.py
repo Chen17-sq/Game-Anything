@@ -212,6 +212,27 @@ class PettingZooTests(unittest.TestCase):
                     finally:
                         env.close()
 
+    def test_aec_unmasked_samples_follow_the_active_seat(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            package = Path(tmp)
+            seat_fixture(package, simultaneous=False)
+            env = aec_env(package)
+            try:
+                env.reset(seed=0)
+                for name in ("bid", "pass", "bid", "pass"):
+                    seat = env.agent_selection
+                    expected = env.action_ids.index(name)
+                    mask = env.infos[seat]["action_mask"]
+                    np.testing.assert_array_equal(np.flatnonzero(mask), [expected])
+                    mask.fill(0)
+                    space = env.action_space(seat)
+                    space.seed(0)
+                    samples = [space.sample() for _ in range(8)]
+                    self.assertEqual({sample["id"] for sample in samples}, {expected})
+                    env.step(samples[0])
+            finally:
+                env.close()
+
     def test_parallel_unmasked_samples_follow_current_legal_actions(self):
         with tempfile.TemporaryDirectory() as tmp:
             package = Path(tmp)
