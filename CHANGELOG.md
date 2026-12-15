@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The 3D starter's ramp is lit as a flat slope with two upright sides. Its faces used to share blended normals at the corners, so the slope shaded like a rounded mound and the side facing away from the light was lit as if it faced up.
+
 ## [0.1.3](https://github.com/HKUDS/Game-Anything/releases/tag/v0.1.3) — 2026-12-14
 
 - [Install from npm](https://www.npmjs.com/package/game-anything). Run `npx --yes game-anything@latest init` in a new directory to install the CLI, Native and Guided workflows, coding assistant skills, headless Chromium, Python audio checks, Gymnasium and FFmpeg. Existing workspace instructions are preserved.
