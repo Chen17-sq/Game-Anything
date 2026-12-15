@@ -79,6 +79,22 @@ def limit_fixture(package, simultaneous, *, solo=False, limit=2):
 
 
 class VecEnvTests(unittest.TestCase):
+    def test_step_selected_rejects_two_indices_for_one_worker(self):
+        with VecEnv(MARKET, 2) as env:
+            env.reset(seeds=[100001, 100002], options={"split": "train", "difficulty": 3})
+            before = [worker.snapshot() for worker in env.workers]
+            with patch.object(env._pool, "submit", wraps=env._pool.submit) as submit:
+                with self.assertRaisesRegex(ValueError, "same worker"):
+                    env.step_selected({0: "crate-half", 1: "crate-half", -1: "crate-half"})
+                submit.assert_not_called()
+            self.assertEqual([worker.snapshot() for worker in env.workers], before)
+
+            # A negative index on its own still addresses the last worker.
+            futures = env.step_selected({-1: "crate-half"})
+            self.assertEqual(list(futures), [-1])
+            self.assertEqual(futures[-1].result()[1], -30.0)
+            self.assertEqual(env.workers[0].snapshot(), before[0])
+
     def test_step_selected_rejects_out_of_range_index_before_stepping(self):
         with VecEnv(MARKET, 2) as env:
             env.reset(seeds=[100001, 100002], options={"split": "train", "difficulty": 3})
@@ -195,6 +211,27 @@ class PettingZooTests(unittest.TestCase):
                         parallel_api_test(env, num_cycles=16)
                     finally:
                         env.close()
+
+    def test_aec_unmasked_samples_follow_the_active_seat(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            package = Path(tmp)
+            seat_fixture(package, simultaneous=False)
+            env = aec_env(package)
+            try:
+                env.reset(seed=0)
+                for name in ("bid", "pass", "bid", "pass"):
+                    seat = env.agent_selection
+                    expected = env.action_ids.index(name)
+                    mask = env.infos[seat]["action_mask"]
+                    np.testing.assert_array_equal(np.flatnonzero(mask), [expected])
+                    mask.fill(0)
+                    space = env.action_space(seat)
+                    space.seed(0)
+                    samples = [space.sample() for _ in range(8)]
+                    self.assertEqual({sample["id"] for sample in samples}, {expected})
+                    env.step(samples[0])
+            finally:
+                env.close()
 
     def test_parallel_unmasked_samples_follow_current_legal_actions(self):
         with tempfile.TemporaryDirectory() as tmp:
