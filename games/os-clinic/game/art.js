@@ -216,7 +216,6 @@
   let bgKey = '';
 
   function ensureBackdrop(L, S, t, lang, dpr) {
-    P = readPalette();
     const key = `${L.W}x${L.H}@${dpr}:${lang}:${S.cpus}:${S.memCap}`;
     if (bgCache && bgKey === key) return bgCache;
     bgKey = key;
@@ -329,7 +328,6 @@
 
   // ---- Dynamic In-World Overlays (Idle Motion A8, RAM Chairs, Lab Wave, 7-State Board) ----------
   function drawDynamicScene(g, L, S, t, time, lastTrAge, still, boardInfo) {
-    P = readPalette();
     const animT = still ? 0 : time;
 
     // Gentle breathing warm lamp glow pools & sunlit dust motes (gives cozy life in idle frames!)
@@ -629,7 +627,6 @@
 
   // ---- Pixel Characters & Portraits -------------------------------------------------------------
   function drawPerson(g, opts) {
-    P = readPalette();
     const {
       x, y, role, skin, hair, coat, urgent, hasPcb, pid, labDone, labRem,
       prog, workTotal, patience, maxPatience, wasPreempted,
@@ -783,7 +780,6 @@
   }
 
   function drawPortrait(canvasEl, speaker) {
-    P = readPalette();
     const g = canvasEl.getContext('2d');
     g.imageSmoothingEnabled = false;
     px(g, 0, 0, 32, 32, P.sky);
@@ -807,7 +803,6 @@
   }
 
   function drawEffects(g, effects, now) {
-    P = readPalette();
     for (const fx of effects) {
       const age = now - fx.t0;
       if (age < 0 || age > fx.dur) continue;
@@ -860,7 +855,6 @@
 
   function drawEnding(g, L, status, time) {
     if (status === 'playing') return;
-    P = readPalette();
     if (status === 'won') {
       px(g, 0, 0, L.W, L.H, P.surface, 0.28);
       for (let i = 0; i < 24; i++) {
@@ -887,7 +881,7 @@
   }
 
   window.ClinicArt = {
-    get PAL() { return readPalette(); },
+    get PAL() { P = readPalette(); return P; },
     getLayout,
     ensureBackdrop,
     drawDynamicScene,

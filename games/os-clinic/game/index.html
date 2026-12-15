@@ -4,12 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title data-i18n="title">门诊调度室</title>
+<link rel="preload" href="assets/style-cozy-pixel/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tokens.css" data-ga-style>
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 <div id="world" data-ga-world data-ga-art-stage>
   <canvas id="stage" role="img" data-i18n-label="desc"></canvas>
+  <div id="queue-sign" aria-hidden="true"></div>
   <div id="hotspots"></div>
   <div id="bubbles"></div>
 </div>
@@ -20,7 +22,7 @@
   <span id="hud-cpu" class="chip cpu"></span>
   <span id="hud-mem" class="chip mem" data-ga-meter="mem" data-ga-min="0" data-ga-max="4"></span>
   <span id="hud-cured" class="chip cured"></span>
-  <span id="hud-strikes" class="chip strikes" data-ga-meter="bad" data-ga-min="0" data-ga-max="2" data-ga-threshold="2" data-ga-fail="above" data-ga-level="ok">
+  <span id="hud-strikes" class="chip strikes" data-ga-meter="strikes" data-ga-min="0" data-ga-max="2" data-ga-threshold="2" data-ga-fail="above" data-ga-level="ok">
     <span data-ga-meter-label data-i18n="hud.strikes"></span>
     <span id="strike-pips" class="pips"></span>
     <span id="strike-warn" class="warn-mark" hidden>!</span>
@@ -52,6 +54,10 @@
 
 <footer class="band bottom">
   <button id="review" class="review" type="button" popovertarget="notes">
+    <span id="urgent-wait" role="timer" hidden>
+      <span data-ga-meter-label data-i18n="board.urgent"></span>
+      <b id="urgent-steps"></b><b id="urgent-warning" data-ga-warning hidden>!</b>
+    </span>
     <span id="feedback-bar" data-ga-feedback aria-live="polite"></span>
     <strong id="review-label"></strong>
   </button>
@@ -69,7 +75,7 @@
 <section id="end" class="end-backdrop" hidden>
   <div class="ga-panel end-panel" role="dialog" aria-modal="true" aria-labelledby="e-title">
     <h2 id="e-title"></h2>
-    <p id="e-cause" class="end-cause" data-ga-cause="bad" hidden></p>
+    <p id="e-cause" class="end-cause" data-ga-cause="strikes" hidden></p>
     <p id="e-stats" class="end-stats"></p>
     <button id="lesson" type="button" class="ga-button" popovertarget="notes" data-i18n="end.learn"></button>
     <section data-ga-history-container hidden></section>

@@ -76,3 +76,49 @@ test('animation scripts still reach the advertised phase or outcome on the guide
     if (c.nextAction) assert.ok(k.api.step(c.nextAction));
   }
 });
+
+test('an urgent patient needs a room before the deadline, even when both rooms are full', () => {
+  const k = shift(1000, 1);
+  for (const id of ['admit', 'dispatch-0', 'admit', 'dispatch-0', 'admit', 'dispatch-1', 'dispatch-1', 'admit']) {
+    assert.ok(k.api.step(id));
+  }
+  const before = k.api.snapshot();
+  assert.equal(before.urgentWait, 2);
+  const urgent = k.S.patients.find(p => p.urgent && p.st === 'ready');
+  assert.ok(urgent && k.S.rooms.every(id => id >= 0));
+  assert.ok(k.api.step('preempt'));
+  assert.equal(urgent.st, 'done');
+  assert.equal(k.S.urgentWait, null);
+  const paused = k.S.patients.find(p => p.wasPreempted);
+  assert.equal(paused.prog, before.patients[paused.id].prog);
+  assert.ok(k.api.step('dispatch-1'));
+  assert.equal(paused.prog, before.patients[paused.id].prog + 1);
+  k.api.restore(before);
+  assert.ok(k.api.step('tick'));
+  assert.equal(k.S.urgentWait, 1);
+  assert.ok(k.api.step('tick'));
+  assert.equal(k.S.urgentWait, 0);
+  assert.equal(k.S.bad, 1);
+  assert.equal(k.S.strikes, 2);
+  assert.equal(k.api.status(), 'lost');
+  assert.equal(rules.missedUrgent(k.S), true);
+  k.api.restore(before);
+  assert.ok(k.api.step('suspend-ready'));
+  assert.ok(k.api.step('activate-ready'));
+  assert.equal(k.api.status(), 'lost');
+});
+
+test('routine walkouts use the visible limit and the first warning is recoverable', () => {
+  const k = shift(1, 1);
+  const script = JSON.parse(read('requirements.json')).requirements.find(r => r.id === 'R7').check.script;
+  let warned = false;
+  for (const id of script) {
+    assert.equal(k.api.status(), 'playing');
+    if (k.S.bad === 1) warned = true;
+    assert.ok(k.api.step(id));
+  }
+  assert.ok(warned);
+  assert.equal(k.api.status(), 'lost');
+  assert.equal(k.S.bad, k.S.maxBad);
+  assert.equal(rules.missedUrgent(k.S), false);
+});

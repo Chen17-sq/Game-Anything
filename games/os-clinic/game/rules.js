@@ -16,20 +16,21 @@
   //   UL = Urgent + Lab (work1=2, lab=3, work2=1, urgent=true)
   const RECIPES = {
     1: {
-      memInit: 4, memTight: 3, maxBad: 3, maxTicks: 140,
+      memInit: 4, memTight: 3, maxBad: 2, maxTicks: 140,
       beat2At: { done: 1, tick: 4 },
-      beat3At: { done: 2, tick: 8 },
-      beat4At: { done: 5, tick: 19 },
+      beat3At: { done: 2, tick: 9 },
+      beat4At: { done: 5, tick: 15 },
       waves: [
-        { items: [{ a: 'L', t: 0, pat: 26 }, { a: 'H', t: 0 }] },
-        { items: [{ a: 'H', t: 3 }, { a: 'U', t: 6 }] },
+        { items: [{ a: 'L', t: 0, pat: 12 }, { a: 'H', t: 0 }] },
+        { items: [{ a: 'H', t: 3 }, { a: 'U', t: 6, pat: 3 }] },
         { items: [{ a: 'L', t: 9 }, { a: 'L', t: 9 }, { a: 'L', t: 10 }, { a: 'U', t: 14 }] },
-        { items: [{ a: 'R', t: 22 }, { a: 'L', t: 24 }] },
+        // Late arrivals vary so the player must re-check who is waiting.
+        { items: [{ a: 'R', t: 22 }, { a: 'L', t: 24, alternate: 'H' }] },
       ],
-      patRoutine: [26, 30], patUrgent: [18, 22], labDur: [6, 7],
+      patRoutine: [12, 16], patUrgent: [3, 4], labDur: [6, 7],
     },
     2: {
-      memInit: 4, memTight: 3, maxBad: 3, maxTicks: 145,
+      memInit: 4, memTight: 3, maxBad: 2, maxTicks: 145,
       beat2At: { done: 1, tick: 4 },
       beat3At: { done: 2, tick: 8 },
       beat4At: { done: 5, tick: 18 },
@@ -39,7 +40,7 @@
         { items: [{ a: 'L', t: 9 }, { a: 'L', t: 9 }, { a: 'L', t: 10 }, { a: 'U', t: 14 }] },
         { items: [{ a: 'UL', t: 21 }, { a: 'H', t: 23 }, { a: 'R', t: 26 }] },
       ],
-      patRoutine: [19, 23], patUrgent: [13, 16], labDur: [6, 7],
+      patRoutine: [12, 15], patUrgent: [3, 4], labDur: [6, 7],
     },
     3: {
       memInit: 4, memTight: 3, maxBad: 2, maxTicks: 150,
@@ -63,7 +64,7 @@
       beat4At: { done: 6, tick: 19 },
       waves: [
         { items: [{ a: 'L', t: 0 }, { a: 'H', t: 0 }] },
-        { items: [{ a: 'H', t: 3 }, { a: 'U', t: 6, pat: 2 }, { a: 'R', t: 8 }] },
+        { items: [{ a: 'H', t: 3 }, { a: 'U', t: 6, pat: 3 }, { a: 'R', t: 8 }] },
         { items: [{ a: 'L', t: 10, pat: 10 }, { a: 'L', t: 10, pat: 10 }, { a: 'L', t: 11, pat: 10 }, { a: 'R', t: 13, pat: 5 }, { a: 'U', t: 14, pat: 4 }] },
         // Let the lab reports start returning before the final rush.
         { items: [{ a: 'H', t: 25 }, { a: 'H', t: 26 }, { a: 'U', t: 30, pat: 2 }, { a: 'UL', t: 32, pat: 5 }] },
@@ -121,7 +122,8 @@
       const jitter = w === 0 || w === 1 ? 0 : t.int(0, 1);
       for (const spec of wave.items) {
         const arrive = spec.t === 0 ? 0 : spec.t + jitter;
-        patients.push(makePatient(t, idx, spec.a, arrive, r, spec.pat));
+        const arch = spec.alternate && t.chance(0.5) ? spec.alternate : spec.a;
+        patients.push(makePatient(t, idx, arch, arrive, r, spec.pat));
         idx++;
       }
     }
@@ -142,6 +144,8 @@
       patients,
       good: 0,
       bad: 0,
+      urgentWait: null,
+      strikes: 0,
       maxBad: r.maxBad,
       maxTicks: r.maxTicks,
       target: patients.length,
@@ -233,11 +237,15 @@
     return n;
   }
 
+  function missedUrgent(S) {
+    return S.patients.some(p => p.urgent && p.st === 'left');
+  }
+
   function status(S) {
-    if (S.bad >= S.maxBad) return 'lost';
+    if (S.strikes >= S.maxBad) return 'lost';
     if (S.tick >= S.maxTicks) return 'lost';
     const remaining = S.patients.filter((p) => p.st !== 'done' && p.st !== 'left').length;
-    if (remaining === 0) return S.bad < S.maxBad ? 'won' : 'lost';
+    if (remaining === 0) return 'won';
     return 'playing';
   }
 
@@ -366,7 +374,7 @@
       } else if (free > 0 && ready.length === 0 && res < S.memCap && jobs.length > 0) {
         out.push('K1:violate');
       }
-      if (findPreemptCandidate(S)) {
+      if (candPreempt) {
         out.push('K6:violate');
       }
       if (res >= S.memCap && blocked.length > 0 && (jobs.length > 0 || suspReady.length > 0)) {
@@ -562,7 +570,9 @@
     // 4. Advance waiting patience (job, ready, susp-ready).
     for (const p of S.patients) {
       if (p.st === 'job' || p.st === 'ready' || p.st === 'susp-ready') {
-        if (actedIds.has(p.id)) continue;
+        // Moving the same urgent case between waiting areas cannot buy time.
+        const moved = S.events.some(e => e.id === p.id && (e.kind === 'suspend-ready' || e.kind === 'activate-ready'));
+        if (actedIds.has(p.id) && !(p.urgent && moved)) continue;
         p.patience -= 1;
         if (p.patience <= 0) {
           p.patience = 0;
@@ -573,6 +583,8 @@
             S.pcbFreed += 1;
           }
           S.bad += 1;
+          // Each routine walkout fills one warning box. An urgent one fills both.
+          S.strikes = Math.min(S.maxBad, S.strikes + (p.urgent ? 2 : 1));
           S.events.push({ kind: 'walkout', from: prev, to: 'left', id: p.id, pid: p.pid });
           reward -= 0.7;
         }
@@ -614,6 +626,9 @@
         S.lessons.push({ key, tick: S.tick, pid: event.pid ?? null });
       }
     }
+    // Show the shortest outstanding urgent deadline. No countdown during lab work.
+    const waiting = S.patients.filter(p => p.urgent && ['job', 'ready', 'susp-ready', 'left'].includes(p.st));
+    S.urgentWait = waiting.length ? Math.min(...waiting.map(p => p.patience)) : null;
     S.mem = residentCount(S);
     const st = status(S);
     if (st === 'won') reward += 1.0;
@@ -632,7 +647,7 @@
     apply(sim, actId);
     return {
       mem: sim.mem - (Number.isFinite(S.mem) ? S.mem : residentCount(S)),
-      bad: sim.bad - S.bad,
+      strikes: sim.strikes - S.strikes,
     };
   }
 
@@ -656,6 +671,7 @@
       resident: residentCount(S),
       good: S.good,
       bad: S.bad,
+      urgentWaiting: S.urgentWait !== null,
       maxBad: S.maxBad,
       total: S.total,
       rooms,
@@ -816,6 +832,7 @@
     verifyParallelism,
     verifySevenStateLoop,
     verifyPreemption,
+    missedUrgent,
     init(seed, tools, tier = 1) {
       return buildShift(tools, tier);
     },

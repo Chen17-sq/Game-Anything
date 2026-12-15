@@ -1,6 +1,10 @@
 // Clinic Scheduler (门诊调度室) — Interactive View, Hotspots, PCB Inspector, Audio & Cast Witness.
 (async function () {
-  const I = await window.GAI18n;
+  // Position controls only after their final font metrics are available.
+  const [I] = await Promise.all([
+    window.GAI18n,
+    document.fonts.load('16px Silkscreen').catch(() => []),
+  ]);
   const t = (key, vars) => I.t(key, vars);
   const R = window.GAME_RULES;
   const params = new URLSearchParams(location.search);
@@ -22,7 +26,8 @@
   const $ = (id) => document.getElementById(id);
 
   const canvas = $('stage');
-  const g = canvas.getContext('2d');
+  const sign = $('queue-sign');
+  const g = canvas.getContext('2d', { alpha: false });
   const hotspotsEl = $('hotspots');
   const bubblesEl = $('bubbles');
   const hudActionsEl = $('hud-actions');
@@ -71,9 +76,10 @@
         audioCtx.createMediaElementSource(tapAudio).connect(master);
       }
       if (audioCtx?.state === 'suspended') audioCtx.resume().catch(() => {});
-      // Align the opening chord with the first painted clinic frame.
-      if (kind === 'start') requestAnimationFrame(() => sound(kind, occurrence));
-      else sound(kind, occurrence);
+      // Play on the frame presenting this action, including the end dialog.
+      requestAnimationFrame(() => {
+        if (impact.dataset.gaAudioOccurrence === occurrence) sound(kind, occurrence);
+      });
     } catch { /* audio device unavailable */ }
   }
 
@@ -131,6 +137,11 @@
     cam.s = Math.min(cam.W / L.W, cam.H / L.H);
     cam.ox = (cam.W - L.W * cam.s) / 2;
     cam.oy = (cam.H - L.H * cam.s) / 2;
+    // Mount the ticket display on the entrance, in the same world coordinates as the gate.
+    const gate = toScreen(L.gate.x + L.gate.w - 62, L.gate.y + 7);
+    Object.assign(sign.style, {
+      left: gate.x + 'px', top: gate.y + 'px', transform: 'scale(' + cam.s + ')',
+    });
     syncActors(true);
     renderUI();
     renderFrame(playNow());
@@ -194,7 +205,8 @@
         a.creating = !snap && justCreated;
         // Cross the hall between the two action buttons, keeping the face
         // visible while the patient walks from the waiting area to a doctor.
-        a.crossHall = !snap && L.phone && a.prevSt === 'ready' && p.st === 'running';
+        a.returning = !snap && a.prevSt === 'susp-ready' && p.st === 'ready';
+        a.crossHall = a.returning || (!snap && L.phone && a.prevSt === 'ready' && p.st === 'running');
         a.t0 = playNow();
         a.dur = snap ? 0 : (justCreated ? 340 : 280);
         a.exiting = false;
@@ -217,8 +229,8 @@
         const u = Math.min(1, Math.max(0, (now - a.t0) / a.dur));
         let dx, dy;
         if (a.crossHall) {
-          const aisle = L.W / 2;
-          const endY = L.room0.y + 52;
+          const aisle = L.phone ? L.W / 2 : L.hall.x + 54;
+          const endY = a.returning ? a.ty : L.room0.y + 52;
           const k = Math.min(1, u * 3);
           const l = Math.min(1, Math.max(0, (u - 1 / 3) * 3));
           const m = Math.max(0, (u - 2 / 3) * 3);
@@ -450,6 +462,14 @@
   function choosePrompt(S, legalSet) {
     if (S.pcbCreated === 0 && legalSet.has('admit')) return { id: 'admit', text: t('prompt.admit') };
     if (S.pcbCreated === 1 && S.good === 0 && legalSet.has('dispatch-0')) return { id: 'dispatch-0', text: t('prompt.dispatch') };
+    const urgent = S.patients.find(p => p.urgent && p.patience === S.urgentWait &&
+      ['ready', 'job', 'susp-ready'].includes(p.st));
+    if (urgent) {
+      const options = urgent.st === 'ready' ? ['dispatch-0', 'dispatch-1', 'preempt']
+        : [urgent.st === 'job' ? 'admit' : 'activate-ready', 'suspend-blocked', 'suspend-ready'];
+      const id = options.find(option => legalSet.has(option));
+      if (id) return { id, text: t('prompt.deadline', { n: urgent.patience, action: t('act.' + id) }) };
+    }
     if (legalSet.has('preempt')) return { id: 'preempt', text: t('prompt.preempt') };
     const res = R.residentCount(S);
     if (res >= S.memCap && legalSet.has('suspend-blocked') && S.patients.some((p) => p.st === 'job' || p.st === 'susp-ready')) {
@@ -467,8 +487,6 @@
       return { id: 'admit', text: t('prompt.busy') };
     }
     if (S.difficulty === 1) {
-      const urgent = S.patients.some(p => p.st === 'job' && p.urgent);
-      if (urgent && legalSet.has('admit')) return { id: 'admit', text: t('prompt.urgent') };
       for (const id of ['dispatch-0', 'dispatch-1', 'admit']) {
         if (legalSet.has(id)) return { id, text: t(id === 'admit' ? 'prompt.check' : 'prompt.room') };
       }
@@ -500,6 +518,9 @@
     const st = K.api.status();
     const res = R.residentCount(S);
 
+    sign.dataset.state = st === 'playing' ? (S.pcbCreated ? 'open' : 'start') : st;
+    sign.textContent = st === 'won' ? '✓' : st === 'lost' ? '×' : S.pcbCreated ? '#' + (S.nextPid - 1) : '—';
+
     // Show explicit visible title, subtitle & goal banner on opening frame (turn 0)
     titlebarEl.hidden = !(st === 'playing' && S.turn === 0);
 
@@ -522,19 +543,27 @@
     // A single tick can exhaust several patients' patience simultaneously.
     const atRisk = S.patients.filter((p) => p.patience <= 1 &&
       (p.st === 'job' || p.st === 'ready' || p.st === 'susp-ready')).length;
-    const strikeLevel = S.bad + Math.max(1, atRisk) >= S.maxBad ? 'danger' : 'ok';
+    const deadline = $('urgent-wait');
+    deadline.hidden = S.urgentWait === null || st !== 'playing';
+    deadline.dataset.gaLevel = S.urgentWait === 1 ? 'danger' : 'ok';
+    $('urgent-warning').hidden = S.urgentWait !== 1;
+    $('urgent-steps').textContent = S.urgentWait ?? '';
+    const strikeLevel = S.urgentWait === 1 || S.strikes + Math.max(1, atRisk) >= S.maxBad ? 'danger' : 'ok';
     strikesEl.dataset.gaLevel = strikeLevel;
     $('strike-warn').hidden = strikeLevel === 'ok';
     const pipsEl = $('strike-pips');
     pipsEl.innerHTML = '';
     for (let i = 0; i < S.maxBad; i++) {
       const pip = document.createElement('span');
-      pip.className = 'pip' + (i < S.bad ? ' hit' : '');
+      pip.className = 'pip' + (i < S.strikes ? ' hit' : '');
       pipsEl.append(pip);
     }
 
     $('review-label').textContent = t(S.lessons.at(-1)?.tick === S.tick ? 'notes.new' : 'notes.open', { n: S.lessons.length });
-    $('review').hidden = st !== 'playing';
+    const review = $('review');
+    review.hidden = st !== 'playing';
+    review.dataset.state = st !== 'playing' ? st : lastFeedbackTone === 'warn' ? 'walkout'
+      : lastActionId === 'admit' ? 'checked-in' : 'open';
     if (notes.matches(':popover-open')) showNotes($('notes-list'), S);
     feedbackEl.className = 'feedback-bar' + (lastFeedbackTone ? ` ${lastFeedbackTone}` : '');
     feedbackEl.textContent = lastFeedbackKey ? t(lastFeedbackKey, lastFeedbackVars) : '';
@@ -551,6 +580,7 @@
 
     if (st === 'playing') {
       const placed = [];
+      const buttons = [];
       let promptSpec = null;
       for (const a of legal) {
         if (a.id === 'tick') {
@@ -576,15 +606,19 @@
         if (prompt?.id === a.id) btn.dataset.gaPrompt = a.id;
         const dv = R.preview(S, a.id);
         const memTxt = dv.mem > 0 ? `+${dv.mem}` : String(dv.mem);
-        const badHtml = dv.bad !== 0
-          ? `<span class="dv-bad" data-ga-delta="bad" data-ga-value="${dv.bad}">!${dv.bad > 0 ? `+${dv.bad}` : dv.bad}</span>`
+        const badHtml = dv.strikes !== 0
+          ? `<span class="dv-bad" data-ga-delta="strikes" data-ga-value="${dv.strikes}">!${dv.strikes > 0 ? `+${dv.strikes}` : dv.strikes}</span>`
           : '';
-        const imp = dv.bad > 0 ? 'high' : (dv.mem !== 0 ? 'medium' : 'low');
+        const imp = dv.strikes > 0 ? 'high' : (dv.mem !== 0 ? 'medium' : 'low');
         const previewHtml = `<span class="act-delta" data-ga-preview data-ga-impact="${imp}"><span class="dv-mem" data-ga-delta="mem" data-ga-value="${dv.mem}">${memTxt}</span>${badHtml}</span>`;
         btn.innerHTML = `${ICONS[a.id] || ''}<span>${t(`act.${a.id}`)}</span>${previewHtml}`;
         btn.style.left = '0px';
         btn.style.top = '0px';
         hotspotsEl.append(btn);
+        buttons.push({ btn, a, pos });
+      }
+      // Read dimensions in one layout pass before positioning the controls.
+      for (const { btn, a, pos } of buttons) {
         const w = btn.offsetWidth;
         const h = btn.offsetHeight;
         const hw = Math.ceil(w / 2) + 4;
@@ -662,7 +696,7 @@
       const causeEl = $('e-cause');
       if (st === 'lost') {
         causeEl.hidden = false;
-        causeEl.textContent = S.bad >= S.maxBad
+        causeEl.textContent = R.missedUrgent(S) ? t('end.causeUrgent') : S.bad >= S.maxBad
           ? t('end.causeHarm', { bad: S.bad, maxBad: S.maxBad })
           : t('end.causeTime');
       } else {
@@ -761,7 +795,7 @@
 
     syncActors(false);
     renderUI();
-    renderFrame(now);
+    // The frame loop paints the new scene once, after the controls update.
   }
 
   // ---- Main Render Pipeline ---------------------------------------------------------------------
@@ -901,7 +935,8 @@
   }
 
   function frameLoop(now) {
-    renderFrame(now);
+    // Keep full-speed movement, but avoid repainting all tiles at 60 Hz while idle.
+    if (now - lastActionTime < 1100 || now - prevNow >= 48) renderFrame(now);
     requestAnimationFrame(frameLoop);
   }
 
@@ -914,6 +949,16 @@
     if (state === 'playing' && (document.activeElement === document.body || endEl.contains(document.activeElement))) focusNextAction();
   });
 
+  // Give immediate press feedback at the desk. A release outside the
+  // button cancels it without consuming a turn or issuing a ticket.
+  document.body.addEventListener('pointerdown', event => {
+    if (event.isPrimary && event.button === 0 && event.target.closest('[data-ga-action]')) {
+      sign.classList.add('pressed');
+    }
+  });
+  for (const type of ['pointerup', 'pointercancel', 'blur']) {
+    window.addEventListener(type, () => sign.classList.remove('pressed'));
+  }
   document.body.addEventListener('click', (e) => {
     const actBtn = e.target.closest('[data-ga-action]');
     if (actBtn) { K.api.step(actBtn.dataset.gaAction); return; }
@@ -1029,7 +1074,7 @@
   if (start) {
     const note = document.createElement('div');
     note.id = 'clinic-intro';
-    for (const key of ['intro.age', 'intro.tick', 'intro.select']) {
+    for (const key of ['intro.age', 'intro.tick', 'intro.priority', 'intro.select']) {
       const line = document.createElement('p');
       line.dataset.i18n = key;
       line.textContent = t(key);

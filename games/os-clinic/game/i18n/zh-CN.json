@@ -9,7 +9,7 @@
   "hud.mem": "院内 {res}/{cap}",
   "hud.memFull": "满座 {res}/{cap}",
   "hud.cured": "看完 {good}/{total}",
-  "hud.strikes": "超时离院",
+  "hud.strikes": "超时",
   "hud.cpu1": "1位医生",
   "hud.cpu2": "2位医生",
   "hud.parallel": "两位医生都在看病！",
@@ -160,5 +160,8 @@
   "end.advance": "挑战第 {n} 档",
   "prompt.urgent": "急诊在门口，先挂号",
   "prompt.check": "有人在排队，帮忙挂号",
-  "prompt.room": "诊室空着，可以叫号了"
+  "prompt.room": "诊室空着，可以叫号了",
+  "intro.priority": "超时两格就结束。普通病人离开算一格，急诊算两格。诊室都忙时点「急诊先看」。",
+  "prompt.deadline": "急诊还可等 {n} 步 · {action}",
+  "end.causeUrgent": "急诊超时，两格全满。先挂号，有空位就叫号，两间都忙就让急诊先看。"
 }

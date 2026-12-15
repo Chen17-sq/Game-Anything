@@ -5,8 +5,10 @@
 - **Capability**: `seven-state-process-scheduling` — manage operating system job admission (PCB creation), 1-CPU concurrency vs. 2-CPU parallelism, urgent preemption with PCB context saving, lab I/O blocking, and suspend/activate memory swapping under finite resident clinic memory and patient patience deadlines.
 - **Rules & Parity**: Browser (`window.__GA__`) and headless runner execute the exact same pure deterministic kernel (`game/ga-kernel.js`) and rules (`game/rules.js`).
 
+A shift ends immediately if an urgent patient leaves. Moving an urgent patient between waiting areas consumes patience. Each ordinary walkout adds one strike, an urgent walkout adds two. Two strikes end the shift. The patient count remains separate.
+
 ## Observation & Action Spaces
-- **Public observation (`rules.env.observe`)**: Current `tick`, `beat` (`concurrency` | `parallelism` | `suspend` | `seven-state`), active `cpus` (`1..2`), resident memory (`resident`, `memCap`), cured/walkout counts (`good`, `bad`, `maxBad`, `total`), `rooms` occupancy/progress, and public queues (`jobs`, `ready`, `blocked`, `suspBlocked`, `suspReady`). Unarrived `'future'` patients and kernel RNG are strictly excluded (verified by `rules.env.counterfactual`).
+- **Public observation (`rules.env.observe`)**: Current `tick`, `beat` (`concurrency` | `parallelism` | `suspend` | `seven-state`), active `cpus` (`1..2`), resident memory (`resident`, `memCap`), urgent queue flag (`urgentWaiting`), cured/walkout counts (`good`, `bad`, `maxBad`, `total`), `rooms` occupancy/progress, and public queues (`jobs`, `ready`, `blocked`, `suspBlocked`, `suspReady`). Unarrived `'future'` patients and kernel RNG are strictly excluded (verified by `rules.env.counterfactual`).
 - **Discrete actions (`ga.json.env.actionSpace`)**:
   - `admit` — enter New state to allocate a PCB and admit the frontmost job into memory (`Job -> New -> Active Ready`, requires `resident < memCap`).
   - `admit-susp` — enter New state to allocate a PCB directly into outdoor suspension when clinic memory is full (`Job -> New -> Ready Suspended`, requires `resident >= memCap`).

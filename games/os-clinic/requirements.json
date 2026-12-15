@@ -97,6 +97,8 @@
           "tick",
           "tick",
           "tick",
+          "admit",
+          "dispatch-0",
           "tick",
           "tick",
           "tick",
@@ -104,23 +106,7 @@
           "tick",
           "tick",
           "tick",
-          "tick",
-          "tick",
-          "tick",
-          "tick",
-          "tick",
-          "tick",
-          "tick",
-          "tick",
-          "tick",
-          "tick",
-          "tick",
-          "tick",
-          "tick",
-          "tick",
-          "tick",
-          "tick",
-          "tick"
+          "admit"
         ],
         "expect": "st === 'lost' && s.bad >= s.maxBad"
       }
