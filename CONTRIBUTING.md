@@ -171,11 +171,11 @@ Verification reads runtime and declared project-style inputs from the game packa
 For a custom directory, use `--evidence-dir /path/to/evidence/<id>` for verify and
 `--evidence-root /path/to/evidence` for publish and registry check. On CI or when building
 GameHub, the maintainer supplies that parent directory through `GA_RELEASE_EVIDENCE_ROOT`.
-The hosted workflow still needs a maintainer-provisioned source for these files.
+The hosted workflows [prepare the current clinic evidence](gamehub/README.md#community-verification-files) from the trusted checkout when no external root is configured. For additional listings, provision their evidence alongside the existing games.
 
 Auto 和 Reviewed 均需完整的 portfolio 报告和当前构建的试玩验收。Reviewed 还需独立评审记录。
 报告分别校验游戏包和包外证据目录。请先保存验收和引用的媒体，再运行验证。维护者通过
-`GA_RELEASE_EVIDENCE_ROOT` 给 CI 或 GameHub 指定证据目录的上一级路径。
+`GA_RELEASE_EVIDENCE_ROOT` 给 CI 或 GameHub 指定证据目录的上一级路径。未配置时，工作流从可信版本[准备门诊调度室的验收材料](gamehub/README.md#community-verification-files)。
 
 For a pinned standalone release, stage the declared source first and check it with the same
 validator used in CI. The fetch command accepts public HTTPS sources and the full declared

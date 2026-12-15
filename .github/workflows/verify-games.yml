@@ -78,6 +78,10 @@ jobs:
           BASE_SHA: ${{ steps.base.outputs.sha }}
           GA_RELEASE_EVIDENCE_ROOT: ${{ vars.GA_RELEASE_EVIDENCE_ROOT }}
         run: |
+          if [[ -z "$GA_RELEASE_EVIDENCE_ROOT" ]]; then
+            export GA_RELEASE_EVIDENCE_ROOT="$RUNNER_TEMP/ga-release"
+            node .github/prepare-clinic-evidence.mjs "$GA_RELEASE_EVIDENCE_ROOT"
+          fi
           submission="$GITHUB_WORKSPACE/submission"
           mkdir "$RUNNER_TEMP/ga-stage"
           node .github/verify-games.mjs ci "$BASE_SHA" \

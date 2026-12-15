@@ -2,6 +2,17 @@
 
 The gallery discovers the launch packages selected by `catalog.config.json` on each build and local server start. It reads the title, domain and pitch from each package's manifest and locale tables. Where a launch manifest still has one-language copy, `launch-copy.mjs` supplies the missing translation. The gallery uses the landscape and portrait covers from `ga pack`, falls back to available key art, and requests the gameplay WebP or GIF only when someone previews it. AI play guides appear when the package supplies an environment card or run card.
 
+## Community verification files
+
+Before serving or building from a fresh checkout, prepare the evidence for the registered clinic game. If a maintainer already supplied `GA_RELEASE_EVIDENCE_ROOT`, use that directory instead.
+
+```sh
+node .github/prepare-clinic-evidence.mjs .ga-tmp/release-evidence
+node harness/cli/ga.mjs registry check .
+```
+
+The helper requires curl and a destination without an existing `os-clinic` folder. It assembles the selected frames, round notes, acceptance and verification report, then retrieves the comparison images and checks their SHA-256 hashes. These files stay outside the public site. For an updated release use a fresh directory and set `GA_RELEASE_EVIDENCE_ROOT` to its path. The deployment and PR workflows use the trusted checkout to do this when no external evidence root is configured.
+
 ## Local play
 
 ```sh
