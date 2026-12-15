@@ -377,7 +377,13 @@ async function compositor(page, context) {
     if (metadata.timestamp !== undefined) frames.push({ at: metadata.timestamp * 1000, image: Buffer.from(data, 'base64') });
     void cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
   });
+  // startScreencast acknowledges setup before the first PNG is delivered.
+  // Establish the stream before the baseline so encoding that initial frame
+  // cannot occupy the input window. Timing still starts at trusted pointerdown.
+  const ready = new Promise(resolve => cdp.once('Page.screencastFrame', resolve));
   await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 });
+  await Promise.race([ready, delay(2000, null, { ref: false })]);
+  if (!frames.length) throw new Error('no timestamped compositor frame before input');
   return {
     frames,
     async stop() {
@@ -401,13 +407,14 @@ async function targetRun(ctx, scenario, profile, { mode, quiet = false, toggle, 
       await page.waitForTimeout(32);
     }
     const before = await page.evaluate(armTarget, { target: scenario.target, id: scenario.action });
-    const baseline = await page.screenshot({ scale: 'css', timeout: 8000 });
     const stream = await compositor(page, context);
+    let baseline;
     let after;
     let still;
     let recording;
     let captureError;
     try {
+      baseline = await page.screenshot({ scale: 'css', timeout: 8000 });
       if (quiet) await page.evaluate(() => window.__GA_ANIM_TARGET__.startQuiet());
       else await click(point);
       const { start, now } = await page.evaluate(() => window.__GA_ANIM_TARGET__.events());

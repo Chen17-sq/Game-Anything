@@ -60,6 +60,7 @@ async function run(t, variant, action, cases = [lower, win, loss]) {
       const choice = ${JSON.stringify(variant)};
       const cue = document.querySelector(choice === 'remote' ? '#remote' : '#target');
       if (choice === 'prompt') document.querySelector('#prompt').hidden = false;
+      else if (choice === 'late') setTimeout(() => { cue.dataset.state = '1'; }, 220);
       else if (choice !== 'absent') {
         cue.dataset.state = turn === 2 && seed === 8 ? '3' : String(turn);
         cue.classList.remove('pulse');
@@ -119,6 +120,16 @@ test('no cue, remote cue and unrelated prompt cannot satisfy the declared target
     const [row] = await run(t, variant, probes, [lower]);
     assert.match(row.problems.join(' '), /no accepted target change by 96 ms/, JSON.stringify(row));
   }
+});
+
+test('a visible cue delivered after the input deadline still fails both timing checks', async (t) => {
+  await run(t, 'late', async (ctx) => {
+    for (const budgetMs of [96, 100]) {
+      const row = await targetCueEvidence(ctx, lower, { budgetMs, acknowledgementOnly: budgetMs === 100 });
+      assert.deepEqual(row.problems, [`no accepted target change by ${budgetMs} ms`]);
+      assert.ok(row.modes.normal.rows.some(({ ms, cue }) => ms > budgetMs && cue > 0));
+    }
+  }, [lower]);
 });
 
 test('replay rejects the wrong terminal outcome and an unavailable legal prefix', async (t) => {
