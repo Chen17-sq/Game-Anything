@@ -1,29 +1,19 @@
-# Clinic Scheduler
+# Clinic Scheduler · Ages 16+
 
-From the repository root, run `node harness/cli/ga.mjs serve games/os-clinic`.
-Open the printed URL and add `?lang=en&seed=1000` for a repeatable shift.
+From the repository root, run `node harness/cli/ga.mjs serve games/os-clinic`. Open the printed link with `?lang=en&seed=1000`. The first shift starts at level 1 with ten patients. A third walkout ends it. Win to unlock the next level, or add `&tier=3` to try a busier shift directly.
 
-1. Choose **Start**, **Admit**, then **Room 1**. The first patient sees a doctor. Admit another patient to advance the consultation and let the doctor order the test. Use the free room while the lab runs.
-2. Fill both rooms as soon as the second opens. Use **Preempt** for urgent cases. When all seats are full, **Swap Lab** frees a seat. **Activate** brings a patient back after their results arrive.
-3. Use **Next Tick** to advance time when needed. Resolve all 12 patients before time runs out. A second walkout ends the shift in defeat.
+1. Choose **Start → Check in → Room 1 → Check in**. The first patient goes to the lab. Call another patient while the room is free. A process waiting for input can also yield the CPU.
+2. Use both rooms when the second doctor arrives. If both doctors are busy, **Urgent first** can pause a routine visit. Remember to resume it. Compare parallel work and preemption in **Review**.
+3. When seats fill up, someone can wait outside for results. Call them back when there is space. Getting results and getting a room are separate events, just as being ready and running are different states.
 
-Every scheduling action advances one time slice. If the clinic is waiting for a lab report or an arrival, use **Next Tick**.
+Each move advances time. Choose **Wait a turn** if everyone is busy. Click a patient to track their chart, or open **Review** at the bottom left. Neither costs a turn. Review records the first time each event occurs, with a clinic explanation and its computing counterpart. You can also read it after the shift. Use Tab and Enter to choose actions and Esc to pause. This simplified model teaches queue management, not clinical triage.
 
-Select a patient to keep their state highlighted on the board. The board also shows workload, remaining doctor time and the next step. Use **Chart** to inspect the details. Select the same patient again, click empty floor or choose **×** to stop tracking. Viewing a chart takes no time.
+# 门诊调度室 · 建议 16 岁以上
 
-Use Tab and Shift+Tab to move between buttons, Enter or Space to choose, and Esc to pause or resume. Choose **Replay Shift** to repeat the shift.
+在仓库根目录运行 `node harness/cli/ga.mjs serve games/os-clinic`，打开打印的网址并加上 `?lang=zh-CN&seed=1000`。首局从第 1 档开始，共 10 人，第 3 人等不及离开时失败。通关后可以进阶，也可以加上 `&tier=3` 直接试试繁忙班次。
 
-# 门诊调度室
+1. 依次点「开始 → 挂号 → 进1号诊室 → 挂号」。第一位病人去化验了，趁诊室空出来叫下一位。电脑里的进程等数据时，CPU 也能先处理其他任务。
+2. 第二位医生到岗后，试试让两间诊室同时看病。两边都忙时，可以让急诊先看，记得回来接着看原来的病人。点开「复盘」比较并行和抢占。
+3. 座位满了，可以安排病人到院外等报告，有空位时再叫回来。拿到报告和轮到看诊是两件事，正如就绪和运行是两种状态。
 
-在仓库根目录运行 `node harness/cli/ga.mjs serve games/os-clinic`，打开终端显示的网址。
-在网址末尾加上 `?lang=zh-CN&seed=1000` 可复现同一班次。
-
-1. 依次选择「开始」「挂号建档」「进1诊室」。第一位患者开始初诊。给下一位患者挂号时，医生完成初诊并开出化验单。趁患者化验时，用空出的诊室接诊。
-2. 第二间诊室开放后，尽量让两间诊室同时看诊。遇到急诊可用「急诊抢占」。座位满时，用「挂起化验」腾出座位，等报告出来后再「激活回厅」。
-3. 需要等待时选择「下一时间片」。在时限内处理完 12 位患者即可获胜。第 2 位患者超时离院时，本班次失败。
-
-每次调度操作都会推进一个时间片。如果暂时没有可做的操作，点「下一时间片」等待化验报告或新患者。
-
-点选患者，看板会持续高亮其当前状态，并显示任务复杂度、剩余诊疗时间和下一步。点「查看病历」展开详情。再点一次患者、空地或「×」即可取消追踪。查看病历不消耗时间片。
-
-用 Tab 和 Shift+Tab 切换按钮，按 Enter 或空格确认，按 Esc 暂停或继续。结算后选择「再来一班」可重试同一班次。
+每次安排都走一步。大家都在忙时点「等一会儿」。点病人看病历，点左下角「复盘」对照门诊流程和计算机原理，都不消耗步数。每种事件第一次发生时会记入复盘，结算时也能回看。用 Tab 和回车选操作，Esc 暂停。这是简化的排队模拟，不能用来判断真实病情的轻重缓急。

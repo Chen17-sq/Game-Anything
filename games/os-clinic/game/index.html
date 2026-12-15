@@ -51,17 +51,27 @@
 </aside>
 
 <footer class="band bottom">
-  <div id="feedback-bar" class="feedback-bar" data-ga-feedback aria-live="polite"></div>
+  <button id="review" class="review" type="button" popovertarget="notes">
+    <span id="feedback-bar" data-ga-feedback aria-live="polite"></span>
+    <strong id="review-label"></strong>
+  </button>
   <div id="hud-actions" class="hud-actions"></div>
 </footer>
 
-<div class="ga-toast" id="ceremony" aria-live="polite"></div>
+<aside id="notes" popover="auto" class="notes" aria-labelledby="notes-title">
+  <header><strong id="notes-title" data-i18n="notes.title"></strong>
+    <button type="button" class="ga-button" popovertarget="notes" popovertargetaction="hide" data-i18n="notes.back"></button>
+  </header>
+  <div id="notes-list"></div>
+</aside>
+
 
 <section id="end" class="end-backdrop" hidden>
   <div class="ga-panel end-panel" role="dialog" aria-modal="true" aria-labelledby="e-title">
     <h2 id="e-title"></h2>
     <p id="e-cause" class="end-cause" data-ga-cause="bad" hidden></p>
     <p id="e-stats" class="end-stats"></p>
+    <button id="lesson" type="button" class="ga-button" popovertarget="notes" data-i18n="end.learn"></button>
     <section data-ga-history-container hidden></section>
     <div class="end-buttons">
       <button id="e-retry" class="ga-button" type="button" data-ga-ui="restart" data-ga-restart data-i18n="end.retry"></button>
@@ -74,6 +84,7 @@
 <script src="rules.js"></script>
 <script src="i18n.js"></script>
 <script src="art.js"></script>
+<script src="lessons.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

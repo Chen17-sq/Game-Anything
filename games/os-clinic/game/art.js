@@ -621,8 +621,8 @@
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       const label = k === 'new' && isActiveNew
-        ? `${t('state.new')}+PCB`
-        : (k === 'done' && tr?.to === 'done' ? `${t('state.done')}-PCB` : `${t(`state.${k}`)}(${counts[k]})`);
+        ? `${t('state.new')}`
+        : (k === 'done' && tr?.to === 'done' ? `${t('state.done')}` : `${t(`state.${k}`)}(${counts[k]})`);
       g.fillText(label, n.cx, n.cy + 1, bw - 6);
     }
   }
@@ -841,7 +841,7 @@
         g.font = FONT_SM;
         g.textAlign = 'left';
         g.textBaseline = 'middle';
-        g.fillText('+PCB', fx.x - 8, py + 1);
+        g.fillText('+1', fx.x - 8, py + 1);
       } else if (fx.kind === 'pcb-free') {
         // Explicit PCB Reclamation flying from clinic room back to registration archive!
         const ax = fx.x1 + (fx.x2 - fx.x1) * u;
@@ -853,7 +853,7 @@
         g.font = FONT_SM;
         g.textAlign = 'left';
         g.textBaseline = 'middle';
-        g.fillText('-PCB', ax - 8, ay + 1);
+        g.fillText('✓', ax - 8, ay + 1);
       }
     }
   }

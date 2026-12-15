@@ -3,10 +3,18 @@
   const I = await window.GAI18n;
   const t = (key, vars) => I.t(key, vars);
   const R = window.GAME_RULES;
-  const K = window.GAKernel(R);
+  const params = new URLSearchParams(location.search);
+  const tier = Number(params.get('tier'));
+  const difficulty = [1, 2, 3, 4].includes(tier) ? tier : 1;
+  // Let Escape dismiss the open notes before the kernel interprets it as Pause.
+  addEventListener('keydown', event => {
+    if (['Escape', 'r', 'R'].includes(event.key) && document.getElementById('notes').matches(':popover-open')) {
+      event.stopImmediatePropagation();
+    }
+  }, true);
+  const K = window.GAKernel({ ...R, init: (seed, tools) => R.init(seed, tools, difficulty) });
   const A = window.ClinicArt;
 
-  const params = new URLSearchParams(location.search);
   const FAST = params.has('fast');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const still = () => motion.matches;
@@ -19,7 +27,6 @@
   const bubblesEl = $('bubbles');
   const hudActionsEl = $('hud-actions');
   const feedbackEl = $('feedback-bar');
-  const ceremonyEl = $('ceremony');
   const titlebarEl = $('titlebar');
   const pcbCardEl = $('pcb-card');
   const pcbToggleEl = $('pcb-toggle');
@@ -27,6 +34,7 @@
   const pcbBadgeEl = $('pcb-badge');
   const pcbGridEl = $('pcb-grid');
   const endEl = $('end');
+  const notes = $('notes');
 
   // Crisp non-text SVG icons using cozy-pixel pack colors
   const ICONS = {
@@ -387,7 +395,7 @@
       [t('pcb.prog'), `${p.prog} / ${p.workTotal}${p.wasPreempted ? ` (${t('pcb.preempted')})` : ''}`],
       [t('pcb.lab'), labStr],
       [t('pcb.patience'), `${p.patience} / ${p.maxPatience}`],
-      ['RAM', inMem ? t('pcb.memIn') : t('pcb.memOut')],
+      [t('pcb.seat'), inMem ? t('pcb.memIn') : t('pcb.memOut')],
     ];
     pcbGridEl.innerHTML = '';
     for (const [k, v] of rows) {
@@ -398,9 +406,29 @@
   }
 
   // ---- HUD, Hotspots & End Dialog ---------------------------------------------------------------
+  function showNotes(list, S) {
+    list.replaceChildren();
+    if (!S.lessons.length) list.textContent = t('notes.empty');
+    for (const { key, tick, pid } of [...S.lessons].reverse()) {
+      const [title, clinic, computer] = window.ClinicLessons[key][I.lang];
+      const card = document.createElement('article');
+      const heading = document.createElement('h3');
+      heading.textContent = t('hud.tick', { tick }) + (pid ? ' · #' + pid : '') + ' · ' + title;
+      card.append(heading);
+      for (const [label, text] of [['notes.clinic', clinic], ['notes.computer', computer]]) {
+        const row = document.createElement('p');
+        const tag = document.createElement('strong');
+        tag.textContent = t(label);
+        row.append(tag, ' ', text);
+        card.append(row);
+      }
+      list.append(card);
+    }
+  }
+
   function choosePrompt(S, legalSet) {
-    if (S.turn === 0 && legalSet.has('admit')) return { id: 'admit', text: t('prompt.admit') };
-    if (S.turn === 1 && legalSet.has('dispatch-0')) return { id: 'dispatch-0', text: t('prompt.dispatch') };
+    if (S.pcbCreated === 0 && legalSet.has('admit')) return { id: 'admit', text: t('prompt.admit') };
+    if (S.pcbCreated === 1 && S.good === 0 && legalSet.has('dispatch-0')) return { id: 'dispatch-0', text: t('prompt.dispatch') };
     if (legalSet.has('preempt')) return { id: 'preempt', text: t('prompt.preempt') };
     const res = R.residentCount(S);
     if (res >= S.memCap && legalSet.has('suspend-blocked') && S.patients.some((p) => p.st === 'job' || p.st === 'susp-ready')) {
@@ -409,6 +437,20 @@
     if (legalSet.has('activate-ready')) return { id: 'activate-ready', text: t('prompt.activate') };
     if (S.cpus === 2 && S.parallelTicks === 0 && legalSet.has('dispatch-1') && S.rooms[0] !== -1) {
       return { id: 'dispatch-1', text: t('prompt.parallel') };
+    }
+    if (S.good === 0 && S.patients.some(p => p.st === 'blocked')) {
+      if (legalSet.has('dispatch-0')) return { id: 'dispatch-0', text: t('prompt.labRoom') };
+      if (legalSet.has('admit')) return { id: 'admit', text: t('prompt.labAdmit') };
+    }
+    if (S.pcbCreated === 1 && S.rooms[0] !== -1 && legalSet.has('admit')) {
+      return { id: 'admit', text: t('prompt.busy') };
+    }
+    if (S.difficulty === 1) {
+      const urgent = S.patients.some(p => p.st === 'job' && p.urgent);
+      if (urgent && legalSet.has('admit')) return { id: 'admit', text: t('prompt.urgent') };
+      for (const id of ['dispatch-0', 'dispatch-1', 'admit']) {
+        if (legalSet.has(id)) return { id, text: t(id === 'admit' ? 'prompt.check' : 'prompt.room') };
+      }
     }
     return null;
   }
@@ -470,6 +512,9 @@
       pipsEl.append(pip);
     }
 
+    $('review-label').textContent = t(S.lessons.at(-1)?.tick === S.tick ? 'notes.new' : 'notes.open', { n: S.lessons.length });
+    $('review').hidden = st !== 'playing';
+    if (notes.matches(':popover-open')) showNotes($('notes-list'), S);
     feedbackEl.className = 'feedback-bar' + (lastFeedbackTone ? ` ${lastFeedbackTone}` : '');
     feedbackEl.textContent = lastFeedbackKey ? t(lastFeedbackKey, lastFeedbackVars) : '';
     if (lastActionId && S.turn > 0) feedbackEl.dataset.gaConfirmed = lastActionId;
@@ -491,6 +536,7 @@
           const tb = document.createElement('button');
           tb.type = 'button';
           tb.className = 'tick-btn ga-button';
+          if (!prompt && (legal.length === 1 || S.difficulty === 1)) feedbackEl.textContent = t('prompt.wait');
           tb.dataset.gaAction = 'tick';
           tb.setAttribute('aria-keyshortcuts', 'W Space');
           tb.innerHTML = `${ICONS.tick}<span>${t('act.tick')}</span>`;
@@ -581,11 +627,16 @@
       }
     }
 
+    // Keep notes in the active accessibility tree when the result dialog is modal.
+    const notesHost = st === 'playing' ? document.body : endEl.querySelector('.end-panel');
+    if (notes.parentElement !== notesHost) notesHost.append(notes);
     if (st === 'playing') {
       endEl.hidden = true;
     } else {
-      ceremonyEl.classList.remove('go');
+      if (notes.matches(':popover-open')) notes.hidePopover();
       endEl.hidden = false;
+      $('e-next').hidden = st !== 'won';
+      $('e-next').textContent = t(S.difficulty < 4 ? 'end.advance' : 'end.next', { n: S.difficulty + 1 });
       $('e-title').textContent = t(st === 'won' ? 'end.won' : 'end.lost');
       const causeEl = $('e-cause');
       if (st === 'lost') {
@@ -604,16 +655,6 @@
 
     renderPcbCard();
     if (focusedAction && st === 'playing') focusNextAction();
-  }
-
-  function showCeremony(text) {
-    if (still()) return;
-    ceremonyEl.textContent = text;
-    ceremonyEl.classList.remove('go');
-    void ceremonyEl.offsetWidth;
-    ceremonyEl.classList.add('go');
-    clearTimeout(showCeremony._timer);
-    showCeremony._timer = setTimeout(() => ceremonyEl.classList.remove('go'), 2200);
   }
 
   function onStep(act) {
@@ -643,7 +684,6 @@
     } else if (beatEv) {
       lastFeedbackKey = `confirm.beat.${beatEv.beat}`;
       lastFeedbackVars = {};
-      showCeremony(t(lastFeedbackKey));
       playCue('parallel');
     } else if (consult) {
       lastFeedbackKey = 'confirm.consult';
@@ -652,7 +692,6 @@
     } else if (suspWakeEv) {
       lastFeedbackKey = 'confirm.susp-wake';
       lastFeedbackVars = { pid: suspWakeEv.pid };
-      showCeremony(t('confirm.susp-wake', { pid: suspWakeEv.pid }));
       playCue('wake');
     } else if (S.lastTransition && Object.hasOwn({
       admit: 1, 'admit-susp': 1, dispatch: 1, preempt: 1, 'suspend-blocked': 1, 'suspend-ready': 1,
@@ -858,7 +897,13 @@
     const actBtn = e.target.closest('[data-ga-action]');
     if (actBtn) { K.api.step(actBtn.dataset.gaAction); return; }
     if (e.target.closest('[data-ga-restart]')) { K.api.reset(K.S.seed || 1); return; }
-    if (e.target.closest('#e-next')) { K.api.reset((K.S.seed || 1) + 1); return; }
+    if (e.target.closest('#e-next') && K.api.status() === 'won') {
+      const next = new URL(location.href);
+      next.searchParams.set('tier', Math.min(4, K.S.difficulty + 1));
+      next.searchParams.set('seed', K.S.seed + 1);
+      location.assign(next);
+      return;
+    }
     if (e.target.closest('#pcb-toggle')) { expandChart(pcbGridEl.hidden); return; }
     if (e.target.closest('#pcb-close')) {
       selectedPatientId = null;
@@ -885,6 +930,16 @@
     renderFrame(playNow());
   });
 
+  notes.addEventListener('beforetoggle', e => {
+    if (e.newState === 'closed') $('notes-list').replaceChildren();
+    if (e.newState === 'open') {
+      showNotes($('notes-list'), K.S);
+    }
+  });
+  notes.addEventListener('toggle', () => {
+    if (notes.matches(':popover-open')) notes.scrollTop = 0;
+  });
+
   $('snd').addEventListener('click', (e) => {
     sfxOn = !sfxOn;
     e.currentTarget.setAttribute('aria-pressed', String(sfxOn));
@@ -899,7 +954,7 @@
   });
 
   addEventListener('keydown', (e) => {
-    if (document.documentElement.dataset.gaState !== 'playing') return;
+    if (document.documentElement.dataset.gaState !== 'playing' || notes.matches(':popover-open')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === ' ' && e.target.closest('button')) return;
     const legal = K.api.legalActions();
@@ -918,6 +973,7 @@
 
   K.on((ev, act) => {
     if (ev === 'reset' || ev === 'restore') {
+      if (notes.matches(':popover-open')) notes.hidePopover();
       actors.clear();
       effects = [];
       selectedPatientId = null;
@@ -949,12 +1005,16 @@
   if (start) {
     const note = document.createElement('div');
     note.id = 'clinic-intro';
-    for (const key of ['intro.tick', 'intro.select']) {
+    for (const key of ['intro.age', 'intro.tick', 'intro.select']) {
       const line = document.createElement('p');
       line.dataset.i18n = key;
       line.textContent = t(key);
       note.append(line);
     }
+    const tierLine = document.createElement('strong');
+    tierLine.textContent = t('intro.tier', { n: difficulty });
+    note.prepend(tierLine);
+    I.onChange(() => { tierLine.textContent = t('intro.tier', { n: difficulty }); });
     start.before(note);
     start.setAttribute('aria-describedby', note.id);
     start.addEventListener('click', () => {

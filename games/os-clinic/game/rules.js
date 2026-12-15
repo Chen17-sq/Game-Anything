@@ -7,7 +7,7 @@
   const BEATS = ['concurrency', 'parallelism', 'suspend', 'seven-state'];
   const NAME_COUNT = 16;
 
-  // Difficulty recipes: tier 3 is the default browser campaign shift.
+  // Difficulty recipes: the first shift starts at tier 1.
   // Archetypes:
   //   L  = Initial consult (2 ticks), lab, then a one-tick follow-up.
   //   R  = Light routine (work1=2, no lab)
@@ -21,7 +21,7 @@
       beat3At: { done: 2, tick: 8 },
       beat4At: { done: 5, tick: 19 },
       waves: [
-        { items: [{ a: 'L', t: 0 }, { a: 'H', t: 0 }] },
+        { items: [{ a: 'L', t: 0, pat: 26 }, { a: 'H', t: 0 }] },
         { items: [{ a: 'H', t: 3 }, { a: 'U', t: 6 }] },
         { items: [{ a: 'L', t: 9 }, { a: 'L', t: 9 }, { a: 'L', t: 10 }, { a: 'U', t: 14 }] },
         { items: [{ a: 'R', t: 22 }, { a: 'L', t: 24 }] },
@@ -127,6 +127,7 @@
     }
     return {
       difficulty: tier,
+      lessons: [],
       tick: 0,
       beatIdx: 0,
       beat: BEATS[0],
@@ -380,6 +381,14 @@
     return out;
   }
 
+  // Retain first occurrences in the snapshot so replay and undo restore the same review.
+  const lessonKeys = {
+    admit: 'admit', dispatch: 'dispatch', 'io-block': 'io-block', 'io-wake': 'io-wake',
+    parallel: 'parallel', preempt: 'preempt', done: 'done',
+    'admit-susp': 'outside', 'suspend-ready': 'outside', 'suspend-blocked': 'outside',
+    'activate-ready': 'return', 'activate-blocked': 'return',
+  };
+
   function apply(S, act) {
     const id = typeof act === 'string' ? act : act.id;
     S.events = [];
@@ -599,6 +608,12 @@
       S.events.push({ kind: 'beat', beat: S.beat });
     }
 
+    for (const event of S.events) {
+      const key = lessonKeys[event.kind];
+      if (key && !S.lessons.some(row => row.key === key)) {
+        S.lessons.push({ key, tick: S.tick, pid: event.pid ?? null });
+      }
+    }
     S.mem = residentCount(S);
     const st = status(S);
     if (st === 'won') reward += 1.0;
@@ -609,6 +624,7 @@
   function preview(S, actId) {
     const sim = {
       ...S,
+      lessons: S.lessons.slice(),
       rooms: S.rooms.slice(),
       events: [],
       patients: S.patients.map((p) => ({ ...p })),
@@ -800,8 +816,8 @@
     verifyParallelism,
     verifySevenStateLoop,
     verifyPreemption,
-    init(seed, tools) {
-      return buildShift(tools, 3);
+    init(seed, tools, tier = 1) {
+      return buildShift(tools, tier);
     },
     status,
     actions,

@@ -345,6 +345,8 @@ html, body {
   line-height: 1.4;
 }
 
+#clinic-intro [data-i18n="intro.age"] { font-weight: 700; }
+
 #clinic-intro p:last-child {
   margin-bottom: 0;
 }
@@ -446,33 +448,6 @@ html, body {
   text-align: right;
 }
 
-/* Ceremony toast */
-#ceremony {
-  position: fixed;
-  bottom: 60px;
-  left: 50%;
-  transform: translateX(-50%) translateY(16px);
-  z-index: 28;
-  width: max-content;
-  max-width: calc(100vw - 16px);
-  padding: 0 var(--ga-space-xs);
-  line-height: 1.15;
-  text-align: center;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--ga-fast), transform var(--ga-fast);
-}
-
-#ceremony.go {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #ceremony { display: none; }
-}
-
-/* End dialog — snug padding & tight history row for A9, below #hud (U8) */
 .end-backdrop {
   position: fixed;
   inset: 0;
@@ -599,7 +574,6 @@ html, body {
     text-align: center;
   }
   .feedback-bar,
-  #ceremony,
   .hotspot-btn,
   .act-delta {
     font-size: var(--ga-type-body);
@@ -625,6 +599,11 @@ html, body {
     gap: 0 var(--ga-space-xs);
     line-height: 1;
     padding-block: 2px;
+  }
+  .hotspot-btn[data-ga-action^="suspend-"] {
+    max-width: calc(50vw - 16px);
+    white-space: normal;
+    text-wrap: balance;
   }
   .hotspot-btn .act-delta {
     grid-column: 1 / -1;
@@ -654,3 +633,46 @@ html, body {
     font-size: var(--ga-type-body);
   }
 }
+
+.review {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  min-height: 44px;
+  max-width: 64vw;
+  padding: 4px 8px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ga-on-accent);
+  background: var(--ga-night);
+  border: 2px solid var(--ga-ground);
+  font: 16px/1.3 system-ui, sans-serif;
+}
+.review[hidden] { display: none; }
+.review .feedback-bar { background: none; padding: 0; border: none; font: inherit; }
+.review strong { color: var(--ga-surface); cursor: pointer; }
+.notes, #lesson { font: 16px/1.45 system-ui, sans-serif; text-align: left; }
+.notes {
+  inset: auto auto 64px 8px;
+  width: min(440px, 95vw);
+  max-height: 68dvh;
+  margin: 0;
+  padding: 0 12px 12px;
+  box-sizing: border-box;
+  color: var(--ga-ink);
+  background: var(--ga-surface);
+  border: 3px solid var(--ga-ink);
+  box-shadow: var(--ga-shadow);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.notes header { display:flex; position: sticky; top:0; align-items:center; justify-content:space-between; background:var(--ga-surface); padding: 6px 0; }
+.notes header button { min-height:44px; font:inherit; }
+#lesson { min-height: 44px; text-align: center; white-space: normal; }
+.notes article { margin-top: 8px; background: #fff5df; color:var(--ga-ink); border-left:4px solid var(--ga-success); padding:10px; }
+.notes h3 { margin:0; font-size: 17px; }
+.notes p { margin:6px 0 0; }
+article p strong { color:var(--ga-success); }
+article p + p strong { color:var(--ga-danger); }

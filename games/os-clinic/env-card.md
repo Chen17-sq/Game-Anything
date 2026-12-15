@@ -19,7 +19,7 @@
   - `tick` (`idle: true`) — advance the clinic clock by one time slice without a manual scheduling move.
 
 ## Tasks, Splits & Difficulty Tiers
-- **Difficulties**: `1` (easy), `2` (standard), `3` (default browser campaign), `4` (expert rush).
+- **Difficulties**: `1` (guided, default), `2` (standard), `3` (busy shift), `4` (expert rush).
 - **Seed splits** (disjoint inclusive ranges):
   - `train`: `100000`–`199999`
   - `heldout`: `400000`–`499999`

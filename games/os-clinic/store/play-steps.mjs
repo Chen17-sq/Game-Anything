@@ -21,11 +21,10 @@ export default async function (page, { mark }) {
   };
   const script = [
     'admit', 'dispatch-0', 'admit', 'dispatch-0',
-    'admit', 'dispatch-1', 'admit', 'preempt',
-    'dispatch-1', 'dispatch-1', 'admit', 'dispatch-0',
-    'admit', 'dispatch-0', 'suspend-blocked', 'admit',
-    'dispatch-0', 'admit', 'dispatch-0', 'admit',
-    'dispatch-0', 'activate-ready', 'dispatch-0',
+    'admit', 'dispatch-1', 'dispatch-1', 'admit', 'preempt',
+    'dispatch-1', 'admit', 'dispatch-0', 'admit', 'dispatch-0',
+    'suspend-blocked', 'admit', 'dispatch-0', 'admit', 'dispatch-0',
+    'tick', 'activate-ready', 'dispatch-0',
   ];
   for (const [i, act] of script.entries()) {
     const ok = await clickAction(act, 480);
