@@ -56,21 +56,37 @@
   const tapAudio = new Audio('assets/style-cozy-pixel/contact.ogg');
   tapAudio.volume = 0.45;
 
-  // Opening the audio device can block the first scheduling action on Windows.
-  // Prepare it on entry and only resume playback on a user gesture.
-  if (!FAST) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    try { if (AC) audioCtx = new AC(); } catch { /* contact sound still works */ }
+  let master = null;
+  let occurrenceId = 0;
+  function playCue(kind, impact) {
+    const occurrence = String(++occurrenceId);
+    impact.dataset.gaAudioOccurrence = occurrence;
+    if (!sfxOn || FAST) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx && AC) {
+        audioCtx = new AC();
+        master = audioCtx.createGain();
+        master.connect(audioCtx.destination);
+        audioCtx.createMediaElementSource(tapAudio).connect(master);
+      }
+      if (audioCtx?.state === 'suspended') audioCtx.resume().catch(() => {});
+      // Align the opening chord with the first painted clinic frame.
+      if (kind === 'start') requestAnimationFrame(() => sound(kind, occurrence));
+      else sound(kind, occurrence);
+    } catch { /* audio device unavailable */ }
   }
 
-  function playCue(kind) {
-    if (!sfxOn || FAST) return;
+  function sound(kind, occurrence) {
+    if (!sfxOn) return;
     try {
       tapAudio.currentTime = 0;
       tapAudio.play().catch(() => {});
       if (!audioCtx) return;
-      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       const t0 = audioCtx.currentTime;
+      const bus = audioCtx.createGain();
+      bus.connect(master);
+      let end = t0;
       const tone = (freq, dur, delay = 0, type = 'triangle', vol = 0.07) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
@@ -79,16 +95,21 @@
         gain.gain.setValueAtTime(vol, t0 + delay);
         gain.gain.exponentialRampToValueAtTime(0.001, t0 + delay + dur);
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(bus);
+        end = Math.max(end, t0 + delay + dur);
         osc.start(t0 + delay);
         osc.stop(t0 + delay + dur);
       };
-      if (kind === 'good') { tone(523, 0.08); tone(659, 0.11, 0.05); }
+      if (kind === 'start') { tone(392, 0.15); tone(523, 0.18, 0.08); }
+      else if (kind === 'retry') { tone(330, 0.12); tone(494, 0.16, 0.07); }
+      else if (kind === 'lost') { tone(330, 0.16); tone(247, 0.18, 0.12); tone(165, 0.3, 0.24); }
+      else if (kind === 'good') { tone(523, 0.08); tone(659, 0.11, 0.05); }
       else if (kind === 'parallel') { tone(587, 0.08); tone(784, 0.09, 0.04); tone(987, 0.11, 0.09); }
       else if (kind === 'swap') { tone(440, 0.08); tone(330, 0.09, 0.05); }
       else if (kind === 'wake') { tone(659, 0.08); tone(880, 0.12, 0.06); }
       else if (kind === 'warn') { tone(240, 0.14, 0, 'sawtooth', 0.05); tone(180, 0.15, 0.09, 'sawtooth', 0.05); }
       else if (kind === 'won') { tone(523, 0.11); tone(659, 0.11, 0.09); tone(784, 0.12, 0.18); tone(1046, 0.22, 0.27); }
+      window.__GA_AUDIO_PROBE__?.observeStinger(kind, bus, t0, end, { role: kind, occurrence });
     } catch { /* ignore headless audio restrictions */ }
   }
 
@@ -676,41 +697,41 @@
     const consult = evs.find((e) => e.kind === 'dispatch' && S.patients[e.id].st === 'running' &&
       S.patients[e.id].needLab && !S.patients[e.id].labDone);
 
+    let cue = 'good';
     if (walkEv) {
       lastFeedbackKey = 'confirm.walkout';
       lastFeedbackVars = {};
       lastFeedbackTone = 'warn';
-      playCue('warn');
+      cue = 'warn';
     } else if (beatEv) {
       lastFeedbackKey = `confirm.beat.${beatEv.beat}`;
       lastFeedbackVars = {};
-      playCue('parallel');
+      cue = 'parallel';
     } else if (consult) {
       lastFeedbackKey = 'confirm.consult';
       lastFeedbackVars = { pid: consult.pid };
-      playCue('good');
     } else if (suspWakeEv) {
       lastFeedbackKey = 'confirm.susp-wake';
       lastFeedbackVars = { pid: suspWakeEv.pid };
-      playCue('wake');
+      cue = 'wake';
     } else if (S.lastTransition && Object.hasOwn({
       admit: 1, 'admit-susp': 1, dispatch: 1, preempt: 1, 'suspend-blocked': 1, 'suspend-ready': 1,
       'activate-ready': 1, 'activate-blocked': 1, 'io-block': 1, 'io-wake': 1, done: 1,
     }, S.lastTransition.kind)) {
       lastFeedbackKey = `confirm.${S.lastTransition.kind}`;
       lastFeedbackVars = { pid: S.lastTransition.pid || '' };
-      playCue(parEv ? 'parallel' : (act?.id?.startsWith('suspend') ? 'swap' : 'good'));
+      cue = parEv ? 'parallel' : (act?.id?.startsWith('suspend') ? 'swap' : 'good');
     } else if (doneEv) {
       lastFeedbackKey = 'confirm.done';
       lastFeedbackVars = { pid: doneEv.pid };
-      playCue('good');
     } else {
       lastFeedbackKey = 'hud.tick';
       lastFeedbackVars = { tick: S.tick };
-      playCue('good');
     }
 
-    if (K.api.status() === 'won') playCue('won');
+    const outcome = K.api.status();
+    if (outcome === 'playing') playCue(cue, walkEv ? $('hud-strikes') : feedbackEl);
+    else playCue(outcome, $('e-title'));
 
     if (!still()) {
       const spot = (act && L.hotspots[act.id]) || L.staff.chief;
@@ -896,7 +917,7 @@
   document.body.addEventListener('click', (e) => {
     const actBtn = e.target.closest('[data-ga-action]');
     if (actBtn) { K.api.step(actBtn.dataset.gaAction); return; }
-    if (e.target.closest('[data-ga-restart]')) { K.api.reset(K.S.seed || 1); return; }
+    if (e.target.closest('[data-ga-restart]')) { K.api.reset(K.S.seed || 1); playCue('retry', $('hud-tick')); return; }
     if (e.target.closest('#e-next') && K.api.status() === 'won') {
       const next = new URL(location.href);
       next.searchParams.set('tier', Math.min(4, K.S.difficulty + 1));
@@ -942,6 +963,9 @@
 
   $('snd').addEventListener('click', (e) => {
     sfxOn = !sfxOn;
+    tapAudio.muted = !sfxOn;
+    if (!sfxOn) tapAudio.pause();
+    if (master) master.gain.value = sfxOn ? 1 : 0;
     e.currentTarget.setAttribute('aria-pressed', String(sfxOn));
   });
 
@@ -1015,6 +1039,7 @@
     tierLine.textContent = t('intro.tier', { n: difficulty });
     note.prepend(tierLine);
     I.onChange(() => { tierLine.textContent = t('intro.tier', { n: difficulty }); });
+    start.addEventListener('click', () => playCue('start', $('hud-tick')));
     start.before(note);
     start.setAttribute('aria-describedby', note.id);
     start.addEventListener('click', () => {
