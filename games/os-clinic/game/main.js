@@ -6,6 +6,20 @@
     document.fonts.load('16px Silkscreen').catch(() => []),
   ]);
   const t = (key, vars) => I.t(key, vars);
+  // Prepare the result fonts and locale data before the last turn. The first
+  // history timestamp and fallback glyph lookup otherwise block the dialog paint.
+  function prepareResult() {
+    const lang = I.lang;
+    const stamp = new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' }).format(Date.now());
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = 'bold 18px ui-monospace, monospace';
+    ctx.measureText('✓×');
+    for (const font of ['bold 22px', '600 12px', '12px', '16px']) {
+      ctx.font = font + ' "Silkscreen", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif';
+      ctx.measureText(t('end.won') + t('end.lost') + stamp);
+    }
+  }
+  prepareResult();
   const R = window.GAME_RULES;
   const params = new URLSearchParams(location.search);
   const tier = Number(params.get('tier'));
@@ -1060,6 +1074,7 @@
   });
 
   I.onChange(() => {
+    prepareResult();
     lastBubbleId = '';
     renderUI();
     renderFrame(playNow());
