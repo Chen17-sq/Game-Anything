@@ -121,7 +121,7 @@
   "ui.lang": "EN",
   "end.won": "今日门诊大获全胜！",
   "end.lost": "候诊积压，班次提前结束",
-  "end.causeHarm": "有 {bad} 人等不及离开，达到 {maxBad} 人就会结束本班。",
+  "end.causeHarm": "超时离院共 {bad} 人，达到 {maxBad} 人就会结束本班。",
   "end.causeTime": "班次时间耗尽，仍有患者未看完。",
   "end.stats": "看完 {good}/{total} 人 · 挂号 {created} 人 · 完成就诊 {freed} 人 · 两位医生一起忙了 {par} 步 · 安排院外等候 {swaps} 次",
   "end.retry": "再来一班",

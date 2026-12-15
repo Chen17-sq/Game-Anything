@@ -121,7 +121,7 @@
   "ui.lang": "ZH",
   "end.won": "Shift Complete!",
   "end.lost": "Clinic Overloaded",
-  "end.causeHarm": "{bad} walked out. The shift ends at {maxBad} walkouts.",
+  "end.causeHarm": "Walkouts totaled {bad}. The shift ends at {maxBad}.",
   "end.causeTime": "Shift clock ran out before everyone was treated.",
   "end.stats": "Seen {good}/{total} · Checked in {created} · Visits completed {freed} · Both rooms busy for {par} steps · Sent outside {swaps} times",
   "end.retry": "Replay Shift",
