@@ -709,6 +709,6 @@ article p + p strong { color:var(--ga-danger); }
   font: bold 18px/26px ui-monospace, monospace;
 }
 #queue-sign[data-state="open"] { background: var(--ga-night); color: var(--ga-surface); }
-#queue-sign.pressed { box-shadow: inset 0 0 0 4px var(--ga-on-accent); }
+#queue-sign.pressed { background: var(--ga-accent); color: var(--ga-on-accent); box-shadow: inset 0 0 0 4px var(--ga-on-accent); }
 #queue-sign[data-state="won"] { background: var(--ga-success); color: white; }
 #queue-sign[data-state="lost"] { background: var(--ga-danger); color: white; }

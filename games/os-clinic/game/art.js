@@ -87,7 +87,7 @@
         suspBlocked: { x: 198, y: 592, w: 184, h: 164 },
         staff: {
           nurse: { x: 344, y: 184 },
-          chief: { x: 34,  y: 304 },
+          chief: { x: 34,  y: 313 },
           doc0:  { x: 46,  y: 462 },
           doc1:  { x: 236, y: 462 },
         },
@@ -128,7 +128,7 @@
       suspBlocked: { x: 644, y: 538, w: 608, h: 184 },
       staff: {
         nurse: { x: 556, y: 196 },
-        chief: { x: 406, y: 368 },
+        chief: { x: 406, y: 390 },
         doc0:  { x: 96,  y: 332 },
         doc1:  { x: 96,  y: 474 },
       },
@@ -244,7 +244,7 @@
     frameRect(g, L.reg.x, L.reg.y, L.reg.w, L.reg.h, P.surface, P.ink, 3);
     drawTiles(g, L.reg.x + 3, L.reg.y + 3, L.reg.w - 6, L.reg.h - 6, 20, P.surface, P.ground, 0.25);
     drawDesk(g, L.reg.x + (L.phone ? 22 : 112), L.reg.y + (L.phone ? 48 : 88), L.phone ? 142 : 148, 26, true);
-    drawLampFixture(g, L.reg.x + L.reg.w - 26, L.reg.y + 42, true, L.phone ? 0.7 : 0.9);
+    drawLampFixture(g, L.reg.x + L.reg.w - (L.phone ? 58 : 26), L.reg.y + 42, true, L.phone ? 0.7 : 0.9);
     drawZoneSign(g, L.reg.x + 8, L.reg.y + 8, t('zone.reg'), P.accent);
 
     // 3. Room 1 (CPU 1)
@@ -334,7 +334,7 @@
     if (!still) {
       const pulse = 0.1 + Math.sin(animT / 260) * 0.06;
       const lamps = [
-        [L.reg.x + L.reg.w - 26, L.reg.y + 42],
+        [L.reg.x + L.reg.w - (L.phone ? 58 : 26), L.reg.y + 42],
         [L.room0.x + L.room0.w - 26, L.room0.y + 38],
         [L.suspReady.x + L.suspReady.w - 30, L.suspReady.y + 42],
         [L.suspBlocked.x + L.suspBlocked.w - 30, L.suspBlocked.y + 42],
@@ -369,7 +369,9 @@
     }
 
     // Waiting Hall Memory LED Bar + Physical Chairs
-    drawMemoryBar(g, L.hall.x + 8, L.hall.y + 36, L.hall.w - 16, S, t);
+    // Keep the capacity display above the seated patients and clear of triage.
+    if (L.phone) drawMemoryBar(g, L.hall.x + 126, L.hall.y + 5, L.hall.w - 134, S, t, true);
+    else drawMemoryBar(g, L.hall.x + 8, L.hall.y + 36, L.hall.w - 16, S, t);
     const readyCount = S.patients.filter((p) => p.st === 'ready').length;
     for (let i = 0; i < 4; i++) {
       const [cx, cy] = L.slots.ready[i];
@@ -378,7 +380,8 @@
 
     // Lab Bench with live scanning pulse
     const labBusy = S.patients.some((p) => p.st === 'blocked');
-    drawLabBench(g, L.lab.x + 12, L.lab.y + 38, L.lab.w - 24, 30, labBusy, animT);
+    if (L.phone) drawLabBench(g, L.lab.x + 60, L.lab.y + 5, L.lab.w - 66, 30, labBusy, animT);
+    else drawLabBench(g, L.lab.x + 12, L.lab.y + 38, L.lab.w - 24, 30, labBusy, animT);
 
     // Outdoor Bridge Arrow (Blocked Suspended -> Ready Suspended)
     const bridgeX = L.suspReady.x + L.suspReady.w + 2;
@@ -410,11 +413,11 @@
   function drawLabBench(g, x, y, w, h, active, time) {
     frameRect(g, x, y, w, h, P.onAccent, P.ink, 3);
     px(g, x + 3, y + h - 7, w - 6, 4, P.success, 0.35);
-    const mx = x + 12, my = y + 6;
+    const mx = x + (w < 90 ? 4 : 12), my = y + 6;
     px(g, mx + 2, my + 16, 16, 4, P.ink);
     px(g, mx + 8, my + 4, 6, 14, P.sky);
     px(g, mx + 4, my + 2, 12, 5, P.surface);
-    const rx = x + Math.min(w - 58, 52), ry = y + 8;
+    const rx = x + Math.min(w - 48, 52), ry = y + 8;
     px(g, rx, ry + 12, 42, 6, P.ground);
     const tubeCols = [P.danger, P.surface, P.success, P.accent];
     for (let i = 0; i < 4; i++) {
@@ -430,7 +433,7 @@
     }
   }
 
-  function drawMemoryBar(g, x, y, w, S, t) {
+  function drawMemoryBar(g, x, y, w, S, t, compact = false) {
     const res = window.GAME_RULES.residentCount(S);
     const full = res >= S.memCap;
     const runN = S.patients.filter((p) => p.st === 'running').length;
@@ -443,10 +446,10 @@
     g.fillStyle = full ? P.onAccent : P.surface;
     g.textAlign = 'left';
     g.textBaseline = 'middle';
-    g.fillText(label, x + 8, y + 16);
+    if (!compact) g.fillText(label, x + 8, y + 16);
 
     const slots = Math.max(S.memCap, res);
-    const slotW = Math.min(28, Math.floor((w - 134) / Math.max(3, slots)) - 4);
+    const slotW = Math.min(28, Math.floor((w - (compact ? 16 : 134)) / Math.max(3, slots)) - 4);
     const startX = x + w - 8 - slots * (slotW + 4);
     for (let i = 0; i < slots; i++) {
       let col = P.sky;
@@ -659,7 +662,7 @@
     px(g, 2, -8 - step, 6, 10, P.ink);
 
     // Body / Coat strictly from cozy-pixel palette!
-    const coatList = [P.sky, P.success, P.ground, P.mid, P.accent, P.danger];
+    const coatList = [P.surface, P.success, P.ground, P.mid, P.accent, P.danger];
     const bodyCol = role === 'doc' ? P.onAccent
       : role === 'nurse' ? P.success
       : role === 'chief' ? P.accent
