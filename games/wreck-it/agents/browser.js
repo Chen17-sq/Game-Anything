@@ -85,18 +85,31 @@ window.__GA__={
     const a=gaActions().find(a=>a.id===(action?.id??action))
     return a?rules.tags(gaState(),a):[]
   },
+  withoutNotifications(search){
+    const previous = previewing
+    previewing = true
+    try { return search() }
+    finally { previewing = previous }
+  },
   snapshot(){
     if(!levelNumber())throw Error('Snapshots are available for Contracts only')
     const snap={seed:episodeSeed,task:m.reserved?episodeTask:null,level:levelNumber(),out:gaState().out,waits,submitted:phase==='won',home:atHome(),xray,lastReward}
     if(phase==='idle'&&!m.demolition&&!liveTicks) {
       const key=JSON.stringify(snap)
+      poseCache.delete(key)
       if(poseCache.size>=12)poseCache.delete(poseCache.keys().next().value)
       poseCache.set(key,m.snapshot())
     }
     return snap
   },
   restore(s){
-    const pose=poseCache.get(JSON.stringify(s))
+    const key=JSON.stringify(s)
+    const pose=poseCache.get(key)
+    if(pose){
+      // Keep the root pose hot while evaluating sibling branches.
+      poseCache.delete(key)
+      poseCache.set(key,pose)
+    }
     if(pose&&levelNumber()===s.level&&episodeSeed===s.seed&&phase==='idle'&&atHome()===s.home){
       m.restore(pose)
       m.history.length=0

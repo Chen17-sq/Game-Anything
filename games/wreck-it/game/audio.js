@@ -2,7 +2,7 @@ import { musicTrack, recording } from './groove.js'
 import { cues, cueRate } from './assets/cues.js'
 import { clips } from './assets/shorts.js'
 const backgroundLevel = 0.21
-let shortBuffer, shortSource
+let shortBuffer, shortSource, master
 let ctx, effectsBus, track, requested, sprite
 let mode = 0,
   music = true,
@@ -38,7 +38,7 @@ async function changeTrack() {
     const source = await musicTrack(ctx, target)
     if (requested !== target || track) return
     const gain = ctx.createGain()
-    source.connect(gain).connect(ctx.destination)
+    source.connect(gain).connect(master)
     gain.gain.value = 0
     gain.gain.setTargetAtTime(shortSource ? 0 : backgroundLevel, ctx.currentTime, 0.13)
     source.start(0, source.loopStart)
@@ -62,11 +62,13 @@ export function mix(nextMode, on) {
 export function enable(on) {
   if (!window.AudioContext) return
   if (!ctx) {
-    ctx = new AudioContext()
+    ctx = new AudioContext({sampleRate:48000})
+    master = ctx.createGain()
+    master.connect(ctx.destination)
     if (!shortBuffer) loadShorts(ctx)
     effectsBus = ctx.createGain()
     effectsBus.gain.value = 0.45
-    effectsBus.connect(ctx.destination)
+    effectsBus.connect(master)
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         stopShort()
@@ -119,7 +121,7 @@ export function playShort(name, elapsed) {
   src.buffer = shortBuffer
   gain.gain.value = 0
   gain.gain.setTargetAtTime(name === 'oops' ? 0.25 : 0.29, ctx.currentTime, 0.015)
-  src.connect(gain).connect(ctx.destination)
+  src.connect(gain).connect(master)
   shortSource = { name, src, gain }
   src.onended = () => { if (shortSource?.src === src) restoreLoop() }
   src.start(0, offset + elapsed, length - elapsed)
@@ -162,4 +164,35 @@ export function crash(power) {
 }
 export function strain(critical, masonry) {
   cue('strain', critical ? 0.83 : masonry ? 0.44 : 0.23, 0.055)
+}
+
+let occurrence = 0
+export function muteMix(muted) {
+  if (master) master.gain.value = muted ? 0 : 1
+}
+export function signal(role, element) {
+  const id = String(++occurrence)
+  element.dataset.gaAudioOccurrence = id
+  if (!ctx || !sound || !master.gain.value || document.hidden) return
+  const pitches = {start:[392,523], glass:[784,988], load:[330,220], won:[523,659,784], lost:[294,220,147], retry:[330,494]}
+  requestAnimationFrame(() => {
+    if (!sound || !master.gain.value || element.dataset.gaAudioOccurrence !== id) return
+    const start = ctx.currentTime
+    const bus = ctx.createGain()
+    bus.connect(effectsBus)
+    const notes = pitches[role]
+    notes.forEach((freq, i) => {
+      const t = start + i * .075
+      const voice = ctx.createOscillator(), envelope = ctx.createGain()
+      voice.type = 'triangle'
+      voice.frequency.value = freq
+      envelope.gain.setValueAtTime(.001,t)
+      envelope.gain.linearRampToValueAtTime(.15,t+.009)
+      envelope.gain.exponentialRampToValueAtTime(.001,t+.17)
+      voice.connect(envelope).connect(bus)
+      voice.start(t)
+      voice.stop(t+.18)
+    })
+    window.__GA_AUDIO_PROBE__?.observeStinger(role,bus,start,start+.18+(.075*(notes.length-1)),{role,occurrence:id})
+  })
 }

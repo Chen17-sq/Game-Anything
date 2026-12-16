@@ -3968,3 +3968,8 @@ body:is([data-prank],[data-ending]) :is(#mission, #cameraBar, #mega, #plus, #pro
 @media (max-aspect-ratio: 11/10) {
   #brief { top: 26dvh; bottom: auto; left: 5vw; right: 5vw; max-width: none; }
 }
+
+#quiet { position:absolute; right:0; top:58px; width:44px; height:44px; border-radius:14px; font-size:20px; background:#fff7e5; box-shadow:0 3px #bf864e; }
+.partGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); gap:4px; max-height:144px; overflow:auto; margin-top:6px; }
+#lesson .partGrid button { background:#f6deb4; color:#243e36; padding:0; }
+@media (max-height:640px) { #lesson details { max-height:30vh; overflow:auto } }

@@ -165,7 +165,8 @@ function progress(s) {
 function tags(s,a) {
   if(!a.id.startsWith('remove-')) return []
   const m=preview(s),p=m.items[Number(a.id.slice(7))]
-  const correct=goalFor(m,p)>0
+  const goal=m.goals[goalFor(m,p)-1]
+  const correct=goal && goal.n<goal.need
   const safe=m.balance(p.f,p.id).margin>=0
   const result=['K3:'+(correct?'follow':'violate')]
   if(bearing(p))result.push('K2:'+(safe?'follow':'violate'))

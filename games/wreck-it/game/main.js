@@ -23,7 +23,7 @@ import { stage } from './stage.js'
 import { icon } from './icons.js'
 import { paintKey, paintPauseTools, keyFace, toolSymbol } from './tool-art.js'
 import { paintMenu } from './menu-art.js'
-import { enable, cue, crash, knock, strain, mix, playShort, stopShort } from './audio.js'
+import { signal, muteMix, enable, cue, crash, knock, strain, mix, playShort, stopShort } from './audio.js'
 paintMenu()
 paintPauseTools()
 document.querySelectorAll('.gameKey').forEach((button) => paintKey(button))
@@ -68,6 +68,7 @@ let timer = 0,
   gravity = 14,
   streak = 0,
   round = 1
+let previewing = false
 let sound = true,
   music = true,
   save = {}
@@ -319,7 +320,17 @@ function firstWindow() {
       const picker = document.createElement('details')
       const summary = document.createElement('summary')
       summary.textContent = choose('按编号选择', 'Select by number')
-      picker.append(summary,menu,remove)
+      const tiles = document.createElement('div')
+      tiles.className = 'partGrid'
+      for (const item of parts) {
+        const tile = document.createElement('button')
+        tile.dataset.part = item.id
+        tile.textContent = String(item.id)
+        tile.title = tile.ariaLabel = menu.querySelector('option[value="' + item.id + '"]').textContent
+        tile.onclick = () => { menu.value = String(item.id); menu.onchange(); remove.focus({preventScroll:true}) }
+        tiles.append(tile)
+      }
+      picker.append(summary,menu,remove,tiles)
       picker.open = document.body.classList.contains('keyboardPlan')
       picker.ontoggle = () => { if (picker.isConnected) document.body.classList.toggle('keyboardPlan',picker.open) }
       lesson.append(picker)
@@ -329,6 +340,8 @@ function firstWindow() {
 }
 
 function update() {
+  if (previewing) return
+  $('quiet').setAttribute('aria-label', choose('全局静音', 'Mute all audio'))
   $('brief').lastElementChild.textContent = choose('完成改造委托，保持楼板平衡。', 'Meet the contract. Keep the floors steady.')
   const playing = canPlay(),
     done =
@@ -479,6 +492,7 @@ let lastStrike,
   feedback = 0,
   banked = 0
 function floatText(p, text, wall = false) {
+  if (previewing) return
   const el = $('plus'),
     q = world.project(p)
   el.textContent = t(text)
@@ -506,7 +520,7 @@ function begin(i, automatic = false, aim = pointer) {
 
   if (!liveTicks) {
     recordTick = 0
-    frames = [world.record()]
+    if (!previewing) frames = [world.record()]
   }
   const b = m.balance(supportFloor(i), i.id)
   warning = !m.wrecked && !(timed() && round === 3) && !i.disguised && bearing(i) && b.margin < 0.1
@@ -580,7 +594,7 @@ function advanceSwing() {
       world.motion.focus = null
       world.motion.zoom = 1
     }
-    world.impact(
+    if (!previewing) world.impact(
       swing,
       broken,
       broken && lastStrike.critical,
@@ -595,6 +609,7 @@ function advanceSwing() {
     } else knock(chosen.material || chosen.kind, broken, heavy)
     if (broken && comboMode()) effects.hit(extras)
     if (broken) {
+      if (!previewing && mode() === 0 && !chosen.prop) signal(bearing(chosen) ? 'load' : 'glass', $('score'))
       if (timed() || (chosen.disguised && !m.wrecked && !swing.mega)) {
         const score = timed() ? '+' + (m.score - before) * round : ''
         const reveal = chosen.disguised
@@ -629,6 +644,7 @@ function advanceSwing() {
   if (beat === swing.tempo.contact) capture()
 }
 function capture() {
+  if (previewing) return
   frames.push(world.record())
   if (frames.length > 320) frames.shift()
 }
@@ -764,6 +780,7 @@ function showStability(label, state) {
 // A static warning is useful on the contact frame, before gravity has
 // moved anything. Live velocities then drive the independent motion cue.
 function updateStability(recalculate = false) {
+  if (previewing) return
   if (recalculate) risk = m.decks.some((d) => m.balance(d.f).margin < 0)
   if (tipping()) showStability(risk ? '楼板晃动 · 支撑不足' : '楼板晃动', risk ? 'danger' : 'shake')
   else if (risk) showStability('支撑不足 · 有倾倒风险', 'risk')
@@ -1116,10 +1133,12 @@ function showResult(head, info, choices) {
       stopShort()
       panel.hidden = true
       act()
+      if (b.dataset.gaUi === 'restart') signal('retry', $('mission'))
     }
     $('choices').append(b)
   })
   panel.hidden = false
+  if (phase === 'won' || phase === 'lost') signal(phase, panel)
   if (!pauseMenu.open) $('choices').lastElementChild.focus({ preventScroll: true })
 }
 function lossUI() {
@@ -1178,6 +1197,7 @@ function win() {
   walk.active = false
   walk.clear()
   phase = 'won'
+  if (previewing) return
   chosen = null
   hover = null
   xray = false
@@ -1224,7 +1244,7 @@ function undo() {
     lastStrike = null
     world.stopImpact()
     updateStability(true)
-    frames = [world.record()]
+    if (!previewing) frames = [world.record()]
     resumePhysics()
   }
   if (sandbox()) {
@@ -1235,7 +1255,7 @@ function undo() {
     lastStrike = null
     physicsClock = 0
     if (phase === 'idle') {
-      frames = [world.record()]
+      if (!previewing) frames = [world.record()]
       resumePhysics()
     }
   }
@@ -2013,6 +2033,7 @@ function startGame() {
   enable(sound)
   mix(mode(), music)
   $('start').blur()
+  if (!previewing) signal('start', $('mission'))
 }
 function pauseGame() {
   if (!m || atHome() || pauseMenu.open || modal.open) return
@@ -2043,6 +2064,12 @@ function leavePause(action = 'resume') {
 $('start').onclick = showIntro
 $('confirmIntro').onclick = startGame
 $('pause').onclick = pauseGame
+$('quiet').onclick = () => {
+  const muted = $('quiet').getAttribute('aria-pressed') !== 'true'
+  muteMix(muted)
+  $('quiet').setAttribute('aria-pressed',String(muted))
+  $('quiet').textContent = muted ? '🔇' : '🔊'
+}
 $('resume').onclick = () => leavePause()
 $('retry').onclick = () => leavePause('retry')
 $('backHome').onclick = () => leavePause('home')
