@@ -558,3 +558,26 @@ test('native menu controls reject a running clock behind a pause screen', async 
   assert.equal(broken.status, 'FAIL', broken.summary);
   assert.match(broken.summary, /advanced while paused/);
 });
+
+test('native touch reaches the button and rejects covered or disabled targets', async t => {
+  const { tapVisibleTarget } = await import('../lib/cold-input.mjs');
+  const page = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+  t.after(() => page.close());
+  await page.setContent(`<button id="start"><span>Start</span></button>
+    <div hidden style="position:fixed;inset:0"></div>
+    <script>
+      window.touches = 0;
+      document.querySelector('button').addEventListener('touchstart', event => {
+        if (event.isTrusted) window.touches++;
+      });
+    </script>`);
+  const target = page.locator('button');
+  await tapVisibleTarget(page, target);
+  assert.equal(await page.evaluate(() => window.touches), 1);
+  await page.locator('div').evaluate(el => { el.hidden = false; });
+  await assert.rejects(tapVisibleTarget(page, target), /touch target is unavailable/);
+  await page.locator('div').evaluate(el => { el.hidden = true; });
+  await target.evaluate(el => { el.disabled = true; });
+  await assert.rejects(tapVisibleTarget(page, target), /touch target is unavailable/);
+  assert.equal(await page.evaluate(() => window.touches), 1);
+});
