@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -20,5 +21,10 @@ test('only the reviewed WRECK IT! build can compile its bundled physics module',
   assert.match(approved, /connect-src 'self' blob:;/);
   assert.doesNotMatch(policy('other', digest), /wasm-unsafe-eval/);
   assert.doesNotMatch(policy(manifest.id, 'sha256:' + '0'.repeat(64)), /wasm-unsafe-eval/);
-  assert.doesNotMatch(html, /<script(?![^>]* src=)/i);
+  const modules = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
+  assert.equal(modules.length, 1);
+  const hash = "'sha256-" + createHash('sha256').update(modules[0][1]).digest('base64') + "'";
+  assert.ok(approved.includes(hash));
+  assert.ok(!policy('other', digest).includes(hash));
+  assert.ok(!policy(manifest.id, 'sha256:' + '0'.repeat(64)).includes(hash));
 });

@@ -23,7 +23,7 @@ import { stage } from './stage.js'
 import { icon } from './icons.js'
 import { paintKey, paintPauseTools, keyFace, toolSymbol } from './tool-art.js'
 import { paintMenu } from './menu-art.js'
-import { signal, muteMix, enable, cue, crash, knock, strain, mix, playShort, stopShort } from './audio.js'
+import { enable, cue, crash, knock, strain, mix, playShort, stopShort } from './audio.js'
 paintMenu()
 paintPauseTools()
 document.querySelectorAll('.gameKey').forEach((button) => paintKey(button))
@@ -68,7 +68,6 @@ let timer = 0,
   gravity = 14,
   streak = 0,
   round = 1
-let previewing = false
 let sound = true,
   music = true,
   save = {}
@@ -228,7 +227,7 @@ function renderScore(score, progress, record) {
   // A first break in a large building can be less than one percent.
   const percent = progress > 0 && progress < 1 ? progress.toFixed(1) : Math.floor(progress)
   const stats = free
-    ? `<small><span class="hudLabel">${t('破坏率')} </span><span class="damageMeter" aria-hidden="true"><span></span></span>${percent}%</small>`
+    ? `<small><span class="hudLabel">${t('破坏率')} </span><span class="damageMeter" aria-hidden="true"><span style="width:${progress ? `max(2px, ${progress}%)` : 0}"></span></span>${percent}%</small>`
     : `<small>${icon('prize')}<span class="hudLabel">${t('最佳')} </span>${best?.toLocaleString('en-US') ?? '—'}</small>` +
       (timed() && record
         ? `<small>${icon('clock')}${(record.centis / 100).toFixed(2)}${choose(' 秒', ' s')}</small>`
@@ -237,7 +236,6 @@ function renderScore(score, progress, record) {
   const formatted = value.toLocaleString('en-US')
   $('score').innerHTML =
     `<div class="tally">${icon(tallyIcon)}<span class="hudLabel">${label}</span><strong>${formatted}</strong></div>${stats}`
-  if (free) $('score').querySelector('.damageMeter span').style.width = progress ? `max(2px, ${progress}%)` : '0'
   if (previous && previous !== formatted && !reduceMotion.matches)
     $('points').animate([{ scale: '1.09' }, { scale: '1' }], { duration: 200, easing: 'ease-out' })
 }
@@ -269,80 +267,7 @@ function goal(label, n, total, leaveOne) {
     '</div></div>'
   )
 }
-// The keyboard picker performs a complete turn without requiring a held key.
-// Run the same strike and settlement ticks before moving focus to the next choice.
-function removeFromPanel(part, event) {
-  if (!canPlay() || pauseMenu.open || atHome() || modal.open) return
-  const keyboard = event.detail === 0
-  if (keyboard) document.body.classList.add('keyboardPlan')
-  holdKey = true
-  begin(part)
-  if (!m.demolition) holdKey = false
-  if (!keyboard) return
-  for (let i = 0; i < 1200 && (phase === 'smash' || phase === 'fall' || (phase === 'idle' && liveTicks)); i++) simulate()
-  if (ending) finishEnding()
-  if ($('result').hidden) $('pause').focus({preventScroll:true})
-}
-function firstWindow() {
-  const lesson = $('lesson')
-  lesson.replaceChildren()
-  lesson.hidden = true
-  if (mode() !== 0 || site > 1 || walk.active || phase !== 'idle' || m.reserved) return
-  const part = m.parts.find(i => i.kind === 'window' && i.f === 0 && !i.prop)
-  if (!part) return
-  const id = 'remove-' + part.id
-  if (!m.out.length) {
-    const button = document.createElement('button')
-    button.dataset.gaAction = button.dataset.gaPrompt = id
-    button.textContent = choose('先拆一面窗墙', 'Remove a window')
-    button.onclick = event => removeFromPanel(part, event)
-    lesson.append(button)
-  } else if (m.out[0] === part.id) {
-    const feedback = document.createElement('div')
-    feedback.dataset.gaConfirmed = id
-    feedback.textContent = choose('已拆一面窗墙', 'One window removed')
-    const next = document.createElement('div')
-    next.dataset.gaGoal = 'support'
-    next.textContent = choose('打开透视，查看支撑范围。', 'Check supports in X-ray.')
-    lesson.append(feedback, next)
-  }
-  if (m.out.length && !m.eligible) {
-    const parts = m.parts.filter(i => !i.prop && !m.out.includes(i.id) && m.body(i).isEnabled())
-    const menu = document.createElement('select')
-    menu.setAttribute('aria-label', choose('选择构件', 'Choose a part'))
-    const remove = document.createElement('button')
-    remove.textContent = choose('拆除所选构件', 'Remove selected part')
-    for (const i of parts) menu.add(new Option(`${i.f+1}F · ${targetName(i)} #${i.id}`,i.id))
-    if (parts.length) {
-      menu.onchange = () => { remove.dataset.gaAction = 'remove-' + menu.value }
-      menu.onchange()
-      remove.onclick = event => removeFromPanel(m.items[Number(menu.value)], event)
-      const picker = document.createElement('details')
-      const summary = document.createElement('summary')
-      summary.textContent = choose('按编号选择', 'Select by number')
-      const tiles = document.createElement('div')
-      tiles.className = 'partGrid'
-      for (const item of parts) {
-        const tile = document.createElement('button')
-        tile.dataset.part = item.id
-        tile.textContent = String(item.id)
-        tile.title = tile.ariaLabel = menu.querySelector('option[value="' + item.id + '"]').textContent
-        tile.onclick = () => { menu.value = String(item.id); menu.onchange(); remove.focus({preventScroll:true}) }
-        tiles.append(tile)
-      }
-      picker.append(summary,menu,remove,tiles)
-      picker.open = document.body.classList.contains('keyboardPlan')
-      picker.ontoggle = () => { if (picker.isConnected) document.body.classList.toggle('keyboardPlan',picker.open) }
-      lesson.append(picker)
-    }
-  }
-  lesson.hidden = !lesson.childElementCount
-}
-
 function update() {
-  if (previewing) return
-  $('quiet').setAttribute('aria-label', choose('全局静音', 'Mute all audio'))
-  $('brief').lastElementChild.textContent = choose('完成改造委托，保持楼板平衡。', 'Meet the contract. Keep the floors steady.')
   const playing = canPlay(),
     done =
       (timed()
@@ -441,8 +366,6 @@ function update() {
   $('view').disabled = ['fall', 'replay', 'lost'].includes(phase)
   $('finish').disabled = sandbox() && !challenge() ? !playing && phase !== 'lost' : !done
   const finish = $('finish')
-  if (mode() === 0 && done) finish.dataset.gaAction = 'finish'
-  else delete finish.dataset.gaAction
   const label =
     sandbox() && !challenge()
       ? t('震一下')
@@ -481,7 +404,6 @@ function update() {
   $('lift').innerHTML = icon('lift') + (walk.f + 1) + 'F · ' + t('换层')
   $('stability').hidden = comboMode() || !count() || !['idle', 'smash', 'fall'].includes(phase)
   if (!comboMode() && phase === 'fall') showStability('楼板失稳', 'fall')
-  firstWindow()
   document.body.dataset.phase = phase
   if (site === 9 && m.goals[0].n > m.goals[0].need) showStability('一楼要留 1 根，请撤回', 'risk')
 }
@@ -492,7 +414,6 @@ let lastStrike,
   feedback = 0,
   banked = 0
 function floatText(p, text, wall = false) {
-  if (previewing) return
   const el = $('plus'),
     q = world.project(p)
   el.textContent = t(text)
@@ -505,7 +426,7 @@ function floatText(p, text, wall = false) {
   el.style.left = Math.max(margin, Math.min(innerWidth - margin, q.x)) + 'px'
 }
 function begin(i, automatic = false, aim = pointer) {
-  if (!canPlay() || m.reserved?.includes(i.id)) return
+  if (!canPlay()) return
   m.begin(i)
   if (!m.demolition) return
   chain = null
@@ -520,7 +441,7 @@ function begin(i, automatic = false, aim = pointer) {
 
   if (!liveTicks) {
     recordTick = 0
-    if (!previewing) frames = [world.record()]
+    frames = [world.record()]
   }
   const b = m.balance(supportFloor(i), i.id)
   warning = !m.wrecked && !(timed() && round === 3) && !i.disguised && bearing(i) && b.margin < 0.1
@@ -594,7 +515,7 @@ function advanceSwing() {
       world.motion.focus = null
       world.motion.zoom = 1
     }
-    if (!previewing) world.impact(
+    world.impact(
       swing,
       broken,
       broken && lastStrike.critical,
@@ -609,7 +530,6 @@ function advanceSwing() {
     } else knock(chosen.material || chosen.kind, broken, heavy)
     if (broken && comboMode()) effects.hit(extras)
     if (broken) {
-      if (!previewing && mode() === 0 && !chosen.prop) signal(bearing(chosen) ? 'load' : 'glass', $('score'))
       if (timed() || (chosen.disguised && !m.wrecked && !swing.mega)) {
         const score = timed() ? '+' + (m.score - before) * round : ''
         const reveal = chosen.disguised
@@ -644,7 +564,6 @@ function advanceSwing() {
   if (beat === swing.tempo.contact) capture()
 }
 function capture() {
-  if (previewing) return
   frames.push(world.record())
   if (frames.length > 320) frames.shift()
 }
@@ -780,7 +699,6 @@ function showStability(label, state) {
 // A static warning is useful on the contact frame, before gravity has
 // moved anything. Live velocities then drive the independent motion cue.
 function updateStability(recalculate = false) {
-  if (previewing) return
   if (recalculate) risk = m.decks.some((d) => m.balance(d.f).margin < 0)
   if (tipping()) showStability(risk ? '楼板晃动 · 支撑不足' : '楼板晃动', risk ? 'danger' : 'shake')
   else if (risk) showStability('支撑不足 · 有倾倒风险', 'risk')
@@ -1127,18 +1045,15 @@ function showResult(head, info, choices) {
       : text === '再玩一次' && sandbox() ? 'restart' : null
     b.innerHTML = tool ? toolSymbol(tool) : icon(choiceIcons[text] || 'forward')
     b.append(t(text))
-    if (text === '再玩一次' || text === '再来一次') b.dataset.gaUi = 'restart'
     if (i === choices.length - 1) b.className = 'primary'
     b.onclick = () => {
       stopShort()
       panel.hidden = true
       act()
-      if (b.dataset.gaUi === 'restart') signal('retry', $('mission'))
     }
     $('choices').append(b)
   })
   panel.hidden = false
-  if (phase === 'won' || phase === 'lost') signal(phase, panel)
   if (!pauseMenu.open) $('choices').lastElementChild.focus({ preventScroll: true })
 }
 function lossUI() {
@@ -1155,7 +1070,6 @@ function lossUI() {
     )
   } else if (!sandbox())
     showLoss('楼塌了！', { missed: true, detail: '缺少承重支撑 未完成委托' }, [
-      ['再来一次', () => go(site)],
       ['回放', replay],
       ['撤回', undo],
     ])
@@ -1197,7 +1111,6 @@ function win() {
   walk.active = false
   walk.clear()
   phase = 'won'
-  if (previewing) return
   chosen = null
   hover = null
   xray = false
@@ -1244,7 +1157,7 @@ function undo() {
     lastStrike = null
     world.stopImpact()
     updateStability(true)
-    if (!previewing) frames = [world.record()]
+    frames = [world.record()]
     resumePhysics()
   }
   if (sandbox()) {
@@ -1255,7 +1168,7 @@ function undo() {
     lastStrike = null
     physicsClock = 0
     if (phase === 'idle') {
-      if (!previewing) frames = [world.record()]
+      frames = [world.record()]
       resumePhysics()
     }
   }
@@ -1400,7 +1313,7 @@ function siteButton(id, index) {
   return `<button class="site${sites[id].floors < 3 ? ' shortSite' : ''}" aria-current="${active}" ${comboMode() ? 'data-lab' : 'data-idx'}="${id}"
     aria-label="${label}${record ? ', ' + record : ''}"${record ? ` title="${record}"` : ''}>
     <span class="lot" aria-hidden="true">
-      <span class="siteModel" data-col="${col}" data-row="${row}"></span>
+      <span class="siteModel" style="background-position:${col * 25}% ${(row * 100) / 3}%"></span>
       ${comboMode() ? '' : `<span class="lotNumber">${String(index + 1).padStart(2, '0')}</span>`}
       ${best ? icon('prize') : ''}
     </span>
@@ -1414,12 +1327,8 @@ function levels() {
   const heading = comboMode() ? choose('选择建筑', 'Buildings') : choose('选择委托', 'Contracts')
   $('info').innerHTML =
     `<div class="pickerTop">${icon('atlas')}<h2 id="pickerTitle">${heading}</h2></div>
-    <div class="lots">${ids.map(siteButton).join('')}</div>
+    <div class="lots" style="--columns:${sandbox() ? 5 : timed() ? 3 : 4}">${ids.map(siteButton).join('')}</div>
     ${comboMode() ? `<div class="switchNote">${choose('切换建筑将重开本局', 'Switching buildings restarts this run.')}</div>` : ''}`
-  $('info').querySelector('.lots').style.setProperty('--columns', sandbox() ? 5 : timed() ? 3 : 4)
-  for (const tile of $('info').querySelectorAll('.siteModel')) {
-    tile.style.backgroundPosition = `${tile.dataset.col * 25}% ${tile.dataset.row * 100 / 3}%`
-  }
   modal.setAttribute('aria-labelledby', 'pickerTitle')
   modal.showModal()
   $('info').querySelector('[aria-current="true"]').scrollIntoView({ block: 'nearest' })
@@ -1703,19 +1612,11 @@ window.onkeydown = (e) => {
     return
   }
   if (pauseMenu.open) {
-    if (e.code === 'Tab') {
-      const buttons = [...pauseMenu.querySelectorAll('button:enabled')].filter(b => b.getClientRects().length)
-      if (e.target === buttons[e.shiftKey ? 0 : buttons.length-1]) {
-        e.preventDefault()
-        buttons[e.shiftKey ? buttons.length-1 : 0].focus()
-      }
-    }
-    if (e.code === 'KeyR' && !e.repeat) leavePause('home')
     if (e.code === 'KeyP' && !e.repeat) leavePause()
     return
   }
   if (atHome()) {
-    if (['Enter', 'Space'].includes(e.code) && !e.repeat && !e.target.closest('button')) {
+    if (e.code === 'Enter' && !e.repeat && !e.target.closest('button')) {
       e.preventDefault()
       showIntro()
     }
@@ -2021,11 +1922,10 @@ function showIntro() {
       : sandbox()
         ? choose('挑战 100% 破坏率！', 'Go for 100% damage!')
         : choose('完成目标，获得金币！', 'Complete the goals to earn coins!')
-  if (mode() === 0) startGame()
-  else intro.showModal()
+  intro.showModal()
 }
 function startGame() {
-  if (!atHome() || (!intro.open && mode() !== 0)) return
+  if (!intro.open) return
   intro.close()
   document.body.dataset.screen = 'play'
   world.reset()
@@ -2033,7 +1933,6 @@ function startGame() {
   enable(sound)
   mix(mode(), music)
   $('start').blur()
-  if (!previewing) signal('start', $('mission'))
 }
 function pauseGame() {
   if (!m || atHome() || pauseMenu.open || modal.open) return
@@ -2058,18 +1957,11 @@ function leavePause(action = 'resume') {
   enable(sound)
   if (action !== 'resume') go(site)
   else mix(mode(), music)
-  if (action === 'resume') $('pause').focus({preventScroll:true})
-  else if (action === 'home') $('start').focus({preventScroll:true})
+  $('pause').blur()
 }
 $('start').onclick = showIntro
 $('confirmIntro').onclick = startGame
 $('pause').onclick = pauseGame
-$('quiet').onclick = () => {
-  const muted = $('quiet').getAttribute('aria-pressed') !== 'true'
-  muteMix(muted)
-  $('quiet').setAttribute('aria-pressed',String(muted))
-  $('quiet').textContent = muted ? '🔇' : '🔊'
-}
 $('resume').onclick = () => leavePause()
 $('retry').onclick = () => leavePause('retry')
 $('backHome').onclick = () => leavePause('home')

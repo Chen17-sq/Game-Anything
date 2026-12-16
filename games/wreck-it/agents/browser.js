@@ -18,7 +18,6 @@ $('reason').dataset.gaCause=''
 // A replayable snapshot remains portable. Retain recent exact Rapier poses for
 // repeated previews in the same page so every branch starts at the same pose.
 const poseCache=new Map()
-let episodeTask=null
 let episodeSeed=Number(gaParams.get('seed'))>>>0, waits=0, lastReward=0
 function gaState() {
   const level=levelNumber()
@@ -28,10 +27,8 @@ function gaState() {
   return {
     _rng:Math.imul(seed,2654435761)>>>0,seed,turn:out.length+waits+Number(phase==='won'),log:[],
     level,out,submitted:phase==='won',failed:['fall','lost','replay'].includes(phase)||!!m.failed(),
-    ...(phase==='smash' && chosen ? {striking:chosen.id}:{}),
     reward:lastReward,xray,hits:[...m.damage.values()].reduce((n,a)=>n+a.length,0),
-    score:m.score,eligible:m.eligible,goals:m.goals.map(({n,need})=>({n,need})),
-    ...(m.reserved?{reserved:m.reserved}:{})
+    score:m.score,eligible:m.eligible,goals:m.goals.map(({n,need})=>({n,need}))
   }
 }
 function gaActions(){
@@ -47,10 +44,8 @@ function gaReset(seed=0) {
   if (pauseMenu.open) leavePause()
   modal.close()
   intro.close()
-  episodeTask=task?.split?task:null
-  const spec=episodeTask?rules.env.task(task):rules.init(episodeSeed)
-  go(campaign[spec.level-1])
-  m.reserved=spec.reserved
+  const {level}=task?.split?rules.env.task(task):rules.init(episodeSeed)
+  go(campaign[level-1])
 }
 function gaStep(action){
   const before=gaState()
@@ -85,31 +80,18 @@ window.__GA__={
     const a=gaActions().find(a=>a.id===(action?.id??action))
     return a?rules.tags(gaState(),a):[]
   },
-  withoutNotifications(search){
-    const previous = previewing
-    previewing = true
-    try { return search() }
-    finally { previewing = previous }
-  },
   snapshot(){
     if(!levelNumber())throw Error('Snapshots are available for Contracts only')
-    const snap={seed:episodeSeed,task:m.reserved?episodeTask:null,level:levelNumber(),out:gaState().out,waits,submitted:phase==='won',home:atHome(),xray,lastReward}
+    const snap={seed:episodeSeed,level:levelNumber(),out:gaState().out,waits,submitted:phase==='won',home:atHome(),xray,lastReward}
     if(phase==='idle'&&!m.demolition&&!liveTicks) {
       const key=JSON.stringify(snap)
-      poseCache.delete(key)
       if(poseCache.size>=12)poseCache.delete(poseCache.keys().next().value)
       poseCache.set(key,m.snapshot())
     }
     return snap
   },
   restore(s){
-    const key=JSON.stringify(s)
-    const pose=poseCache.get(key)
-    if(pose){
-      // Keep the root pose hot while evaluating sibling branches.
-      poseCache.delete(key)
-      poseCache.set(key,pose)
-    }
+    const pose=poseCache.get(JSON.stringify(s))
     if(pose&&levelNumber()===s.level&&episodeSeed===s.seed&&phase==='idle'&&atHome()===s.home){
       m.restore(pose)
       m.history.length=0
@@ -121,7 +103,7 @@ window.__GA__={
       updateStability(true)
       return
     }
-    gaReset(s.task??s.seed)
+    gaReset(s.seed)
     if(levelNumber()!==s.level)go(campaign[s.level-1])
     if(s.home)document.body.dataset.screen='home'
     if(!s.home && atHome()){showIntro();startGame()}
@@ -133,14 +115,3 @@ window.__GA__={
     lastReward=s.lastReward
   },
 }
-
-for (const [id,role] of Object.entries({start:'start',pause:'pause',resume:'resume',backHome:'reset'})) {
-  $(id).dataset.gaUi=role
-}
-function syncControls() {
-  document.documentElement.dataset.gaState=atHome()?'ready':pauseMenu.open?'paused':$('result').hidden?'playing':'ended'
-}
-const flowObserver=new MutationObserver(syncControls)
-flowObserver.observe(document.body,{attributes:true,attributeFilter:['data-screen']})
-flowObserver.observe($('result'),{attributes:true,attributeFilter:['hidden']})
-syncControls()

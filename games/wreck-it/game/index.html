@@ -94,7 +94,6 @@
 <canvas id="world" aria-label="可旋转的三维建筑模型"></canvas>
 <svg id="diagram" aria-hidden="true"></svg>
 <header>
-  <button id="quiet" aria-pressed="false">🔊</button>
   <button id="pause" title="暂停 (Esc)" aria-label="暂停游戏"><i data-icon="pause"></i></button>
 </header>
 <main id="home">
@@ -181,7 +180,6 @@
     </nav>
     <button id="start" class="playSwitch"><span>开始游戏</span></button>
   </div>
-  <p id="brief"><strong data-ga-copy="title">WRECK IT!</strong> <span data-ga-copy="subtitle"></span></p>
   <div class="actions" id="settings">
     <button id="language" class="round"><span class="locale">EN</span></button>
     <button id="music" class="round"></button>
@@ -214,8 +212,7 @@
     <span class="place"><span id="tag"></span><strong id="title"></strong></span>
     <i data-icon="down"></i>
   </button>
-  <div id="goals" data-ga-goal="contract"></div>
-  <div id="lesson" role="status" hidden></div>
+  <div id="goals"></div>
   <div id="stability" hidden role="status"></div>
   <div id="waves" hidden><div id="weatherPick" role="group" aria-label="首轮考验">
     <button class="gameKey" data-weather-id="1" data-art="shake" aria-label="地震"></button>

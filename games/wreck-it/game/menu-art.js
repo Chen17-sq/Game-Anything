@@ -203,7 +203,7 @@ export function paintMenu() {
   // Keep the switch paints available while the home panel is hidden during play.
   document.body.insertAdjacentHTML(
     'afterbegin',
-    `<svg aria-hidden="true" width="0" height="0" class="menuSymbols">${shared}</svg>`,
+    `<svg aria-hidden="true" width="0" height="0" style="position:absolute">${shared}</svg>`,
   )
   const buttons = document.querySelectorAll('#menuPanel [data-site]')
   buttons.forEach((button, index) => {
