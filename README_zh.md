@@ -81,6 +81,8 @@
 
 ## 📰 近况
 
+- **2026-12-16** 🏗️ **[GameHub][gamehub] 新增两款游戏。** 在[《WRECK IT!》][play-wreck-it]里，拆掉两根柱子、三面墙，还得让街角咖啡馆稳稳站住。过关后还有七份改造委托、限时生存和自由沙盒等你挑战（[@TAN-Yiyang](https://github.com/TAN-Yiyang)，[#65](https://github.com/HKUDS/Game-Anything/pull/65)）。在[《门诊调度室》](https://os-clinic.gameanything.cc/game/index.html?lang=zh-CN)里，趁病人等化验结果时叫下一位，急诊来了再决定要不要暂停普通问诊，亲手试一遍操作系统的进程调度（[@Wait-Again](https://github.com/Wait-Again)，[#55](https://github.com/HKUDS/Game-Anything/pull/55)）。智能体评测也修正了胜场归属，即使结算时座位顺序变化，运行卡和难度曲线仍按开局分配的策略计分（[@Chen17-sq](https://github.com/Chen17-sq)，[#66](https://github.com/HKUDS/Game-Anything/pull/66)）。试玩评审新增回归测试，覆盖报告过期和评审意见漏答两种情况（[@shiwng](https://github.com/shiwng)，[#47](https://github.com/HKUDS/Game-Anything/pull/47)）。
+
 - **2026-12-15** 🔎 **[GameHub][gamehub] 中英文搜索已合入 `main`。** 这是今天合并的 12 个 PR 之一，感谢 9 位社区贡献者。无论大厅用哪种语言，都能用中文或英文搜游戏名和主题。比如，搜「circuits」或「点亮小镇」都能找到[《点亮小镇》][play-circuits]（[@TAN-Yiyang](https://github.com/TAN-Yiyang)，[#57](https://github.com/HKUDS/Game-Anything/pull/57)）。在手机上，「并联挂上」「串联接上」「换大保险丝」三个按钮的点击区域都至少有 44 × 44 像素，间距至少 8 像素（[@SrCortez](https://github.com/SrCortez)，[#52](https://github.com/HKUDS/Game-Anything/pull/52)）。
 
   **制作和测试游戏。** 3D 起步项目里的斜坡现在受光均匀，看起来不再像个圆丘（[@HEOJUNFO](https://github.com/HEOJUNFO)，[#54](https://github.com/HKUDS/Game-Anything/pull/54)）。`ga verify --only` 的检查项名称输错时，命令行会列出可用名称（[@XAE-A-Xii](https://github.com/XAE-A-Xii)，[#58](https://github.com/HKUDS/Game-Anything/pull/58)）。测试分片、输入校验和主视觉提示词生成也有了专门的测试（[@shiwng](https://github.com/shiwng)，[#45](https://github.com/HKUDS/Game-Anything/pull/45)，[#46](https://github.com/HKUDS/Game-Anything/pull/46)，[#48](https://github.com/HKUDS/Game-Anything/pull/48)）。
