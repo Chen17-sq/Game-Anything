@@ -19,7 +19,7 @@ import { templateResidue } from '../cli/lib/residue.mjs';
 import { searchWitness, structureEvidence } from '../cli/lib/structure-witness.mjs';
 import { reviewedLearning, ruleEvidence } from '../cli/lib/rule-evidence.mjs';
 import { audio } from '../cli/lib/audio-suite.mjs';
-import { actionTarget, activate, finishTouch, hasPauseControls, inputFrame, inputProfiles, observeInput, pauseTouch, startInput } from '../cli/lib/cold-input.mjs';
+import { actionTarget, activate, finishTouch, hasPauseControls, inputFrame, inputProfiles, observeInput, pauseTouch, startInput, tapVisibleTarget } from '../cli/lib/cold-input.mjs';
 import { campaignOutcomes, gameplayStructure } from '../cli/lib/gameplay-structure.mjs';
 import { runtimeDigest } from '../cli/lib/preview-runtime.mjs';
 import { guidedExperience } from '../cli/lib/experience-gate.mjs';
@@ -522,7 +522,11 @@ async function controlsProfile(ctx, profile, viewport) {
         const selector = native ? '#' + id : `[data-ga-ui="${name}"]`;
         const control = page.locator(selector).filter({ visible: true }).first();
         if (!(await control.count())) throw new Error('no visible ' + selector);
-        await activate(control, touch);
+        if (native && touch) {
+          const tap = { id };
+          (details.taps ??= []).push(tap);
+          Object.assign(tap, await tapVisibleTarget(page, control));
+        } else await activate(control, touch);
       }
       await wait(200);
       return read();
