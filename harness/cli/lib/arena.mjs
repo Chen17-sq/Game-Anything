@@ -366,7 +366,10 @@ export async function playEpisode(env, task, policies, {
       });
     }
   }
-  const outcomes = view.outcomes ?? Object.fromEntries(seats.map((seat) => [seat, env.verify(seat)]));
+  // Run cards and difficulty windows pair outcomes with policies in reset order.
+  // The rules can list the same seats in a different order on the final turn.
+  const outcomes = Object.fromEntries(seats.map((seat) =>
+    [seat, view.outcomes == null ? env.verify(seat) : view.outcomes[seat]]));
   const truncated = view.truncated || view.active.length > 0;
   const reason = view.reason ?? (truncated ? 'step_limit' : null);
   return {
