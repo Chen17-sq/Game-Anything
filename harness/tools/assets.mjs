@@ -71,7 +71,7 @@ export function loadManifest(pkg) {
 // A standalone package can be the workspace root. A catalogued game uses the nearest
 // enclosing workspace's consolidated notices.
 function rootNoticeSections(pkg) {
-  for (let dir = path.resolve(pkg.path()); ; dir = path.dirname(dir)) {
+  for (let dir = path.resolve(pkg.root ?? pkg.path()); ; dir = path.dirname(dir)) {
     const file = path.join(dir, 'THIRD_PARTY_NOTICES.md');
     if (lstatSync(file, { throwIfNoEntry: false })?.isFile()) {
       return readFileSync(file, 'utf8').split(/^## /m).slice(1);
