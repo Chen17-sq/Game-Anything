@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { loadEnv } from '../lib/env.mjs';
+import { loadPackage } from '../../core/runtime.mjs';
+import { isCafe, checkCafeHit } from '../lib/renovation-input.mjs';
+
+const root = fileURLToPath(new URL('../../../games/wreck-it/', import.meta.url));
+
+test('training contracts vary real permitted actions without affecting numeric campaign resets', async t => {
+  const env = await loadEnv(root);
+  t.after(() => env.close());
+  assert.equal(env.renovation, true);
+  const normal = env.reset(8);
+  const all = normal.legal.map(a => a.id);
+  const setups = new Set();
+  for (let seed = 400000; seed < 400048; seed++) {
+    const descriptor = { seed, split: 'heldout', difficulty: 1 };
+    const view = env.reset(descriptor);
+    const ids = view.legal.map(a => a.id);
+    assert.ok(ids.length < all.length);
+    assert.ok(ids.every(id => all.includes(id)));
+    const blocked = all.find(id => !ids.includes(id));
+    assert.ok(!view.observation.parts.some(p => 'remove-' + p.id === blocked));
+    assert.throws(() => env.step({ action: blocked }));
+    setups.add(JSON.stringify(ids));
+    assert.deepEqual(env.reset(descriptor).legal, view.legal);
+  }
+  assert.ok(setups.size >= 8);
+  assert.deepEqual(env.reset(8).legal, normal.legal);
+});
+
+test('gesture adapter verifies actual removals and only runs on the pinned café', async () => {
+  const pkg = loadPackage(root);
+  assert.equal(isCafe(pkg, { seed: 8 }), true);
+  assert.equal(isCafe(pkg, { seed: 9 }), false);
+  assert.equal(isCafe({ manifest: { id: 'other' } }, { seed: 8 }), false);
+  const page = { evaluate: async () => 25 };
+  await checkCafeHit(page, { partId: 25 });
+  await assert.rejects(checkCafeHit(page, { partId: 27 }), /Expected removal/);
+});
+
+test('café gestures remove the named window with the original pointer and touch handlers', async t => {
+  const { openBrowser, serve, gameReady } = await import('../../core/runtime.mjs');
+  const { cafePoint, startCafe, touchGesture } = await import('../lib/renovation-input.mjs');
+  const server = await serve(root);
+  t.after(() => server.close());
+  const browser = await openBrowser('chromium', { manifest: loadPackage(root).manifest });
+  t.after(() => browser.close());
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    const phone = viewport.width === 390;
+    const page = await browser.newPage({ viewport, hasTouch: phone });
+    try {
+      await page.goto(server.base + '/game/launch.html?seed=8');
+      await page.waitForFunction(gameReady, null, { timeout: 15000 });
+      await startCafe(page);
+      const touch = phone ? await touchGesture(page) : null;
+      const point = await cafePoint(page, 'remove-25', ms => page.waitForTimeout(ms), touch);
+      if (touch) await touch.start(point.x, point.y);
+      else {
+        await page.mouse.move(point.x, point.y);
+        await page.mouse.down();
+      }
+      await page.waitForFunction(() => window.__GA__.state().out.length > 0, null, { timeout: 5000 });
+      if (touch) await touch.end();
+      else await page.mouse.up();
+      await checkCafeHit(page, point);
+    } finally { await page.close(); }
+  }
+});
