@@ -3916,3 +3916,37 @@ body:is([data-prank],[data-ending]) :is(#mission, #cameraBar, #mega, #plus, #pro
 }
 
 .menuSymbols { position: absolute; }
+
+/* Keep the counters readable on phones and scale them with wide displays. */
+:root { --hud-text: clamp(16px, 1.25vw, 18px); }
+#mission #level { min-height: 46px; }
+#pause { min-width: 44px; min-height: 44px; }
+#mission #level #tag, #mission #level #title, #mission .row,
+#mission .row span, #mission .row b, #mission .row b small,
+#mission #stability, #points .scoreCard small, #points .hudLabel {
+  font-size: var(--hud-text);
+  letter-spacing: normal;
+}
+#mission .row { flex-wrap: wrap; }
+#mission .row b { white-space: nowrap; }
+#mission #lesson {
+  margin-top: 8px;
+  font-size: var(--hud-text);
+  line-height: 1.3;
+  color: #184641;
+  pointer-events: auto;
+}
+#lesson button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 10px;
+  background: #10655a;
+  color: white;
+  font: inherit;
+  font-weight: 750;
+}
+#lesson [data-ga-confirmed] { font-weight: 800; }
+#lesson :is(summary,select) { min-height: 44px; line-height: 44px; font-size: var(--hud-text); cursor: pointer; }
+#lesson select { width: 100%; margin-bottom: 6px; }
+#lesson :focus-visible, #pause:focus-visible, #pauseMenu button:focus-visible { outline: 3px solid #143e52; outline-offset: 2px; }

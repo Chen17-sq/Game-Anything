@@ -28,6 +28,7 @@ function gaState() {
   return {
     _rng:Math.imul(seed,2654435761)>>>0,seed,turn:out.length+waits+Number(phase==='won'),log:[],
     level,out,submitted:phase==='won',failed:['fall','lost','replay'].includes(phase)||!!m.failed(),
+    ...(phase==='smash' && chosen ? {striking:chosen.id}:{}),
     reward:lastReward,xray,hits:[...m.damage.values()].reduce((n,a)=>n+a.length,0),
     score:m.score,eligible:m.eligible,goals:m.goals.map(({n,need})=>({n,need})),
     ...(m.reserved?{reserved:m.reserved}:{})
