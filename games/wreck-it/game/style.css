@@ -3950,3 +3950,21 @@ body:is([data-prank],[data-ending]) :is(#mission, #cameraBar, #mega, #plus, #pro
 #lesson :is(summary,select) { min-height: 44px; line-height: 44px; font-size: var(--hud-text); cursor: pointer; }
 #lesson select { width: 100%; margin-bottom: 6px; }
 #lesson :focus-visible, #pause:focus-visible, #pauseMenu button:focus-visible { outline: 3px solid #143e52; outline-offset: 2px; }
+
+#brief {
+  position: absolute;
+  bottom: var(--pad);
+  right: var(--pad);
+  margin: 0;
+  max-width: 52vw;
+  color: #214842;
+  background: #fff7e5;
+  padding: 8px 14px;
+  border-radius: 12px;
+  font: 650 var(--hud-text)/1.35 'HUD Sans', sans-serif;
+  text-align: center;
+}
+#brief strong { color: #95421b; margin-right: .35em; }
+@media (max-aspect-ratio: 11/10) {
+  #brief { top: 26dvh; bottom: auto; left: 5vw; right: 5vw; max-width: none; }
+}

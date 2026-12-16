@@ -329,6 +329,7 @@ function firstWindow() {
 }
 
 function update() {
+  $('brief').lastElementChild.textContent = choose('完成改造委托，保持楼板平衡。', 'Meet the contract. Keep the floors steady.')
   const playing = canPlay(),
     done =
       (timed()
