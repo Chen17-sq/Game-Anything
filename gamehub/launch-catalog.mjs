@@ -336,7 +336,11 @@ export function bindLaunchReadiness(html, headers, { id, buildDigest, hubOrigin 
   poll();
 })();`;
   const tag = `<script>${script}</script>`;
-  const csp = headers['Content-Security-Policy'].replace(/(script-src [^;]+)/, `$1 ${digest(script)}`);
+  // Rapier compiles its bundled WebAssembly on this isolated game origin.
+  // Re-review the playable bytes before allowing a new version to compile Wasm.
+  const rapier = id === 'wreck-it' && buildDigest === 'sha256:118b0ee3b027948321561393c8fcfb5a26124f71ec921a4c28fb93872b1538c2';
+  const csp = headers['Content-Security-Policy'].replace(/(script-src [^;]+)/,
+    `$1 ${digest(script)}${rapier ? " 'wasm-unsafe-eval'" : ''}`);
   const bodyEnd = html.lastIndexOf('</body>');
   return {
     html: bodyEnd === -1 ? html + tag : html.slice(0, bodyEnd) + tag + html.slice(bodyEnd),

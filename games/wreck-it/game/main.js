@@ -227,7 +227,7 @@ function renderScore(score, progress, record) {
   // A first break in a large building can be less than one percent.
   const percent = progress > 0 && progress < 1 ? progress.toFixed(1) : Math.floor(progress)
   const stats = free
-    ? `<small><span class="hudLabel">${t('破坏率')} </span><span class="damageMeter" aria-hidden="true"><span style="width:${progress ? `max(2px, ${progress}%)` : 0}"></span></span>${percent}%</small>`
+    ? `<small><span class="hudLabel">${t('破坏率')} </span><span class="damageMeter" aria-hidden="true"><span></span></span>${percent}%</small>`
     : `<small>${icon('prize')}<span class="hudLabel">${t('最佳')} </span>${best?.toLocaleString('en-US') ?? '—'}</small>` +
       (timed() && record
         ? `<small>${icon('clock')}${(record.centis / 100).toFixed(2)}${choose(' 秒', ' s')}</small>`
@@ -236,6 +236,7 @@ function renderScore(score, progress, record) {
   const formatted = value.toLocaleString('en-US')
   $('score').innerHTML =
     `<div class="tally">${icon(tallyIcon)}<span class="hudLabel">${label}</span><strong>${formatted}</strong></div>${stats}`
+  if (free) $('score').querySelector('.damageMeter span').style.width = progress ? `max(2px, ${progress}%)` : '0'
   if (previous && previous !== formatted && !reduceMotion.matches)
     $('points').animate([{ scale: '1.09' }, { scale: '1' }], { duration: 200, easing: 'ease-out' })
 }
@@ -1313,7 +1314,7 @@ function siteButton(id, index) {
   return `<button class="site${sites[id].floors < 3 ? ' shortSite' : ''}" aria-current="${active}" ${comboMode() ? 'data-lab' : 'data-idx'}="${id}"
     aria-label="${label}${record ? ', ' + record : ''}"${record ? ` title="${record}"` : ''}>
     <span class="lot" aria-hidden="true">
-      <span class="siteModel" style="background-position:${col * 25}% ${(row * 100) / 3}%"></span>
+      <span class="siteModel" data-col="${col}" data-row="${row}"></span>
       ${comboMode() ? '' : `<span class="lotNumber">${String(index + 1).padStart(2, '0')}</span>`}
       ${best ? icon('prize') : ''}
     </span>
@@ -1327,8 +1328,12 @@ function levels() {
   const heading = comboMode() ? choose('选择建筑', 'Buildings') : choose('选择委托', 'Contracts')
   $('info').innerHTML =
     `<div class="pickerTop">${icon('atlas')}<h2 id="pickerTitle">${heading}</h2></div>
-    <div class="lots" style="--columns:${sandbox() ? 5 : timed() ? 3 : 4}">${ids.map(siteButton).join('')}</div>
+    <div class="lots">${ids.map(siteButton).join('')}</div>
     ${comboMode() ? `<div class="switchNote">${choose('切换建筑将重开本局', 'Switching buildings restarts this run.')}</div>` : ''}`
+  $('info').querySelector('.lots').style.setProperty('--columns', sandbox() ? 5 : timed() ? 3 : 4)
+  for (const tile of $('info').querySelectorAll('.siteModel')) {
+    tile.style.backgroundPosition = `${tile.dataset.col * 25}% ${tile.dataset.row * 100 / 3}%`
+  }
   modal.setAttribute('aria-labelledby', 'pickerTitle')
   modal.showModal()
   $('info').querySelector('[aria-current="true"]').scrollIntoView({ block: 'nearest' })
@@ -1612,11 +1617,12 @@ window.onkeydown = (e) => {
     return
   }
   if (pauseMenu.open) {
+    if (e.code === 'KeyR' && !e.repeat) leavePause('home')
     if (e.code === 'KeyP' && !e.repeat) leavePause()
     return
   }
   if (atHome()) {
-    if (e.code === 'Enter' && !e.repeat && !e.target.closest('button')) {
+    if (['Enter', 'Space'].includes(e.code) && !e.repeat && !e.target.closest('button')) {
       e.preventDefault()
       showIntro()
     }
@@ -1922,10 +1928,11 @@ function showIntro() {
       : sandbox()
         ? choose('挑战 100% 破坏率！', 'Go for 100% damage!')
         : choose('完成目标，获得金币！', 'Complete the goals to earn coins!')
-  intro.showModal()
+  if (mode() === 0) startGame()
+  else intro.showModal()
 }
 function startGame() {
-  if (!intro.open) return
+  if (!atHome() || (!intro.open && mode() !== 0)) return
   intro.close()
   document.body.dataset.screen = 'play'
   world.reset()

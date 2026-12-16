@@ -33,13 +33,9 @@ write('game/rules.js', [
   'class Preview {\n'+methods.join('\n')+'\n}',
   read('agents/planner.js'), '})()\n',
 ].join('\n'))
-// Include the untouched module in the GA launch document so its private controls
-// are in lexical scope. The original index, JS, CSS, assets and controls stay intact.
+// Keep the adapter in the module scope of the game without inline scripts.
 const html = read('game/index.html')
-const main = read('game/main.js')
-if (/<\/script/i.test(main) || !html.includes('<script data-game-entry>')) throw Error('Unexpected entry format')
-const launch=html.replace(/<script data-game-entry>[\s\S]*?<\/script>/,()=>[
-  '<script src="rules.js"></script>', '<script type="module">',
-  main, read('agents/browser.js'), '</script>'
-].join('\n'))
-write('game/launch.html',launch)
+if (!html.includes('<script data-game-entry>')) throw Error('Unexpected entry format')
+write('game/launch.js', [read('game/main.js'), read('agents/browser.js')].join('\n'))
+write('game/launch.html', html.replace(/<script data-game-entry>[\s\S]*?<\/script>/,
+  '<script src="rules.js"></script>\n<script type="module" src="launch.js"></script>'))

@@ -115,3 +115,14 @@ window.__GA__={
     lastReward=s.lastReward
   },
 }
+
+for (const [id,role] of Object.entries({start:'start',pause:'pause',resume:'resume',backHome:'reset'})) {
+  $(id).dataset.gaUi=role
+}
+function syncControls() {
+  document.documentElement.dataset.gaState=atHome()?'ready':pauseMenu.open?'paused':$('result').hidden?'playing':'ended'
+}
+const flowObserver=new MutationObserver(syncControls)
+flowObserver.observe(document.body,{attributes:true,attributeFilter:['data-screen']})
+flowObserver.observe($('result'),{attributes:true,attributeFilter:['hidden']})
+syncControls()

@@ -3914,3 +3914,5 @@ body[data-ending] #points,
 body:is([data-prank],[data-ending]) :is(#mission, #cameraBar, #mega, #plus, #prompt, #lens, #diagram, #controls, footer) {
   visibility: hidden;
 }
+
+.menuSymbols { position: absolute; }

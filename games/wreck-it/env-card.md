@@ -12,4 +12,4 @@ The command-line sandbox disables WebAssembly. The build extracts the game's Mod
 
 The browser bridge in game/launch.html uses the actual Model instance, swing, simulation and commission check. The browser seed modulo eight selects a contract, starting at zero. Agent snapshots replay completed structural actions at decision boundaries. They do not save camera positions, partial hits, props, survival timers or sandbox state. Browser episode checks use a fresh context to isolate high scores. Manual play uses the original controls without a move limit.
 
-Regenerate game/launch.html and game/rules.js with `node games/wreck-it/build-rules.mjs`. The launcher embeds the unedited main.js followed by agents/browser.js. The original game/index.html and modules are preserved for independent play.
+Regenerate game/launch.html and game/rules.js with `node games/wreck-it/build-rules.mjs`. The external launch.js module joins main.js with agents/browser.js. The original game/index.html and modules are preserved for independent play.

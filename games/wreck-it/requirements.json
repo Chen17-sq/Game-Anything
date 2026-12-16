@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "frozen": false,
+  "frozen": true,
   "userWords": "Project brief (paraphrased): Integrate WRECK IT! with Game-Anything while preserving the finished game, its controls and its three modes.",
   "requirements": [
     {
       "id": "R1",
       "source": "user",
-      "text": "Preserve the original game files, visible controls and three player modes.",
+      "text": "Retain all three player modes and the visible settings, pause and help controls. Start Contracts directly from Play.",
       "check": {
         "kind": "play"
       },

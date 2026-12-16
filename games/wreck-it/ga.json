@@ -353,14 +353,6 @@
         "events": [
           {
             "kind": "click",
-            "target": "#start"
-          },
-          {
-            "kind": "click",
-            "target": "#confirmIntro"
-          },
-          {
-            "kind": "click",
             "target": "#view"
           }
         ],
@@ -376,14 +368,6 @@
         "id": "hit-cafe",
         "seed": 8,
         "events": [
-          {
-            "kind": "click",
-            "target": "#start"
-          },
-          {
-            "kind": "click",
-            "target": "#confirmIntro"
-          },
           {
             "kind": "click",
             "target": "#world",
@@ -406,14 +390,14 @@
     "zh-CN": {
       "about": "可旋转的微缩咖啡馆。",
       "goal": "完成两项委托，保持楼板平衡。",
-      "firstAction": "点开始游戏，确认委托后长按一面窗墙。",
+      "firstAction": "点开始游戏，长按一面窗墙。",
       "confirmed": "玻璃碎裂，拆墙面进度增加。",
       "nextAction": "点透视查看支撑范围，再选择一根木柱。"
     },
     "en": {
       "about": "A miniature café you can rotate.",
       "goal": "Meet both quotas and keep the floors stable.",
-      "firstAction": "Play, confirm the contract and hold a window panel.",
+      "firstAction": "Press Play and hold a window panel.",
       "confirmed": "The glass breaks and the wall count goes up.",
       "nextAction": "Check the support outline in X-ray before choosing a post."
     }

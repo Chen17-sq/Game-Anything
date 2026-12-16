@@ -3,6 +3,8 @@ WORKDIR /harness
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright HOME=/tmp
 COPY package.json npm-shrinkwrap.json ./
 RUN npm ci --ignore-scripts && npx --no-install playwright install --with-deps chromium
+# The 3D verifier selects branded Chrome on the hosted Linux x86-64 runner.
+RUN if [ "$(dpkg --print-architecture)" = amd64 ]; then npx --no-install playwright install chrome; fi
 COPY harness/py/ ./harness/py/
 RUN apt-get update && apt-get install -y --no-install-recommends python3-venv && rm -rf /var/lib/apt/lists/* \
     && python3 -m venv /opt/ga-python && /opt/ga-python/bin/pip install --no-cache-dir numpy playwright \
