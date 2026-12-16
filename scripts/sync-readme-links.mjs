@@ -152,9 +152,11 @@ async function readSettings(source, siteConfig) {
   const python = (await read('harness/agent-api/python/pyproject.toml')).match(/^requires-python\s*=\s*["']([^"']+)["']/m)?.[1];
   const entries = {};
   if (site.play?.includes('{entry}')) {
-    for (const id of JSON.parse(await read('gamehub/catalog.config.json')).firstParty) {
+    // The npm staging tree excludes the public game catalog and game packages.
+    const readLaunch = file => readFile(resolve(root, file), 'utf8');
+    for (const id of JSON.parse(await readLaunch('gamehub/catalog.config.json')).firstParty) {
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) throw new Error('Invalid game ID');
-      const { entry } = JSON.parse(await read(`games/${id}/ga.json`));
+      const { entry } = JSON.parse(await readLaunch(`games/${id}/ga.json`));
       if (!/^game\/[a-zA-Z0-9_-]+\.html$/.test(entry)) throw new Error(`Invalid play entry for ${id}`);
       entries[id] = entry;
     }
