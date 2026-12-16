@@ -30,7 +30,7 @@ async function fixture(t, name) {
   return { pkg, browser, base: server.base, server, agentScript: AGENT_SCRIPT, thresholds: pkg.thresholds, shotsDir: pkg.path('qa', 'shots') };
 }
 
-test('every launch game ships the player Restart marker', () => {
+test('every launch game ships a player Restart marker or an accessible native restart button', () => {
   const { firstParty } = readCatalogConfig(root);
   assert.ok(firstParty.length > 0, 'the launch catalogue is empty');
   for (const id of firstParty) {
@@ -43,7 +43,11 @@ test('every launch game ships the player Restart marker', () => {
       .filter((entry) => entry.isFile() && /\.m?js$/.test(entry.name))
       .some(({ name }) => /setAttribute\('data-ga-ui',\s*'restart'\)/
         .test(readFileSync(pkg.path('game', name), 'utf8')));
-    assert.ok(hasMarker, `${id} is missing the player Restart marker`);
+    // A native restart control can declare its identity and keyboard shortcut
+    // directly. The renovation browser tests exercise it on desktop and mobile.
+    const nativeRestart = /<button\b(?=[^>]*\bid="restart")(?=[^>]*\baria-label="[^"]+")(?=[^>]*\baria-keyshortcuts="R")[^>]*>/.test(html)
+      && /\$\(['"]restart['"]\)\.onclick\s*=\s*\(\)\s*=>/.test(html);
+    assert.ok(hasMarker || nativeRestart, `${id} is missing the player Restart marker`);
   }
 });
 
