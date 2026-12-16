@@ -338,7 +338,7 @@ export function bindLaunchReadiness(html, headers, { id, buildDigest, hubOrigin 
   const tag = `<script>${script}</script>`;
   // Rapier compiles its bundled WebAssembly on this isolated game origin.
   // Re-review the playable bytes before allowing a new version to compile Wasm.
-  const rapier = id === 'wreck-it' && buildDigest === 'sha256:d7a2c2f7abc78d061722b8a61fbc42771c81e5433c478e4dc1552ec3ed245268';
+  const rapier = id === 'wreck-it' && buildDigest === 'sha256:796b57de91643128415b87f4f94c49627dba5d782bebf7c9d5614edd3d1c800d';
   const csp = headers['Content-Security-Policy'].replace(/(script-src [^;]+)/,
     `$1 ${digest(script)}${rapier ? " 'wasm-unsafe-eval'" : ''}`);
   const bodyEnd = html.lastIndexOf('</body>');

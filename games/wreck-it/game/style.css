@@ -3973,3 +3973,6 @@ body:is([data-prank],[data-ending]) :is(#mission, #cameraBar, #mega, #plus, #pro
 .partGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); gap:4px; max-height:144px; overflow:auto; margin-top:6px; }
 #lesson .partGrid button { background:#f6deb4; color:#243e36; padding:0; }
 @media (max-height:640px) { #lesson details { max-height:30vh; overflow:auto } }
+
+/* Keyboard focus enters the modal immediately. Keep its target visible from the first frame. */
+#pauseMenu[open]:has(:focus-visible) { animation: none; }
