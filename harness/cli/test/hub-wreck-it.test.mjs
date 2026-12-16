@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { playableIdentity } from '../lib/blind.mjs';
 import { gameHeaders } from '../../../gamehub/policy.mjs';
-import { bindLaunchReadiness } from '../../../gamehub/launch-catalog.mjs';
+import { bindLaunchReadiness, discoverLaunch } from '../../../gamehub/launch-catalog.mjs';
 
 test('only the reviewed WRECK IT! build can compile its bundled physics module', () => {
   const root = fileURLToPath(new URL('../../../games/wreck-it/', import.meta.url));
@@ -27,4 +27,17 @@ test('only the reviewed WRECK IT! build can compile its bundled physics module',
   assert.ok(approved.includes(hash));
   assert.ok(!policy('other', digest).includes(hash));
   assert.ok(!policy(manifest.id, 'sha256:' + '0'.repeat(64)).includes(hash));
+});
+
+test('public launch preserves the original creator and localized store covers', async () => {
+  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const [{ card }] = await discoverLaunch(root, { publicRelease: true, config: { firstParty: ['wreck-it'] } });
+  assert.deepEqual(card.contributors, [{ name: 'TAN-Yiyang' }]);
+  for (const locale of ['en', 'zh-CN']) {
+    for (const [shape, ratio] of [['wide', '16x9'], ['portrait', '3x4']]) {
+      assert.deepEqual(card.covers[locale][shape], {
+        url: `./catalog/wreck-it/store/cover-${ratio}.${locale}.webp`, titled: true,
+      });
+    }
+  }
 });

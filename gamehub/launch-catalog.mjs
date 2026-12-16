@@ -194,10 +194,12 @@ async function media(directory, id, discovered) {
     return null;
   }
 
-  // Cards show the untitled key art and the page sets the title. Packed covers stay for store listings.
+  // Prefer key art. A localized store cover already includes its title.
   async function cover(locale, ratio) {
     const art = await pick([`keyart-${ratio}.webp`, `keyart-${ratio}.png`, `keyart-${ratio}.jpg`]);
-    return art ? { url: art, titled: false } : null;
+    if (art) return { url: art, titled: false };
+    const packed = await pick(['webp', 'png', 'jpg'].map(ext => `cover-${ratio}.${locale}.${ext}`));
+    return packed ? { url: packed, titled: true } : null;
   }
 
   const covers = Object.fromEntries(await Promise.all(locales.map(async (locale) => [locale, {
