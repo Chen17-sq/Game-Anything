@@ -59,7 +59,7 @@ Identify <strong>hearsay, leading questions, and relevance</strong> through cour
 
 ## What You Can Learn with Game-Anything
 
-Explore these subjects in [21 browser games](#games-already-on-gamehub).
+Explore these subjects in [22 browser games](#games-already-on-gamehub).
 <table>
 <tr>
 <td>🤖 <strong>Mathematics, AI and Computer Science</strong></td>
@@ -480,7 +480,7 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 
 ## What You Can Learn
 
-How far should you aim into a crosswind? How can you split water evenly without measuring marks? Here’s what you can try in each of the [21 games][gamehub].
+How far should you aim into a crosswind? How can you split water evenly without measuring marks? Here’s what you can try in each of the [22 games][gamehub].
 
 <table>
 <tr><th>Field</th><th>Game</th><th>What you learn</th></tr>
@@ -508,7 +508,7 @@ How far should you aim into a crosswind? How can you split water evenly without 
 </table>
 
 <details>
-<summary>See all 21 games</summary>
+<summary>See all 22 games</summary>
 
 | Cover | Game and domain |
 | --- | --- |
@@ -533,6 +533,7 @@ How far should you aim into a crosswind? How can you split water evenly without 
 | [<img src="assets/readme/covers/traffic.en.webp" width="78" alt="Green Wave store cover">][play-traffic] | **Green Wave** · [Play][play-traffic]<br>*Traffic signal timing* · Time the green lights so morning queues clear. |
 | [<img src="assets/readme/covers/triage.en.webp" width="78" alt="Who&#x27;s Next store cover">][play-triage] | **Who's Next** · [Play][play-triage]<br>*Emergency triage* · Read the signs and decide which patient should be seen first. |
 | [<img src="assets/readme/covers/weather.en.webp" width="78" alt="Tomorrow&#x27;s Sky store cover">][play-weather] | **Tomorrow's Sky** · [Play][play-weather]<br>*Weather forecasting* · Read clouds, wind and pressure, then raise tomorrow’s forecast flag. |
+| [<img src="games/wreck-it/store/cover-3x4.en.webp" width="78" alt="WRECK IT!">][play-wreck-it] | **WRECK IT!** · [Play][play-wreck-it]<br>Remove parts of a café without tipping it over. · [TAN-Yiyang](https://github.com/TAN-Yiyang) |
 
 </details>
 
@@ -664,6 +665,7 @@ The project uses the [`MIT` License](LICENSE). Bundled components carry their ow
 [play-traffic]: https://traffic.gameanything.cc/game/index.html?lang=en
 [play-triage]: https://triage.gameanything.cc/game/index.html?lang=en
 [play-weather]: https://weather.gameanything.cc/game/index.html?lang=en
+[play-wreck-it]: https://wreck-it.gameanything.cc/game/launch.html?lang=en
 
 <!-- END SITE LINKS -->
 

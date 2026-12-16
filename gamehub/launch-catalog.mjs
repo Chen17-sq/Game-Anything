@@ -346,7 +346,17 @@ export function bindLaunchReadiness(html, headers, { id, buildDigest, hubOrigin 
   // exact bytes too, so no other inline script can execute in this origin.
   const moduleHash = "'sha256-GxEQ7+8TMOXr6gG1N2c4gY8Grm9GhQ2RCc7m5ekiERY='";
   const rapier = id === 'wreck-it' && buildDigest === 'sha256:f714a6c586b27fd0b7ed82365cc87db84ee3efda63fb02bd88ccf2f168e3b672';
-  const csp = headers['Content-Security-Policy'].replace(/(script-src [^;]+)/,
+  let policy = headers['Content-Security-Policy'];
+  if (rapier && policy.includes('style-src-attr ')) {
+    // Only the literal SVG position and the finite grid/atlas choices emitted
+    // by the reviewed menu. Hashing template source does not authorize its output.
+    const menu = ['position:absolute', 'width:0', '--columns:3', '--columns:4', '--columns:5'];
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 5; col++) menu.push(`background-position:${col * 25}% ${row * 100 / 3}%`);
+    }
+    policy = policy.replace(/style-src-attr [^;]+/, directive => directive + ' ' + menu.map(digest).join(' '));
+  }
+  const csp = policy.replace(/(script-src [^;]+)/,
     `$1 ${digest(script)}${rapier ? " 'wasm-unsafe-eval' " + moduleHash : ''}`);
   const bodyEnd = html.lastIndexOf('</body>');
   return {

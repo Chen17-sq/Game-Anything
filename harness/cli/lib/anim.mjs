@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { isCafe, startCafe, cafePoint, checkCafeHit, touchGesture } from './renovation-input.mjs';
 import sharp from 'sharp';
-import { BROWSER_READY_MS, gameReady, pressStart } from '../../core/runtime.mjs';
+import { BROWSER_READY_MS, RESULT_PRESENTATION_MS, gameReady, pressStart } from '../../core/runtime.mjs';
 
 const SAMPLE_MS = [32, 64, 96, 160, 224, 304, 600, 1008];
 const TIMING_MS = 900;
@@ -231,6 +231,22 @@ export async function idleMotionEvidence(page, decoder) {
   return { pass: density >= MIN_DENSITY, density, minimum, minDensity: MIN_DENSITY, samples: rows };
 }
 
+// Motion evidence always ends at 1008 ms. A physics outcome may settle later.
+// Advance both paused clocks together, without adding input or motion samples.
+export async function waitForOutcome(pages, expected, elapsed) {
+  for (;;) {
+    const [status, control] = await Promise.all(pages.map(page => page.evaluate(() => window.__GA__.status())));
+    if (control !== 'playing' || (status !== 'playing' && status !== expected) ||
+        (status === 'playing' && elapsed >= RESULT_PRESENTATION_MS)) {
+      throw new Error(`live click must trigger "${expected}" while the no-input run stays playing (got "${status}", control "${control}" at ${elapsed} ms)`);
+    }
+    if (status === expected) return elapsed;
+    const step = Math.min(32, RESULT_PRESENTATION_MS - elapsed);
+    await Promise.all(pages.map(page => page.clock.runFor(step)));
+    elapsed += step;
+  }
+}
+
 async function visual(ctx, decoder, url, scenario, reducedMotion) {
   const options = { viewport: ctx.pkg.viewport, reducedMotion, deviceScaleFactor: 1 };
   const acted = await ctx.browser.newContext(options);
@@ -261,16 +277,14 @@ async function visual(ctx, decoder, url, scenario, reducedMotion) {
       elapsed = ms;
     }
     if (partId !== undefined) { await a.mouse.up(); await checkCafeHit(a, { partId }); }
+    const outcomeCheckMs = scenario.terminal ? await waitForOutcome(pages, scenario.terminal, elapsed) : null;
     const ending = await a.evaluate(() => {
       const G = window.__GA__;
       const phase = G.phase?.() ?? null;
       const actions = G.status() === 'playing' ? G.legalActions().filter((a) => !a.idle) : [];
       return { status: G.status(), state: G.snapshot(), keys: actions.map((a) => JSON.stringify([phase, a.id])) };
     });
-    if (scenario.terminal && (ending.status !== scenario.terminal || await q.evaluate(() => window.__GA__.status()) !== 'playing')) {
-      throw new Error(`live click must trigger "${scenario.terminal}" while the no-input run stays playing (got "${ending.status}")`);
-    }
-    return { actionKey, seen: [...seen, ...ending.keys], state: ending.state, ...(await pixelEvidence(decoder, frames)) };
+    return { outcomeCheckMs, actionKey, seen: [...seen, ...ending.keys], state: ending.state, ...(await pixelEvidence(decoder, frames)) };
   } finally {
     await quiet?.close();
     await acted.close();
@@ -747,6 +761,7 @@ export async function anim(ctx) {
         normal.seen.forEach((key) => seen.add(key));
         covered.add(normal.actionKey);
         Object.assign(row, { actionKey: JSON.parse(normal.actionKey), perf, timingTrials: trials, normal: normal.rows,
+          outcomeCheckMs: [normal.outcomeCheckMs, reduced.outcomeCheckMs],
           reduced: reduced.rows, baseline: [normal.mismatch, reduced.mismatch], ...inspect(normal, reduced, perf) });
       } catch (error) {
         row.problems = [error.message.split('\n')[0]];

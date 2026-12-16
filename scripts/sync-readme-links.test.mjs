@@ -85,7 +85,7 @@ for (const [file, locale, label] of [['README.md', 'en', 'Play'], ['README_zh.md
     const live = readSite({ hubBaseUrl: '', lobbyUrl: 'https://lobby.example.org/#/hub', playUrl: 'https://{id}.example.org/game/index.html', repo: '' });
     const linked = syncReadme(readme, { ...options, ...live });
     assert.ok(linked.includes('[gamehub]: https://lobby.example.org/#/hub\n'));
-    assert.equal([...linked.matchAll(new RegExp(`\\[play-([a-z]+)\\]: https://\\1\\.example\\.org/game/index\\.html\\?lang=${locale}\\n`, 'g'))].length, firstParty.length);
+    assert.equal([...linked.matchAll(new RegExp(`\\[play-([a-z0-9-]+)\\]: https://\\1\\.example\\.org/game/index\\.html\\?lang=${locale}\\n`, 'g'))].length, firstParty.length);
     assert.throws(() => readSite({ hubBaseUrl: '', playUrl: 'https://example.org/game/', repo: '' }), /playUrl must contain \{id\}/);
     assert.throws(() => readSite({ hubBaseUrl: '', lobbyUrl: 'http://example.org/', repo: '' }), /must be empty or HTTPS/);
     assert.throws(() => syncReadme(readme.replace(`[${label}][play-bridge]`, `[${label}](games/bridge/)`), { ...options, ...site }), {

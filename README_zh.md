@@ -59,7 +59,7 @@
 
 ## 用 Game-Anything 能学什么
 
-从 [21 款网页游戏](#gamehub-上已有的游戏)里挑一款，试试下面这些学科。
+从 [22 款网页游戏](#gamehub-上已有的游戏)里挑一款，试试下面这些学科。
 <table>
 <tr>
 <td>🤖 <strong>数学、AI 与计算机科学</strong></td>
@@ -480,7 +480,7 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 
 ## 能学到什么
 
-侧风把纸飞机吹偏了，下次该朝哪儿扔？瓶子上没有刻度，怎么把水分成三份？下面列出了 [21 款游戏][gamehub]里能动手试的问题。
+侧风把纸飞机吹偏了，下次该朝哪儿扔？瓶子上没有刻度，怎么把水分成三份？下面列出了 [22 款游戏][gamehub]里能动手试的问题。
 
 <table>
 <tr><th>领域</th><th>游戏</th><th>学什么</th></tr>
@@ -508,7 +508,7 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 </table>
 
 <details>
-<summary>展开全部 21 款游戏</summary>
+<summary>展开全部 22 款游戏</summary>
 
 | 封面 | 游戏与领域 |
 | --- | --- |
@@ -533,6 +533,7 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 | [<img src="assets/readme/covers/traffic.zh-CN.webp" width="78" alt="一路绿灯的商店封面">][play-traffic] | **一路绿灯** · [试玩][play-traffic]<br>*交通信号配时* · 调周期和绿灯，把早高峰快堵住路口的车流放过去。 |
 | [<img src="assets/readme/covers/triage.zh-CN.webp" width="78" alt="下一位的商店封面">][play-triage] | **下一位** · [试玩][play-triage]<br>*急诊分诊* · 看症状和体征，判断哪位病人该先进去。 |
 | [<img src="assets/readme/covers/weather.zh-CN.webp" width="78" alt="明日天空的商店封面">][play-weather] | **明日天空** · [试玩][play-weather]<br>*天气预报* · 看云、风和气压，升起明天的预报旗。 |
+| [<img src="games/wreck-it/store/cover-3x4.zh-CN.webp" width="78" alt="WRECK IT!">][play-wreck-it] | **WRECK IT!** · [试玩][play-wreck-it]<br>拆掉指定构件，想办法让咖啡馆保持平衡。 · [TAN-Yiyang](https://github.com/TAN-Yiyang) |
 
 </details>
 
@@ -664,6 +665,7 @@ AGX、Cloudflare、OpenAI、GPT Image、ImageGen、VideoGen、ElevenLabs、Tence
 [play-traffic]: https://traffic.gameanything.cc/game/index.html?lang=zh-CN
 [play-triage]: https://triage.gameanything.cc/game/index.html?lang=zh-CN
 [play-weather]: https://weather.gameanything.cc/game/index.html?lang=zh-CN
+[play-wreck-it]: https://wreck-it.gameanything.cc/game/launch.html?lang=zh-CN
 
 <!-- END SITE LINKS -->
 

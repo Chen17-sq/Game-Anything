@@ -40,7 +40,7 @@ test('gesture adapter verifies actual removals and only runs on the pinned café
   await assert.rejects(checkCafeHit(page, { partId: 27 }), /Expected removal/);
 });
 
-test('café gestures remove the named window with the original pointer and touch handlers', async t => {
+test('café gestures remove the named window and the native Restart restores the original building', async t => {
   const { openBrowser, serve, gameReady } = await import('../../core/runtime.mjs');
   const { cafePoint, startCafe, touchGesture } = await import('../lib/renovation-input.mjs');
   const server = await serve(root);
@@ -54,6 +54,7 @@ test('café gestures remove the named window with the original pointer and touch
       await page.goto(server.base + '/game/launch.html?seed=8');
       await page.waitForFunction(gameReady, null, { timeout: 15000 });
       await startCafe(page);
+      const initial = await page.evaluate(() => window.__GA__.state());
       const touch = phone ? await touchGesture(page) : null;
       const point = await cafePoint(page, 'remove-25', ms => page.waitForTimeout(ms), touch);
       if (touch) await touch.start(point.x, point.y);
@@ -65,6 +66,11 @@ test('café gestures remove the named window with the original pointer and touch
       if (touch) await touch.end();
       else await page.mouse.up();
       await checkCafeHit(page, point);
+      const restart = page.locator('button#restart[aria-keyshortcuts="R"]');
+      if (phone) await restart.tap();
+      else await restart.click();
+      assert.equal(await page.evaluate(() => window.__GA__.status()), 'playing');
+      assert.deepEqual(await page.evaluate(() => window.__GA__.state()), initial);
     } finally { await page.close(); }
   }
 });
