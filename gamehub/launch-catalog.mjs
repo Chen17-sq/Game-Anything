@@ -99,7 +99,9 @@ function credits(manifest, registration, repo) {
   if (manifest.contributors === undefined) return [{ name: 'Game-Anything Team', url: repo }];
   const problems = contributorProblems(manifest.contributors);
   if (problems.length) throw new Error(problems.join('; '));
-  return manifest.contributors;
+  const github = copy[manifest.id]?.github;
+  return manifest.contributors.map(person => github && person.name === github && !person.url
+    ? { ...person, url: `https://github.com/${github}` } : person);
 }
 
 function gameGenre(manifest, languages) {

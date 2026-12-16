@@ -32,7 +32,7 @@ test('only the reviewed WRECK IT! build can compile its bundled physics module',
 test('public launch preserves the original creator and localized store covers', async () => {
   const root = fileURLToPath(new URL('../../../', import.meta.url));
   const [{ card }] = await discoverLaunch(root, { publicRelease: true, config: { firstParty: ['wreck-it'] } });
-  assert.deepEqual(card.contributors, [{ name: 'TAN-Yiyang' }]);
+  assert.deepEqual(card.contributors, [{ name: 'TAN-Yiyang', url: 'https://github.com/TAN-Yiyang' }]);
   for (const locale of ['en', 'zh-CN']) {
     for (const [shape, ratio] of [['wide', '16x9'], ['portrait', '3x4']]) {
       assert.deepEqual(card.covers[locale][shape], {
