@@ -553,6 +553,16 @@ test('identifies changed package files and registry-only pin changes', () => {
   const targets = changedPackages(before, after, ['registry.json', 'games/pond/game/scene.mjs', 'games/city/ga.json'], () => true);
   assert.deepEqual([...targets.packages], [['games/pond', game], ['games/city', null]]);
   assert.deepEqual(targets.standalone, [added]);
+  const tooling = ['harness/cli/lib/arena.mjs', '.github/verify-games.mjs'];
+  const unchanged = changedPackages(before, before, tooling, () => true);
+  assert.equal(unchanged.packages.size, 0);
+  assert.deepEqual(unchanged.standalone, []);
+  const mixed = changedPackages(before, after, [...tooling, 'registry.json', 'games/pond/game/scene.mjs'], () => true);
+  assert.deepEqual([...mixed.packages], [['games/pond', game]]);
+  assert.deepEqual(mixed.standalone, [added]);
+  const peers = changedPackages(before, before, ['gamehub/catalog.config.json'], () => true);
+  assert.deepEqual([...peers.packages], [['games/pond', game]]);
+  assert.deepEqual(peers.standalone, [ext]);
   assert.deepEqual(changedPackages(before, before, ['README.md'], () => true).standalone, []);
 });
 
