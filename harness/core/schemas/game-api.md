@@ -354,12 +354,15 @@ and receives any rules reward for the final transition.
 
 Verification reports record `evidenceSet: {id, version, buildDigest}`. The harness
 chooses applicable live-input and replay evidence from manifest capabilities.
-Missing required evidence is pending. All packages use the six-check flow plus `spec`.
-Claims default to true. `claims.knowledge: false` permits omitting `knowledgeGoal` and makes `groundTruth` inapplicable.
+Missing required evidence is pending. Ordinary games can use the
+[player path](../../README.md#player-verification) without this API or a training contract.
+The following defaults describe the advanced Harness path without a player route.
 An enabled knowledge claim requires a nonempty `knowledgeGoal`.
-
-`claims.agents: false` makes `determinism` and `env` inapplicable. Portfolio release
-verification requires both claims and both English and Simplified Chinese.
+`claims.knowledge: false` disables teaching checks while retaining held-out task
+coverage for a training environment. A declared environment needs evidence even
+when the browser agent is optional. Published training capability IDs require
+environment, determinism and training evidence. Public catalogue entries need
+both English and Simplified Chinese.
 [Verification and manifest settings](../../README.md#default-verification)
 
 The default verification browser is selected by `GA_BROWSER_ENGINE=chromium`. Set `GA_BROWSER_ENGINE` to `firefox`

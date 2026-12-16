@@ -6,10 +6,10 @@
   "if": {
     "required": ["claims"],
     "properties": {
-      "claims": { "required": ["knowledge"], "properties": { "knowledge": { "const": false } } }
+      "claims": { "required": ["knowledge"], "properties": { "knowledge": { "const": true } } }
     }
   },
-  "else": { "required": ["knowledgeGoal"] },
+  "then": { "required": ["knowledgeGoal"] },
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
     "title": {
@@ -42,12 +42,37 @@
         "html": { "$ref": "#/$defs/offlineClaim" }
       }
     },
+    "play": {
+      "type": "object", "required": ["mode", "steps"],
+      "properties": {
+        "mode": { "enum": ["open", "finite"] },
+        "steps": {
+          "type": "array", "minItems": 2, "maxItems": 32,
+          "items": {
+            "type": "object", "required": ["expect"],
+            "oneOf": [{ "required": ["click"] }, { "required": ["key"] }],
+            "properties": {
+              "click": { "type": "string", "minLength": 1 },
+              "key": { "type": "string", "minLength": 1 },
+              "expect": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      },
+      "if": { "properties": { "mode": { "const": "finite" } } },
+      "then": { "properties": { "steps": { "minItems": 3 } } }
+    },
     "claims": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "knowledge": { "type": "boolean", "default": true, "description": "Check deciding-rule fidelity and coverage of declared knowledge rules. Portfolio requires true." },
-        "agents": { "type": "boolean", "default": true, "description": "Check determinism, the agent environment, held-out coverage and policy mastery. Portfolio requires true." }
+        "knowledge": { "type": "boolean" },
+        "agents": { "type": "boolean" },
+        "environment": { "type": "boolean" },
+        "determinism": { "type": "boolean" },
+        "training": { "type": "boolean" },
+        "harness": { "type": "boolean" },
+        "audio": { "type": "boolean" }
       }
     },
     "platforms": {
