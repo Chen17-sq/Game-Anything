@@ -135,6 +135,16 @@ grant review or reuse. `FAIL` means a check failed, `ENVIRONMENT_ERROR` means th
 runtime was unavailable, `NOT_RUN` means evidence is missing, `NOT_APPLICABLE`
 marks an unrequested capability and `PENDING` awaits review or a play route.
 
+The trusted Linux amd64 CI image installs both Chromium and Google Chrome.
+The `game-verification` artifact includes `environment.json` with the platform,
+browser versions and a WebGL2 pixel readback for the 3D channel. Run
+`node .github/check-verifier-environment.mjs` inside the verifier image to
+repeat the probe. It exits with code 2 if either channel is unavailable.
+CI uses `--inventory` to report both channels before processing submissions.
+Each worker still needs its selected browser to run the game's checks.
+Only changed packages and listings need fresh runs unless the peer catalogue
+configuration changes. Every listing still undergoes registry and evidence checks.
+
 With a player route, set only the boolean `claims` needed for the package.
 `agents` runs a browser agent over three seeds. `determinism` replays state.
 `environment` runs the headless environment gate, also required by an actual

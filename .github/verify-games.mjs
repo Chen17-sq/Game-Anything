@@ -95,7 +95,11 @@ export function fetchStandalone(entry, checkoutRoot) {
   return dir;
 }
 
-export function changedPackages(before, after, changes, exists, recheck = false) {
+export function changedPackages(before, after, changes, exists) {
+  // The worker always runs the trusted base. Harness changes in the PR cannot
+  // affect that worker. Reuse pinned release evidence for unchanged packages
+  // (checkRegistry still validates every listing), unless the peer set changed.
+  const recheck = changes.includes('gamehub/catalog.config.json');
   const previous = new Map(before.games.map((entry) => [entry.id, entry]));
   const packages = new Map();
   const entries = new Map(after.games.filter((entry) => entry.source.kind === 'in-repo')
@@ -184,14 +188,13 @@ function ci(base, scratch, artifacts, checkout, games) {
     const check = checkEntryShape(entry);
     if (!check.ok) throw new Error(check.problems.join('\n'));
   }
-  const changes = git(['diff', '--name-only', '--no-renames', '-z', base, 'HEAD']).split('\0').filter(Boolean);
-  const recheck = changes.some((name) => /^(?:harness\/cli\/(?:ga\.mjs|lib\/)|harness\/(?:core|tools|evaluation|feedback)\/|modes\/|gamehub\/catalog\.config\.json|\.github\/|(?:package(?:-lock)?|npm-shrinkwrap)\.json$)/.test(name));
   const prior = new Map(before.games.map(entry => [entry.id, entry]));
   for (const entry of after.games) {
     const problems = downgradeProblems(prior.get(entry.id), entry);
     if (problems.length) throw new Error(entry.id + ': ' + problems.join('; '));
   }
-  const targets = changedPackages(before, after, changes, (file) => existsSync(path.join(checkout, file)), recheck);
+  const changes = git(['diff', '--name-only', '--no-renames', '-z', base, 'HEAD']).split('\0').filter(Boolean);
+  const targets = changedPackages(before, after, changes, (file) => existsSync(path.join(checkout, file)));
   if (targets.standaloneChanged.length && changes.some((name) => name !== 'registry.json')) {
     throw new Error('adding or updating a standalone listing requires a registry-only PR');
   }
