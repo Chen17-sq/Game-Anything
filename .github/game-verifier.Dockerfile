@@ -18,5 +18,5 @@ COPY harness/tools/ ./harness/tools/
 COPY harness/feedback/ ./harness/feedback/
 COPY harness/evaluation/ ./harness/evaluation/
 COPY gamehub/ ./gamehub/
-COPY .github/verify-games.mjs ./.github/verify-games.mjs
+COPY .github/verify-games.mjs .github/check-verifier-environment.mjs ./.github/
 RUN node harness/cli/ga.mjs help
