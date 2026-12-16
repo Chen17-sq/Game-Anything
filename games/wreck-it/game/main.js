@@ -427,7 +427,7 @@ function floatText(p, text, wall = false) {
   el.style.left = Math.max(margin, Math.min(innerWidth - margin, q.x)) + 'px'
 }
 function begin(i, automatic = false, aim = pointer) {
-  if (!canPlay()) return
+  if (!canPlay() || m.reserved?.includes(i.id)) return
   m.begin(i)
   if (!m.demolition) return
   chain = null

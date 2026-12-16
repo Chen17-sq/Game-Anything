@@ -35,7 +35,7 @@ function observe(s) {
   const m=preview(s)
   return {turn:s.turn,level:s.level,score:m.score,remaining:Math.max(0,48-s.turn),
     eligible:m.eligible,goals:summary(m),margins:margins(m),
-    parts:m.parts.filter(p=>!s.out.includes(p.id)).map(p=>({
+    parts:m.parts.filter(p=>!s.out.includes(p.id)&&!s.reserved?.includes(p.id)).map(p=>({
       id:p.id,kind:p.kind,floor:p.f+1,x:p.x,z:p.z,goal:goalFor(m,p),margin:m.balance(p.f,p.id).margin
     }))}
 }
@@ -46,7 +46,7 @@ function status(s) {
 function actions(s) {
   if(status(s)!=='playing')return []
   const m=preview(s)
-  const list=m.parts.filter(p=>!s.out.includes(p.id)).map(p=>({
+  const list=m.parts.filter(p=>!s.out.includes(p.id)&&!s.reserved?.includes(p.id)).map(p=>({
     id:'remove-'+p.id,type:'remove',label:(p.f+1)+'F '+p.kind+' #'+p.id
   }))
   if(m.eligible)list.push({id:'finish',label:'Accept contract'})
@@ -82,12 +82,37 @@ function apply(s,a) {
   s.reward=s.failed?-1:progress(s)-before
 }
 const levelFor=seed=>1+((seed>>>0)%8)
+// An owner can reserve existing features that must remain in place.
+// Keep enough candidates on every floor to satisfy the original contract.
+function renovation({difficulty,seed}) {
+  const tiers=[[1],[2,3],[4,5,6],[7,8]]
+  const sites=tiers[difficulty-1]
+  const level=sites[seed%sites.length]
+  const model=preview(fresh(level))
+  let rng=seed>>>0
+  const random=()=>{
+    rng=(Math.imul(rng,1664525)+1013904223)>>>0
+    return rng/4294967296
+  }
+  const reserved=[]
+  for(const goal of [0,1,2]){
+    const options=model.parts.filter(p=>goalFor(model,p)===goal)
+    const need=goal?model.goals[goal-1].need:0
+    const count=Math.min(Math.floor(options.length*0.3),options.length-need)
+    for(let i=0;i<count;i++){
+      const [p]=options.splice(Math.floor(random()*options.length),1)
+      if(level===8&&goal===2&&options.filter(q=>q.f===p.f).length<5)continue
+      reserved.push(p.id)
+    }
+  }
+  return {level,reserved:reserved.sort((a,b)=>a-b)}
+}
 window.GAME_RULES={
   init:seed=>fresh(levelFor(seed)),status,actions,progress,tags,apply,
   phase:s=>buildings[s.level-1].beat,
   env:{observe,reward:s=>s.reward,
-    task:({difficulty,seed})=>({level:2*difficulty-1+(seed%2)}),
-    setup:(s,task)=>Object.assign(s,fresh(task.spec.level)),
+    task:renovation,
+    setup:(s,task)=>Object.assign(s,fresh(task.spec.level),{reserved:task.spec.reserved}),
     verify(s) {
       const outcome=status(s)
       if(outcome==='playing')return null

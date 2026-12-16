@@ -427,7 +427,7 @@ function floatText(p, text, wall = false) {
   el.style.left = Math.max(margin, Math.min(innerWidth - margin, q.x)) + 'px'
 }
 function begin(i, automatic = false, aim = pointer) {
-  if (!canPlay()) return
+  if (!canPlay() || m.reserved?.includes(i.id)) return
   m.begin(i)
   if (!m.demolition) return
   chain = null
@@ -2073,6 +2073,7 @@ $('reason').dataset.gaCause=''
 // A replayable snapshot remains portable. Retain recent exact Rapier poses for
 // repeated previews in the same page so every branch starts at the same pose.
 const poseCache=new Map()
+let episodeTask=null
 let episodeSeed=Number(gaParams.get('seed'))>>>0, waits=0, lastReward=0
 function gaState() {
   const level=levelNumber()
@@ -2083,7 +2084,8 @@ function gaState() {
     _rng:Math.imul(seed,2654435761)>>>0,seed,turn:out.length+waits+Number(phase==='won'),log:[],
     level,out,submitted:phase==='won',failed:['fall','lost','replay'].includes(phase)||!!m.failed(),
     reward:lastReward,xray,hits:[...m.damage.values()].reduce((n,a)=>n+a.length,0),
-    score:m.score,eligible:m.eligible,goals:m.goals.map(({n,need})=>({n,need}))
+    score:m.score,eligible:m.eligible,goals:m.goals.map(({n,need})=>({n,need})),
+    ...(m.reserved?{reserved:m.reserved}:{})
   }
 }
 function gaActions(){
@@ -2099,8 +2101,10 @@ function gaReset(seed=0) {
   if (pauseMenu.open) leavePause()
   modal.close()
   intro.close()
-  const {level}=task?.split?rules.env.task(task):rules.init(episodeSeed)
-  go(campaign[level-1])
+  episodeTask=task?.split?task:null
+  const spec=episodeTask?rules.env.task(task):rules.init(episodeSeed)
+  go(campaign[spec.level-1])
+  m.reserved=spec.reserved
 }
 function gaStep(action){
   const before=gaState()
@@ -2137,7 +2141,7 @@ window.__GA__={
   },
   snapshot(){
     if(!levelNumber())throw Error('Snapshots are available for Contracts only')
-    const snap={seed:episodeSeed,level:levelNumber(),out:gaState().out,waits,submitted:phase==='won',home:atHome(),xray,lastReward}
+    const snap={seed:episodeSeed,task:m.reserved?episodeTask:null,level:levelNumber(),out:gaState().out,waits,submitted:phase==='won',home:atHome(),xray,lastReward}
     if(phase==='idle'&&!m.demolition&&!liveTicks) {
       const key=JSON.stringify(snap)
       if(poseCache.size>=12)poseCache.delete(poseCache.keys().next().value)
@@ -2158,7 +2162,7 @@ window.__GA__={
       updateStability(true)
       return
     }
-    gaReset(s.seed)
+    gaReset(s.task??s.seed)
     if(levelNumber()!==s.level)go(campaign[s.level-1])
     if(s.home)document.body.dataset.screen='home'
     if(!s.home && atHome()){showIntro();startGame()}
