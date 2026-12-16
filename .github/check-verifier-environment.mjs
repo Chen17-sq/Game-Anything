@@ -21,4 +21,5 @@ for (const engine of ['2d', '3d']) {
 }
 const status = checks.every(({ status }) => status === 'supported') ? 'PASS' : 'ENVIRONMENT_ERROR';
 console.log(JSON.stringify({ scope: 'verifier-environment', status, checks }, null, 2));
-if (status !== 'PASS') process.exitCode = 2;
+// Inventory is diagnostic. The actual worker blocks on the channel selected by browserSettings.
+if (!process.argv.includes('--inventory') && status !== 'PASS') process.exitCode = 2;

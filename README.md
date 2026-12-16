@@ -146,7 +146,7 @@ Game-Anything follows a simple learning loop:
 
 This creates a continuous loop: **Learn → Build → Play → Reflect → Improve**
 
-Every game is also an environment where AI agents train under the same rules. See [AI Practice](#ai-practice).
+Games can also offer AI agents a training environment under the same rules. See [AI Practice](#ai-practice).
 
 ## AGX: Online Agent-Native Gaming for Learning
 
@@ -262,9 +262,9 @@ A request like this became **Big-O Warehouse**. To play it, install the dependen
 | 8 | **Pack.** Run `ga pack my-game` to make store media. |
 | 9 | **Publish.** Run `ga publish my-game` to register a verified game for the catalogue. [Submission requirements](CONTRIBUTING.md#submission-steps) |
 
-#### The Six Checks
+#### Verification and the six advanced checks
 
-`ga verify` runs one flow. It takes locales, platforms and orientation from the game's declaration. Rule fidelity and agent support are on by default. Set `claims.knowledge` or `claims.agents` to `false` in `ga.json` to opt out of the corresponding checks.
+`ga verify` separates package safety, playability, human review and optional capabilities. For a browser game, [describe the player actions](harness/README.md#player-verification) in `ga.json`. No agent API or training environment is required. The advanced Harness groups its diagnostics into six checks.
 
 | Check | What it looks at |
 | --- | --- |
@@ -275,7 +275,7 @@ A request like this became **Big-O Warehouse**. To play it, install the dependen
 | The domain's rules decide outcomes | Rule sources and whether removing a deciding rule changes an outcome (`groundTruth`). |
 | Replays reliably and agents can train | Seeded repeat runs, the environment API and improvement over a frozen baseline on held-out tasks (`mastery`). |
 
-Run `ga verify my-game --details` for the individual results, including the separate requirements check. The optional `ga verify my-game --profile portfolio` adds the production record (`production`), catalogue comparisons and art evidence. The catalogue requires both claims and both English and Simplified Chinese. [Verification contract](harness/README.md#default-verification)
+Run `ga verify my-game --details` for individual results. Use `--profile portfolio --level auto` for catalogue machine checks. Public listings require English, Simplified Chinese and current acceptance evidence. Agent and teaching qualifications require their own evidence. [Verification contract](harness/README.md#player-verification)
 
 </details>
 
@@ -386,7 +386,7 @@ The installer also downloads Chromium so the agent can screenshot and check what
 | `ga styles --serve` | A local preview of style packs you can play. |
 | `ga serve <dir>` | An address to open in a browser. |
 | `ga checkpoint <dir> style\|greybox` | A review page for the style or the first two minutes. |
-| `ga verify <dir>` | Six checks and a report at `qa/verification.json`. |
+| `ga verify <dir>` | Qualification results and a report at `qa/verification.json`. |
 | `ga pack <dir>` | Store covers and, with `--gif`, a gameplay clip. |
 | `ga publish <dir>` | A registry entry when the game's release checks pass. |
 | `ga hub --root .` | A local GameHub catalogue. |
